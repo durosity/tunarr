@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { getApiChannelsByIdNowPlayingQueryKey } from '@/generated/@tanstack/react-query.gen.ts';
+import { splitArtistTrackTitle } from '@tunarr/shared/util';
 import * as globalDayjs from 'dayjs';
 import { capitalize, isNil } from 'lodash-es';
 import { useMemo, useState } from 'react';
@@ -87,6 +88,21 @@ export const ChannelNowPlayingCard = ({ channelId }: Props) => {
                   }
                 : undefined,
           };
+        },
+      )
+      .with(
+        { type: 'content', program: { type: P.union('other_video', 'music_video') } },
+        ({ program: c }) => {
+          // No separate artist metadata exists for this content at all
+          // (confirmed against a live Plex library -- an unmatched
+          // "personal media" video is a flat title, nothing else), so
+          // parse it out of the title text when it follows the usual
+          // "Artist - Track" shape. Falls back to the flat title,
+          // single-line, when it doesn't.
+          const parsed = splitArtistTrackTitle(c.title);
+          return parsed
+            ? { title: parsed.track, showTitle: parsed.artist }
+            : { title: c.title };
         },
       )
       .with({ type: 'content' }, ({ program: c }) => ({ title: c.title }))

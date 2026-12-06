@@ -7,6 +7,7 @@ import { getChannelId } from '@/util/channels.js';
 import { resolveIconUrl } from '@/util/iconUtil.js';
 import { firstDefined, groupByFunc, isNonEmptyString } from '@/util/index.js';
 import { LoggerFactory } from '@/util/logging/LoggerFactory.js';
+import { splitArtistTrackTitle } from '@tunarr/shared/util';
 import type { Xmltv } from '@iptv/xmltv';
 import {
   writeXmltv,
@@ -273,10 +274,22 @@ export class XmlTvWriter {
         const program = guideItem.programming.program;
         switch (program.type) {
           case 'movie':
-          case 'music_video':
-          case 'other_video':
             title = guideItem.title ?? program.title;
             break;
+          case 'music_video':
+          case 'other_video': {
+            // These have no separate artist/album metadata to draw on
+            // (confirmed against a live Plex library -- an unmatched
+            // "personal media" video is a flat title, nothing else), so
+            // parse it out of the title text itself when it follows the
+            // usual "Artist - Track" shape. Falls through to the flat
+            // title below when it doesn't.
+            const parsed = splitArtistTrackTitle(
+              guideItem.title ?? program.title,
+            );
+            title = parsed?.artist ?? guideItem.title ?? program.title;
+            break;
+          }
           case 'episode':
             title = program.show?.title ?? program.showTitle ?? program.title;
             break;
@@ -304,9 +317,15 @@ export class XmlTvWriter {
         case 'track':
           subTitle = `${program.album?.title ? `${program.album.title} - ` : ''}${program.title}`;
           break;
-        case 'movie':
         case 'music_video':
-        case 'other_video':
+        case 'other_video': {
+          const parsed = splitArtistTrackTitle(
+            guideItem.title ?? program.title,
+          );
+          subTitle = parsed?.track;
+          break;
+        }
+        case 'movie':
           break;
       }
     }

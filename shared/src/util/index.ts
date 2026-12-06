@@ -176,6 +176,41 @@ export function isNonEmptyString(s: unknown): s is string {
   return isString(s) && s.length > 0;
 }
 
+export interface ParsedVideoTitle {
+  artist: string;
+  track: string;
+}
+
+/**
+ * Splits a flat "Artist - Track Title" string into its parts. For content
+ * whose only metadata is a single combined title -- e.g. Plex's unmatched
+ * "personal media" agent on a Music Videos library, which has no separate
+ * artist/album fields to draw on at all, confirmed against a live Plex
+ * library -- this is the only way to tell the two apart.
+ *
+ * Splits on the FIRST " - " only, so a track title that itself contains a
+ * hyphenated phrase after the artist stays intact, e.g.
+ * "Ace Of Base - (Live glimpse - Chile 1994) All That She Wants" splits to
+ * artist "Ace Of Base" and track "(Live glimpse - Chile 1994) All That She
+ * Wants", not a three-way split.
+ *
+ * Returns null when no " - " separator is present (nothing reliable to
+ * split on), e.g. "The Great Pretender (cover by David Nillson)" -- callers
+ * should fall back to showing the title as-is in that case.
+ */
+export function splitArtistTrackTitle(title: string): ParsedVideoTitle | null {
+  const idx = title.indexOf(' - ');
+  if (idx === -1) {
+    return null;
+  }
+  const artist = title.slice(0, idx).trim();
+  const track = title.slice(idx + 3).trim();
+  if (!artist || !track) {
+    return null;
+  }
+  return { artist, track };
+}
+
 export function emptyStringToNull(s: string | undefined): string | null {
   return isNonEmptyString(s) ? s : null;
 }
