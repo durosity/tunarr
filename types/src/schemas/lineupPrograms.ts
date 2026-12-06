@@ -166,6 +166,9 @@ export const FillerType = z.enum([
   'tail',
   'fallback',
   'mid',
+  // Between-items ad breaks on a manual (non-schedule) lineup -- distinct
+  // from 'mid', which marks a break inside one program's own runtime.
+  'break',
 ]);
 export const FillerTypes = FillerType.enum;
 

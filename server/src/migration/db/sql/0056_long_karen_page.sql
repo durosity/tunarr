@@ -1,0 +1,1 @@
+ALTER TABLE `channel` ADD `ad_break_config` text;

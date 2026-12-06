@@ -9,6 +9,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 import type { Insertable, Selectable, Updateable } from 'kysely';
+import type { AdBreakConfig } from '@tunarr/types/schemas';
 import {
   ChannelStreamModes,
   type ChannelIcon,
@@ -46,6 +47,7 @@ export const Channel = sqliteTable(
     transcoding: text({ mode: 'json' }).$type<ChannelTranscodingSettings>(),
     transcodeConfigId: text().notNull(),
     watermark: text({ mode: 'json' }).$type<ChannelWatermark>(),
+    adBreakConfig: text({ mode: 'json' }).$type<AdBreakConfig>(),
     subtitlesEnabled: integer({ mode: 'boolean' }).default(false),
     useEtvNext: integer({ mode: 'boolean' }).default(false),
     streamSelectionProfileId: text().references(

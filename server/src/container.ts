@@ -33,6 +33,7 @@ import { FfmpegPipelineBuilderModule } from './ffmpeg/builder/pipeline/PipelineB
 import type { IWorkerPool } from './interfaces/IWorkerPool.ts';
 import { ChannelLineupLock } from './services/ChannelLineupLock.ts';
 import { ChannelReconciliationService } from './services/ChannelReconciliationService.ts';
+import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
 import { EntityMutex } from './services/EntityMutex.ts';
 import { FileSystemService } from './services/FileSystemService.ts';
 import { M3uService } from './services/M3UService.ts';
@@ -114,6 +115,11 @@ const RootModule = new ContainerModule(({ bind }) => {
 
   container
     .bind(ChannelReconciliationService)
+    .toSelf()
+    .inSingletonScope();
+
+  container
+    .bind(AdBreakApplicationService)
     .toSelf()
     .inSingletonScope();
 
