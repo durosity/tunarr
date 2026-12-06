@@ -37,6 +37,7 @@ export const dbChannelToApiChannel = ({
     id: channel.uuid,
     number: channel.number,
     watermark: nilToUndefined(channel.watermark),
+    adBreakConfig: nilToUndefined(channel.adBreakConfig),
     fillerCollections: channel.fillerShows.map((filler) => ({
       id: filler.fillerShowUuid,
       cooldownSeconds: filler.cooldown,
@@ -92,6 +93,7 @@ export const ormChannelToApiChannel = ({
     id: channel.uuid,
     number: channel.number,
     watermark: nilToUndefined(channel.watermark),
+    adBreakConfig: nilToUndefined(channel.adBreakConfig),
     fillerCollections: channel.fillerShows?.map((filler) => ({
       id: filler.fillerShowUuid,
       cooldownSeconds: filler.cooldown,

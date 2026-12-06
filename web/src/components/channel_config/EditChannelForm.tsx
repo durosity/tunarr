@@ -31,6 +31,7 @@ import { useUpdateChannel } from '../../hooks/useUpdateChannel.ts';
 import ChannelEditActions from './ChannelEditActions.tsx';
 import ChannelEpgConfig from './ChannelEpgConfig.tsx';
 import { ChannelFlexConfig } from './ChannelFlexConfig.tsx';
+import { ChannelAdBreakConfig } from './ChannelAdBreakConfig.tsx';
 import { ChannelPropertiesEditor } from './ChannelPropertiesEditor.tsx';
 import ChannelTranscodingConfig from './ChannelTranscodingConfig.tsx';
 import {
@@ -87,6 +88,28 @@ function getDefaultFormValues(channel: Channel): DeepRequired<SaveableChannel> {
         },
       ],
     },
+    adBreakConfig: channel.adBreakConfig
+      ? {
+          ...channel.adBreakConfig,
+          target:
+            channel.adBreakConfig.target.mode === 'count'
+              ? channel.adBreakConfig.target
+              : {
+                  mode: 'duration' as const,
+                  breakDurationMs:
+                    channel.adBreakConfig.target.breakDurationMs ?? 30_000,
+                  breakDurationMinMs:
+                    channel.adBreakConfig.target.breakDurationMinMs ?? 30_000,
+                  breakDurationMaxMs:
+                    channel.adBreakConfig.target.breakDurationMaxMs ?? 30_000,
+                },
+        }
+      : {
+          enabled: false,
+          fillerListId: '',
+          everyNItems: 3,
+          target: { mode: 'count', adCount: 1 },
+        },
     icon: {
       ...channel.icon,
       useDefaultIconFallback: channel.icon?.useDefaultIconFallback ?? true,
@@ -126,6 +149,11 @@ const EditChannelTabsProps: EditChannelTabProps[] = [
       'useEtvNext',
       'streamSelectionProfileId',
     ],
+  },
+  {
+    value: 'adBreaks',
+    description: 'Ad Breaks',
+    fields: ['adBreakConfig'],
   },
 ];
 
@@ -329,6 +357,9 @@ export function EditChannelForm({
           </EditChannelTabPanel>
           <EditChannelTabPanel value="ffmpeg" currentValue={currentTab}>
             <ChannelTranscodingConfig />
+          </EditChannelTabPanel>
+          <EditChannelTabPanel value="adBreaks" currentValue={currentTab}>
+            <ChannelAdBreakConfig />
           </EditChannelTabPanel>
           <ChannelEditActions isNewChannel={isNew} />
         </Box>

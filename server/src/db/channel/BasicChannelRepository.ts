@@ -64,6 +64,7 @@ function updateRequestToChannel(
   return {
     number: updateReq.number,
     watermark: sanitizedWatermark ?? undefined,
+    adBreakConfig: updateReq.adBreakConfig,
     icon: updateReq.icon,
     guideMinimumDuration: updateReq.guideMinimumDuration,
     groupTitle: updateReq.groupTitle,
@@ -94,6 +95,7 @@ function createRequestToChannel(saveReq: SaveableChannel): NewChannelOrm {
     updatedAt: now,
     number: saveReq.number,
     watermark: saveReq.watermark ?? null,
+    adBreakConfig: saveReq.adBreakConfig ?? null,
     icon: saveReq.icon,
     guideMinimumDuration: saveReq.guideMinimumDuration,
     groupTitle: saveReq.groupTitle,

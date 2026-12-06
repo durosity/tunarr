@@ -1,5 +1,6 @@
 import z from 'zod/v4';
 import type { TupleToUnion } from '../util.js';
+import { AdBreakConfigSchema } from './adBreakSchema.js';
 import { ResolutionSchema } from './miscSchemas.js';
 import { ProgramSchema } from './programmingSchema.js';
 import { SubtitlePreference } from './subtitleSchema.js';
@@ -200,6 +201,7 @@ export const ChannelSchema = z.object({
   stealth: z.boolean(),
   transcoding: ChannelTranscodingOptionsSchema.optional(),
   watermark: WatermarkSchema.optional(),
+  adBreakConfig: AdBreakConfigSchema.optional(),
   onDemand: z.object({
     enabled: z.boolean(),
   }),

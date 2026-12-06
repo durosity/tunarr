@@ -6,6 +6,7 @@ import { DeleteConfirmationDialog } from '@/components/DeleteConfirmationDialog.
 import { getApiErrorMessage } from '@/helpers/apiError.ts';
 import { useDeleteChannelSchedule } from '@/hooks/useDeleteChannelSchedule.ts';
 import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
+import { useApplyAdBreaks } from '@/hooks/useApplyAdBreaks.ts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useSnackbar } from 'notistack';
@@ -29,6 +30,7 @@ export default function ChannelProgrammingPage() {
   const { t } = useLingui();
   const snackbar = useSnackbar();
   const { reconcile, isSyncing } = useReconcileChannel();
+  const { applyAdBreaks, isApplying } = useApplyAdBreaks();
   const [confirmRemoveSchedule, setConfirmRemoveSchedule] = useState(false);
   const deleteSchedule = useDeleteChannelSchedule({
     onSuccess: () => {
@@ -66,6 +68,17 @@ export default function ChannelProgrammingPage() {
           >
             <Trans>Sync</Trans>
           </Button>
+          {channel.adBreakConfig?.enabled && (
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{ mr: 1 }}
+              loading={isApplying}
+              onClick={() => applyAdBreaks(channel.id)}
+            >
+              <Trans>Apply Ad Breaks</Trans>
+            </Button>
+          )}
           <ChannelOptionsButton
             channel={channel}
             hideItems={['programming', 'duplicate', 'delete']}

@@ -2992,6 +2992,20 @@ export type GetChannelsResponses = {
                 leadingEdge?: boolean;
             }>;
         };
+        adBreakConfig?: {
+            enabled: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
+        };
         onDemand: {
             enabled: boolean;
         };
@@ -3072,6 +3086,20 @@ export type CreateChannelV2Data = {
                     periodMins: number;
                     leadingEdge?: boolean;
                 }>;
+            };
+            adBreakConfig?: {
+                enabled?: boolean;
+                fillerListId: string;
+                everyNItems: number;
+                target: {
+                    mode: 'count';
+                    adCount: number;
+                } | {
+                    mode: 'duration';
+                    breakDurationMs?: number;
+                    breakDurationMinMs?: number;
+                    breakDurationMaxMs?: number;
+                };
             };
             onDemand?: {
                 enabled: boolean;
@@ -3202,6 +3230,20 @@ export type CreateChannelV2Responses = {
                 periodMins: number;
                 leadingEdge?: boolean;
             }>;
+        };
+        adBreakConfig?: {
+            enabled: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
         };
         onDemand: {
             enabled: boolean;
@@ -3365,6 +3407,20 @@ export type GetChannelsByNumberV2Responses = {
                 leadingEdge?: boolean;
             }>;
         };
+        adBreakConfig?: {
+            enabled: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
+        };
         onDemand: {
             enabled: boolean;
         };
@@ -3443,6 +3499,20 @@ export type PutApiChannelsByIdData = {
                 periodMins: number;
                 leadingEdge?: boolean;
             }>;
+        };
+        adBreakConfig?: {
+            enabled?: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
         };
         onDemand?: {
             enabled: boolean;
@@ -3574,6 +3644,20 @@ export type PutApiChannelsByIdResponses = {
                 periodMins: number;
                 leadingEdge?: boolean;
             }>;
+        };
+        adBreakConfig?: {
+            enabled: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
         };
         onDemand: {
             enabled: boolean;
@@ -3799,7 +3883,7 @@ export type GetApiChannelsByIdProgrammingResponses = {
             icon?: string;
             id: string;
             fillerListId: string;
-            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid';
+            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid' | 'break';
         } | {
             type: 'redirect';
             duration: number;
@@ -4327,7 +4411,7 @@ export type PostApiChannelsByIdProgrammingData = {
             icon?: string;
             id: string;
             fillerListId: string;
-            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid';
+            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid' | 'break';
         } | {
             type: 'redirect';
             duration: number;
@@ -4892,7 +4976,7 @@ export type PostApiChannelsByIdProgrammingResponses = {
             icon?: string;
             id: string;
             fillerListId: string;
-            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid';
+            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid' | 'break';
         } | {
             type: 'redirect';
             duration: number;
@@ -5614,6 +5698,20 @@ export type GetApiChannelsByIdScheduleResponses = {
                             leadingEdge?: boolean;
                         }>;
                     };
+                    adBreakConfig?: {
+                        enabled: boolean;
+                        fillerListId: string;
+                        everyNItems: number;
+                        target: {
+                            mode: 'count';
+                            adCount: number;
+                        } | {
+                            mode: 'duration';
+                            breakDurationMs?: number;
+                            breakDurationMinMs?: number;
+                            breakDurationMaxMs?: number;
+                        };
+                    };
                     onDemand: {
                         enabled: boolean;
                     };
@@ -5982,6 +6080,20 @@ export type GetApiChannelsByIdScheduleResponses = {
                             periodMins: number;
                             leadingEdge?: boolean;
                         }>;
+                    };
+                    adBreakConfig?: {
+                        enabled: boolean;
+                        fillerListId: string;
+                        everyNItems: number;
+                        target: {
+                            mode: 'count';
+                            adCount: number;
+                        } | {
+                            mode: 'duration';
+                            breakDurationMs?: number;
+                            breakDurationMinMs?: number;
+                            breakDurationMaxMs?: number;
+                        };
                     };
                     onDemand: {
                         enabled: boolean;
@@ -6872,7 +6984,7 @@ export type PostApiChannelsByChannelIdScheduleTimeSlotsResponses = {
             icon?: string;
             id: string;
             fillerListId: string;
-            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid';
+            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid' | 'break';
         } | {
             type: 'redirect';
             duration: number;
@@ -7191,7 +7303,7 @@ export type PostApiChannelsByChannelIdScheduleSlotsResponses = {
             icon?: string;
             id: string;
             fillerListId: string;
-            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid';
+            fillerType?: 'pre' | 'post' | 'head' | 'tail' | 'fallback' | 'mid' | 'break';
         } | {
             type: 'redirect';
             duration: number;
@@ -7272,6 +7384,40 @@ export type PostApiChannelsByIdReconcileResponses = {
 };
 
 export type PostApiChannelsByIdReconcileResponse = PostApiChannelsByIdReconcileResponses[keyof PostApiChannelsByIdReconcileResponses];
+
+export type PostApiChannelsByIdApplyAdBreaksData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/apply-ad-breaks';
+};
+
+export type PostApiChannelsByIdApplyAdBreaksErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiChannelsByIdApplyAdBreaksError = PostApiChannelsByIdApplyAdBreaksErrors[keyof PostApiChannelsByIdApplyAdBreaksErrors];
+
+export type PostApiChannelsByIdApplyAdBreaksResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+        skipped?: string;
+        breaksInserted?: number;
+        adsInserted?: number;
+    };
+};
+
+export type PostApiChannelsByIdApplyAdBreaksResponse = PostApiChannelsByIdApplyAdBreaksResponses[keyof PostApiChannelsByIdApplyAdBreaksResponses];
 
 export type GetApiChannelsByIdNativePlaybackData = {
     body?: never;
@@ -13536,6 +13682,20 @@ export type PostApiTroubleshootResponses = {
                     leadingEdge?: boolean;
                 }>;
             };
+            adBreakConfig?: {
+                enabled: boolean;
+                fillerListId: string;
+                everyNItems: number;
+                target: {
+                    mode: 'count';
+                    adCount: number;
+                } | {
+                    mode: 'duration';
+                    breakDurationMs?: number;
+                    breakDurationMinMs?: number;
+                    breakDurationMaxMs?: number;
+                };
+            };
             onDemand: {
                 enabled: boolean;
             };
@@ -15838,6 +15998,20 @@ export type PostApiAutoChannelsCreateResponses = {
                 periodMins: number;
                 leadingEdge?: boolean;
             }>;
+        };
+        adBreakConfig?: {
+            enabled: boolean;
+            fillerListId: string;
+            everyNItems: number;
+            target: {
+                mode: 'count';
+                adCount: number;
+            } | {
+                mode: 'duration';
+                breakDurationMs?: number;
+                breakDurationMinMs?: number;
+                breakDurationMaxMs?: number;
+            };
         };
         onDemand: {
             enabled: boolean;

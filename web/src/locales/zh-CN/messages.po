@@ -320,6 +320,10 @@ msgstr "{minutes, plural, other {# 分钟}}"
 msgid "{more, plural, one {and # more} other {and # more}}"
 msgstr ""
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "{n} items"
+msgstr ""
+
 #: src/components/system/system-logs/SystemLogsView.tsx
 msgid "{newWhilePaused, plural, one {Paused, # new line} other {Paused, # new lines}}"
 msgstr ""
@@ -496,6 +500,19 @@ msgstr "访问令牌"
 
 #: src/components/ui/table/ActionsHeader.tsx
 msgid "Actions"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Ad break target mode"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Ad Breaks"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Ad Filler List"
 msgstr ""
 
 #: src/components/channel_config/AddProgrammingButton.tsx
@@ -818,6 +835,10 @@ msgstr ""
 msgid "Applied"
 msgstr ""
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Apply Ad Breaks"
+msgstr ""
+
 #. placeholder {0}: selectedChannelIds.length
 #. placeholder {0}: selectedChannelIds.size
 #: src/components/channels/BulkAssignFillersDialog.tsx
@@ -1065,6 +1086,11 @@ msgstr "块"
 msgid "Block Shuffle"
 msgstr "分块随机"
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Break after every"
+msgstr ""
+
 #: src/components/slot_scheduler/MidRollConfigPanel.tsx
 msgid "Break Duration"
 msgstr "广告时长"
@@ -1103,6 +1129,14 @@ msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
 msgid "Built-in profiles cannot be edited"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "By ad count"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "By break duration"
 msgstr ""
 
 #: src/components/settings/general/BackupForm.tsx
@@ -1603,6 +1637,10 @@ msgstr "无法解析此筛选表达式。请查看<0>文档</0>了解筛选表�
 
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Could not save setup progress. {message}"
+msgstr ""
+
+#: src/hooks/useApplyAdBreaks.ts
+msgid "Couldn't apply ad breaks to this channel. Check the server logs for details."
 msgstr ""
 
 #: src/hooks/useReconcileChannel.ts
@@ -2249,6 +2287,10 @@ msgstr ""
 msgid "Enable <0>EBU R 128</0> loudness normalization via the <1>loudnorm</1> FFmpeg filter. May increase CPU usage during streaming."
 msgstr "通过 <1>loudnorm</1> FFmpeg 滤镜启用 <0>EBU R 128</0> 响度标准化。播放时可能会增加 CPU 占用。"
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Enable ad breaks for this channel"
+msgstr ""
+
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Enable Animation"
 msgstr "启用动画"
@@ -2500,6 +2542,10 @@ msgstr "每"
 
 #: src/pages/settings/ScannerSettingsPage.tsx
 msgid "Every few hours"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "every item"
 msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
@@ -3129,9 +3175,19 @@ msgstr "初始延迟（分钟）"
 msgid "Initial Delay + Interval"
 msgstr "初始延迟 + 间隔"
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Insert a break of ads from a filler list after every so many items in this channel's lineup -- e.g. a break after every 3 music videos. Only applies to a hand-edited (manual) lineup, not a time/random schedule. After changing these settings, use the <0>Apply Ad Breaks</0> action on the channel's Programming page to rebuild the breaks against the current lineup."
+msgstr ""
+
 #: src/components/slot_scheduler/MidRollConfigPanel.tsx
 msgid "Insert breaks at these percentages of the program duration"
 msgstr "在节目时长的这些百分比位置插入广告"
+
+#. placeholder {0}: data.breaksInserted
+#. placeholder {1}: data.adsInserted
+#: src/hooks/useApplyAdBreaks.ts
+msgid "Inserted {0} break(s) with {1} ad(s) total."
+msgstr ""
 
 #: src/pages/welcome/WelcomePage.tsx
 #: src/pages/welcome/WelcomePage.tsx
@@ -3495,6 +3551,11 @@ msgstr ""
 msgid "Max Backups"
 msgstr "最大备份数"
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Max break length (s)"
+msgstr ""
+
 #: src/components/programming_controls/AddBreaksModal.tsx
 msgid "Max Duration"
 msgstr "最大时长"
@@ -3597,6 +3658,11 @@ msgstr ""
 
 #: src/components/ui/table/filters/RangeFilter.tsx
 msgid "Min {label}"
+msgstr ""
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Min break length (s)"
 msgstr ""
 
 #: src/components/programming_controls/AddBreaksModal.tsx
@@ -3827,6 +3893,10 @@ msgstr ""
 #~ msgid "No active sessions"
 #~ msgstr "暂无活动会话"
 
+#: src/hooks/useApplyAdBreaks.ts
+msgid "No breaks were inserted -- check the ad break settings and filler list for this channel."
+msgstr ""
+
 #: src/components/fillers/AssignFillerToChannelsDialog.tsx
 msgid "No channels found. Create a channel first."
 msgstr ""
@@ -4002,6 +4072,11 @@ msgstr "正在播放："
 #: src/components/channels/ChannelsView.tsx
 msgid "Number"
 msgstr "编号"
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Number of ads per break"
+msgstr ""
 
 #: src/pages/settings/XmlTvSettingsPage.tsx
 msgid "Number of hours to include in the XMLTV file"
@@ -6589,6 +6664,10 @@ msgstr ""
 #: src/components/channels/ChannelsView.tsx
 msgid "You haven't created any channels yet."
 msgstr "你还没有创建任何频道。"
+
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "You haven't created any filler lists yet! Go to the <0>Filler Lists</0> page to create one -- that's where the ads themselves come from."
+msgstr ""
 
 #: src/components/channel_config/ChannelFlexConfig.tsx
 msgid "You haven't created any filler lists yet! Go to the <0>Filler Lists</0> page to create one."
