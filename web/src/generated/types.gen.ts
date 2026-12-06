@@ -7228,6 +7228,50 @@ export type PostApiChannelsByChannelIdScheduleSlotsResponses = {
 
 export type PostApiChannelsByChannelIdScheduleSlotsResponse = PostApiChannelsByChannelIdScheduleSlotsResponses[keyof PostApiChannelsByChannelIdScheduleSlotsResponses];
 
+export type PostApiChannelsByIdReconcileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/reconcile';
+};
+
+export type PostApiChannelsByIdReconcileErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiChannelsByIdReconcileError = PostApiChannelsByIdReconcileErrors[keyof PostApiChannelsByIdReconcileErrors];
+
+export type PostApiChannelsByIdReconcileResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+        skipped?: string;
+        replaced: Array<{
+            programId: string;
+            title: string;
+            replacedWithId: string;
+            matchedVia: 'external_id' | 'file_path';
+        }>;
+        unresolved: Array<{
+            programId: string;
+            title: string;
+            reason: string;
+        }>;
+        duplicatesRemoved: number;
+    };
+};
+
+export type PostApiChannelsByIdReconcileResponse = PostApiChannelsByIdReconcileResponses[keyof PostApiChannelsByIdReconcileResponses];
+
 export type GetApiChannelsByIdNativePlaybackData = {
     body?: never;
     path: {
