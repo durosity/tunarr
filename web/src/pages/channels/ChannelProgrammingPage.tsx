@@ -5,6 +5,7 @@ import { Route } from '@/routes/channels_/$channelId/programming/index.tsx';
 import { DeleteConfirmationDialog } from '@/components/DeleteConfirmationDialog.tsx';
 import { getApiErrorMessage } from '@/helpers/apiError.ts';
 import { useDeleteChannelSchedule } from '@/hooks/useDeleteChannelSchedule.ts';
+import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useSnackbar } from 'notistack';
@@ -27,6 +28,7 @@ export default function ChannelProgrammingPage() {
   } = useChannelEditor();
   const { t } = useLingui();
   const snackbar = useSnackbar();
+  const { reconcile, isSyncing } = useReconcileChannel();
   const [confirmRemoveSchedule, setConfirmRemoveSchedule] = useState(false);
   const deleteSchedule = useDeleteChannelSchedule({
     onSuccess: () => {
@@ -55,6 +57,15 @@ export default function ChannelProgrammingPage() {
           {channel.name}
         </Typography>
         <Box>
+          <Button
+            variant="outlined"
+            size="small"
+            sx={{ mr: 1 }}
+            loading={isSyncing}
+            onClick={() => reconcile(channel.id)}
+          >
+            <Trans>Sync</Trans>
+          </Button>
           <ChannelOptionsButton
             channel={channel}
             hideItems={['programming', 'duplicate', 'delete']}

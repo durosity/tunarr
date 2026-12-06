@@ -171,6 +171,11 @@ msgstr "{0} filler list(s)"
 msgid "{0} Info"
 msgstr "{0} Info"
 
+#. placeholder {0}: data.unresolved.length
+#: src/hooks/useReconcileChannel.ts
+msgid "{0} item(s) need re-adding by hand"
+msgstr "{0} item(s) need re-adding by hand"
+
 #. placeholder {0}: warning.programs.length
 #. placeholder {1}: slot.programCount
 #. placeholder {2}: import { betterHumanize } from '@/helpers/dayjs.ts'; import { alternateColors } from '@/helpers/util.ts'; import { plural } from '@lingui/core/macro'; import { Trans } from '@lingui/react/macro'; import { useProgramTitleFormatter } from '@/hooks/useProgramTitleFormatter.ts'; import type { ProgramTooLongWarning, SlotTableWarnings, } from '@/model/CommonSlotModels'; import { removeChannelProgramsById } from '@/store/entityEditor/util.ts'; import { useStoreProgramLookup } from '@/store/selectors.ts'; import { Delete, Error, ExpandMore, WarningAmber } from '@mui/icons-material'; import { Accordion, AccordionDetails, AccordionSummary, Box, Button, IconButton, ListItem, ListItemText, Stack, Typography, } from '@mui/material'; import { seq } from '@tunarr/shared/util'; import type { BaseSlot } from '@tunarr/types/api'; import dayjs from 'dayjs'; import { map, uniqBy, values } from 'lodash-es'; import { averageProgramDurationMs } from '@/helpers/slots.ts'; import type { ListChildComponentProps } from 'react-window'; import { FixedSizeList } from 'react-window'; type Props = { slot: BaseSlot & SlotTableWarnings; slotType: 'time' | 'random'; warning: ProgramTooLongWarning; }; export const SlotProgrammingTooLongWarningDetails = ({ slot, warning, slotType, }: Props) => { const formatter = useProgramTitleFormatter(); const programLookup = useStoreProgramLookup(); const longPrograms = seq.collect( uniqBy(warning.programs, (p) => p.id), ({ id }) => { return programLookup[id]; }, ); const renderLongProgramRow = (props: ListChildComponentProps) => { const program = longPrograms[props.index]; if (!program.id) { return null; } const programId = program.id; return ( <ListItem style={props.style} sx={{ backgroundColor: (theme) => alternateColors(props.index, theme.palette.mode), }} key={programId} component="div" > <ListItemText primary={formatter(program)} /> <IconButton onClick={() => removeChannelProgramsById(programId)} edge="end" aria-label="delete" size="small" > <Delete fontSize="small" /> </IconButton> </ListItem> ); }; const averageLengthMs = averageProgramDurationMs(slot, values(programLookup)); return ( <Accordion defaultExpanded={slot.warnings.length === 1} key={warning.type} elevation={5} > <AccordionSummary expandIcon={<ExpandMore />}> {warning.programs.length === slot.programCount ? ( <Error sx={{ mr: 1, color: (theme) => theme.palette.error.main }} /> ) : ( <WarningAmber sx={{ mr: 1, color: (theme) => theme.palette.warning.main }} /> )} <Typography> <Trans>Programs Too Long</Trans> </Typography> </AccordionSummary> <AccordionDetails> <Stack> <Stack direction="row"> <Button onClick={() => removeChannelProgramsById( new Set(map(warning.programs, (p) => p.id)), ) } > <Trans>Remove All</Trans> </Button> </Stack> <div> <p> <Trans> {warning.programs.length} of {slot.programCount}{' '} {plural(slot.programCount, { one: 'program', other: 'programs', })}{' '} exceed the length of this slot ( {betterHumanize(dayjs.duration(slot.durationMs ?? 0))}). </Trans> {averageLengthMs !== undefined && ( <> {' '} <Trans> Average program length:{' '} {betterHumanize(dayjs.duration(averageLengthMs))} </Trans> </> )} <br /> <Trans> This could cause the following slot's programs to go unscheduled. Possible solutions include: </Trans> </p> <ul> {} {slotType === 'time' && ( <li> <Trans>Increasing "Max Overflow" for the schedule.</Trans> </li> )} <li> <Trans>Increasing the slot duration.</Trans> </li> <li> <Trans>Removing overrun programs from the channel.</Trans> </li> </ul> </div> <Box sx={{ width: '100%', height: 400 }}> <FixedSizeList height={400} width={'100%'} itemSize={46} itemCount={longPrograms.length} overscanCount={5} > {renderLongProgramRow} </FixedSizeList> </Box> </Stack> </AccordionDetails> </Accordion> ); }; 
@@ -1600,6 +1605,10 @@ msgstr "Could not parse this filter expression. Check the <0>documentation</0> f
 msgid "Could not save setup progress. {message}"
 msgstr "Could not save setup progress. {message}"
 
+#: src/hooks/useReconcileChannel.ts
+msgid "Couldn't sync this channel. Check the server logs for details."
+msgstr "Couldn't sync this channel. Check the server logs for details."
+
 #: src/components/channel_config/WatermarkTimingFields.tsx
 msgid "Counted from the start of each program. If a stream starts partway through a program, it counts from that point. Set to 0 for no limit."
 msgstr "Counted from the start of each program. If a stream starts partway through a program, it counts from that point. Set to 0 for no limit."
@@ -2792,6 +2801,11 @@ msgstr "Fix the errors in the rules above to run a test."
 msgid "Fixed"
 msgstr "Fixed"
 
+#. placeholder {0}: data.replaced.length
+#: src/hooks/useReconcileChannel.ts
+msgid "fixed {0} missing item(s)"
+msgstr "fixed {0} missing item(s)"
+
 #: src/components/slot_scheduler/MidRollConfigPanel.tsx
 msgid "Fixed Interval"
 msgstr "Fixed Interval"
@@ -3964,6 +3978,10 @@ msgstr "Not found!"
 msgid "Not synced"
 msgstr "Not synced"
 
+#: src/hooks/useReconcileChannel.ts
+msgid "Nothing to fix -- this channel's lineup is already clean."
+msgstr "Nothing to fix -- this channel's lineup is already clean."
+
 #: src/components/channels/ChannelCard.tsx
 #: src/components/channels/ChannelsView.tsx
 msgid "Now playing"
@@ -4663,6 +4681,11 @@ msgstr "Remove schedule?"
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Remove..."
 msgstr "Remove..."
+
+#. placeholder {0}: data.duplicatesRemoved
+#: src/hooks/useReconcileChannel.ts
+msgid "removed {0} duplicate(s)"
+msgstr "removed {0} duplicate(s)"
 
 #: src/components/channel_config/ChannelProgrammingFlexTools.tsx
 msgid "Removes all Flex periods from the schedule."
@@ -5624,8 +5647,14 @@ msgid "Switch to light mode"
 msgstr "Switch to light mode"
 
 #: src/components/MediaSourceLibraryTable.tsx
+#: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "Sync"
 msgstr "Sync"
+
+#. placeholder {0}: parts.join(', ')
+#: src/hooks/useReconcileChannel.ts
+msgid "Sync complete: {0}."
+msgstr "Sync complete: {0}."
 
 #: src/components/custom-shows/EditCustomShowForm.tsx
 msgid "Sync Now"
