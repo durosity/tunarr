@@ -1046,9 +1046,14 @@ export class LineupRepository {
       // pushing newly-selected items on top of it. Either way, re-adding a
       // library/folder that was already in the channel used to duplicate
       // every item already present. Keep the first occurrence of each
-      // program id and drop the rest, rather than repeating them.
+      // program id and drop the rest, rather than repeating them. Offline
+      // and redirect items have no program id to dedupe by, so they
+      // always pass through unchanged.
       const seenProgramIds = new Set<string>();
       const newLineupItems = mergedLineupItems.filter((item) => {
+        if (!isContentItem(item)) {
+          return true;
+        }
         if (seenProgramIds.has(item.id)) {
           return false;
         }
