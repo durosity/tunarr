@@ -5,6 +5,7 @@ import {
 import { globalOptions } from '@/globals.js';
 import type { ChannelLineupLock } from '@/services/ChannelLineupLock.js';
 import { GlobalScheduler } from '@/services/Scheduler.js';
+import { ChannelReconciliationService } from '@/services/ChannelReconciliationService.js';
 import {
   SlotCycleBoundaryService,
   type ScheduleEditOutcome,
@@ -1171,6 +1172,49 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       }
 
       return res.serializer(JSON.stringify).send(result);
+    },
+  );
+
+  fastify.post(
+    '/channels/:id/reconcile',
+    {
+      schema: {
+        tags: ['Channels'],
+        params: BasicIdParamSchema,
+        response: {
+          200: z.object({
+            channelId: z.string(),
+            skipped: z.string().optional(),
+            replaced: z.array(
+              z.object({
+                programId: z.string(),
+                title: z.string(),
+                replacedWithId: z.string(),
+                matchedVia: z.enum(['external_id', 'file_path']),
+              }),
+            ),
+            unresolved: z.array(
+              z.object({
+                programId: z.string(),
+                title: z.string(),
+                reason: z.string(),
+              }),
+            ),
+            duplicatesRemoved: z.number(),
+          }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const exists = await req.serverCtx.channelDB.channelExists(req.params.id);
+      if (!exists) {
+        return res.status(404).send({ error: 'Channel Not Found' });
+      }
+      const result = await container
+        .get(ChannelReconciliationService)
+        .reconcileChannel(req.params.id);
+      return res.send(result);
     },
   );
 };
