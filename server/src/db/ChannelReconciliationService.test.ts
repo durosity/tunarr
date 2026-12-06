@@ -1,0 +1,359 @@
+import { faker } from '@faker-js/faker';
+import { SaveableChannel } from '@tunarr/types';
+import tmp from 'tmp-promise';
+import { copyPreMigratedDb } from '../testing/testDbFactory.ts';
+import { mock } from 'ts-mockito';
+import { v4 } from 'uuid';
+import { test as baseTest, describe, expect } from 'vitest';
+import { bootstrapTunarr } from '../bootstrap.ts';
+import { globalOptions, setGlobalOptionsUnchecked } from '../globals.ts';
+import { CacheImageService } from '../services/cacheImageService.ts';
+import { ChannelLineupLock } from '../services/ChannelLineupLock.ts';
+import { FileSystemService } from '../services/FileSystemService.ts';
+import { LoggerFactory } from '../util/logging/LoggerFactory.ts';
+import { ChannelReconciliationService } from '../services/ChannelReconciliationService.ts';
+import { ChannelDB } from './ChannelDB.ts';
+import { ProgramConverter } from './converters/ProgramConverter.ts';
+import { DBAccess } from './DBAccess.ts';
+import type { IChannelDB } from './interfaces/IChannelDB.ts';
+import { IProgramDB } from './interfaces/IProgramDB.ts';
+import { BasicChannelRepository } from './channel/BasicChannelRepository.ts';
+import { ChannelProgramRepository } from './channel/ChannelProgramRepository.ts';
+import { LineupRepository } from './channel/LineupRepository.ts';
+import { ChannelConfigRepository } from './channel/ChannelConfigRepository.ts';
+import { ChannelReadOpsRepository } from './channel/ChannelReadOpsRepository.ts';
+import type { Kysely } from 'kysely';
+import type { DB } from './schema/db.ts';
+
+type Fixture = {
+  db: string;
+  channelDb: IChannelDB;
+  kysely: Kysely<DB>;
+  defaultTranscodeConfigId: string;
+};
+
+const test = baseTest.extend<Fixture>({
+  db: async ({}, use) => {
+    const dbResult = await tmp.dir({ unsafeCleanup: true });
+    await copyPreMigratedDb(dbResult.path);
+    const opts = setGlobalOptionsUnchecked({
+      database: dbResult.path,
+      log_level: 'debug',
+      verbose: 0,
+    });
+    await bootstrapTunarr(opts);
+    await use(dbResult.path);
+    const dbPath = `${dbResult.path}/db.db`;
+    await DBAccess.instance.closeConnection(dbPath);
+    await dbResult.cleanup();
+  },
+  kysely: async ({ db: _ }, use) => {
+    await use(DBAccess.instance.db!);
+  },
+  channelDb: async ({ db: _ }, use) => {
+    const dbAccess = DBAccess.instance;
+    const mockWorkerPoolFactory = () =>
+      ({
+        submit: async (task: any) => {
+          if (typeof task === 'function') return await task();
+          return task;
+        },
+        queueTask: async (task: any) => ({ result: task }),
+      }) as any;
+    const mockMaterializeLineupCommand = { execute: async () => ({}) } as any;
+    const mockMaterializeProgramsCommand = {
+      execute: async (programs: any[]) =>
+        programs.map((p: any) => ({ uuid: p.uuid, type: 'movie' })),
+    } as any;
+    const fileSystemService = new FileSystemService(globalOptions());
+    const programConverter = new ProgramConverter(
+      LoggerFactory.child({ className: ProgramConverter.name }),
+      dbAccess.db!,
+    );
+    const lineupLock = new ChannelLineupLock();
+    const lineupRepo = new LineupRepository(
+      dbAccess.db!,
+      dbAccess.drizzle!,
+      fileSystemService,
+      mockWorkerPoolFactory,
+      mockMaterializeLineupCommand,
+      mockMaterializeProgramsCommand,
+      mock<IProgramDB>(),
+      programConverter,
+      lineupLock,
+    );
+    const channelReadOpsRepo = new ChannelReadOpsRepository(dbAccess.drizzle!);
+    const basicChannelRepo = new BasicChannelRepository(
+      dbAccess.db!,
+      dbAccess.drizzle!,
+      mock(CacheImageService),
+      channelReadOpsRepo,
+      lineupRepo,
+      lineupLock,
+    );
+    const channelProgramRepo = new ChannelProgramRepository(
+      dbAccess.db!,
+      dbAccess.drizzle!,
+    );
+    const channelConfigRepo = new ChannelConfigRepository(dbAccess.db!);
+    const channelDb = new ChannelDB(
+      basicChannelRepo,
+      channelProgramRepo,
+      lineupRepo,
+      channelConfigRepo,
+      channelReadOpsRepo,
+    );
+    await use(channelDb);
+  },
+  defaultTranscodeConfigId: async ({ db: _ }, use) => {
+    const dbAccess = DBAccess.instance;
+    const config = await dbAccess
+      .db!.selectFrom('transcodeConfig')
+      .select('uuid')
+      .where('isDefault', '=', 1)
+      .executeTakeFirst();
+    if (!config) throw new Error('Default transcode config not found');
+    await use(config.uuid);
+  },
+});
+
+function createSaveableChannel(
+  transcodeConfigId: string,
+  overrides?: Partial<SaveableChannel>,
+): SaveableChannel {
+  return {
+    id: v4(),
+    name: faker.company.name(),
+    number: faker.number.int({ min: 1, max: 999 }),
+    startTime: Date.now(),
+    duration: 0,
+    offline: { mode: 'pic' as const },
+    guideMinimumDuration: 30000,
+    icon: { path: '', width: 100, duration: 0, position: 'bottom-right' as const },
+    disableFillerOverlay: false,
+    groupTitle: '',
+    stealth: false,
+    streamMode: 'hls' as const,
+    transcodeConfigId,
+    subtitlesEnabled: false,
+    ...overrides,
+  };
+}
+
+async function insertProgram(
+  kysely: Kysely<DB>,
+  overrides: {
+    state?: 'ok' | 'missing';
+    externalKey: string;
+    filePath?: string | null;
+    title?: string;
+  },
+): Promise<string> {
+  const uuid = v4();
+  await kysely
+    .insertInto('program')
+    .values({
+      uuid,
+      title: overrides.title ?? faker.music.songName(),
+      type: 'episode',
+      duration: 60_000,
+      sourceType: 'plex',
+      externalSourceId: 'plex',
+      externalKey: overrides.externalKey,
+      filePath: overrides.filePath ?? null,
+      state: overrides.state ?? 'ok',
+      canonicalId: uuid,
+    })
+    .execute();
+  return uuid;
+}
+
+async function addExternalId(
+  kysely: Kysely<DB>,
+  programUuid: string,
+  sourceType: 'tvdb' | 'tmdb' | 'imdb',
+  externalKey: string,
+): Promise<void> {
+  await kysely
+    .insertInto('programExternalId')
+    .values({
+      uuid: v4(),
+      programUuid,
+      sourceType,
+      externalKey,
+    })
+    .execute();
+}
+
+describe('ChannelReconciliationService', () => {
+  test('swaps a missing program for one sharing its tvdb id', async ({
+    channelDb,
+    kysely,
+    defaultTranscodeConfigId,
+  }) => {
+    const missingId = await insertProgram(kysely, {
+      state: 'missing',
+      externalKey: 'old-ratingkey-1',
+      title: 'Episode 4',
+    });
+    const replacementId = await insertProgram(kysely, {
+      state: 'ok',
+      externalKey: 'new-ratingkey-1',
+      title: 'Episode 4',
+    });
+    await addExternalId(kysely, missingId, 'tvdb', 'show1-s6e4');
+    await addExternalId(kysely, replacementId, 'tvdb', 'show1-s6e4');
+
+    const { channel } = await channelDb.saveChannel(
+      createSaveableChannel(defaultTranscodeConfigId),
+    );
+    await channelDb.saveLineup(channel.uuid, {
+      items: [{ type: 'content', id: missingId, durationMs: 60_000 }],
+    });
+
+    const service = new ChannelReconciliationService(kysely, channelDb as ChannelDB);
+    const result = await service.reconcileChannel(channel.uuid);
+
+    expect(result.replaced).toHaveLength(1);
+    expect(result.replaced[0].replacedWithId).toBe(replacementId);
+    expect(result.replaced[0].matchedVia).toBe('external_id');
+    expect(result.unresolved).toHaveLength(0);
+
+    const lineup = await channelDb.loadLineup(channel.uuid);
+    expect(lineup.items[0]).toMatchObject({ id: replacementId });
+  });
+
+  test('falls back to file path when there is no cross-reference id', async ({
+    channelDb,
+    kysely,
+    defaultTranscodeConfigId,
+  }) => {
+    const missingId = await insertProgram(kysely, {
+      state: 'missing',
+      externalKey: 'old-ratingkey-2',
+      filePath: '/media/music-videos/song.mp4',
+    });
+    const replacementId = await insertProgram(kysely, {
+      state: 'ok',
+      externalKey: 'new-ratingkey-2',
+      filePath: '/media/music-videos/song.mp4',
+    });
+
+    const { channel } = await channelDb.saveChannel(
+      createSaveableChannel(defaultTranscodeConfigId),
+    );
+    await channelDb.saveLineup(channel.uuid, {
+      items: [{ type: 'content', id: missingId, durationMs: 60_000 }],
+    });
+
+    const service = new ChannelReconciliationService(kysely, channelDb as ChannelDB);
+    const result = await service.reconcileChannel(channel.uuid);
+
+    expect(result.replaced).toHaveLength(1);
+    expect(result.replaced[0].replacedWithId).toBe(replacementId);
+    expect(result.replaced[0].matchedVia).toBe('file_path');
+  });
+
+  test('reports a missing program it cannot match, leaving the lineup alone', async ({
+    channelDb,
+    kysely,
+    defaultTranscodeConfigId,
+  }) => {
+    const missingId = await insertProgram(kysely, {
+      state: 'missing',
+      externalKey: 'orphan-1',
+      title: 'Gone Forever',
+    });
+
+    const { channel } = await channelDb.saveChannel(
+      createSaveableChannel(defaultTranscodeConfigId),
+    );
+    await channelDb.saveLineup(channel.uuid, {
+      items: [{ type: 'content', id: missingId, durationMs: 60_000 }],
+    });
+
+    const service = new ChannelReconciliationService(kysely, channelDb as ChannelDB);
+    const result = await service.reconcileChannel(channel.uuid);
+
+    expect(result.replaced).toHaveLength(0);
+    expect(result.unresolved).toHaveLength(1);
+    expect(result.unresolved[0].programId).toBe(missingId);
+
+    const lineup = await channelDb.loadLineup(channel.uuid);
+    expect(lineup.items[0]).toMatchObject({ id: missingId });
+  });
+
+  test('dedupes when the replacement is already elsewhere in the lineup', async ({
+    channelDb,
+    kysely,
+    defaultTranscodeConfigId,
+  }) => {
+    const missingId = await insertProgram(kysely, {
+      state: 'missing',
+      externalKey: 'old-ratingkey-3',
+    });
+    const replacementId = await insertProgram(kysely, {
+      state: 'ok',
+      externalKey: 'new-ratingkey-3',
+    });
+    await addExternalId(kysely, missingId, 'tvdb', 'show2-s1e1');
+    await addExternalId(kysely, replacementId, 'tvdb', 'show2-s1e1');
+
+    const { channel } = await channelDb.saveChannel(
+      createSaveableChannel(defaultTranscodeConfigId),
+    );
+    // Replacement already sits later in the lineup; swapping the missing
+    // entry would otherwise create a second copy of it.
+    await channelDb.saveLineup(channel.uuid, {
+      items: [
+        { type: 'content', id: missingId, durationMs: 60_000 },
+        { type: 'content', id: replacementId, durationMs: 60_000 },
+      ],
+    });
+
+    const service = new ChannelReconciliationService(kysely, channelDb as ChannelDB);
+    const result = await service.reconcileChannel(channel.uuid);
+
+    expect(result.replaced).toHaveLength(1);
+    expect(result.duplicatesRemoved).toBe(1);
+
+    const lineup = await channelDb.loadLineup(channel.uuid);
+    expect(lineup.items).toHaveLength(1);
+    expect(lineup.items[0]).toMatchObject({ id: replacementId });
+  });
+
+  test('skips a schedule-driven channel rather than editing its lineup', async ({
+    channelDb,
+    kysely,
+    defaultTranscodeConfigId,
+  }) => {
+    const missingId = await insertProgram(kysely, {
+      state: 'missing',
+      externalKey: 'old-ratingkey-4',
+    });
+
+    const { channel } = await channelDb.saveChannel(
+      createSaveableChannel(defaultTranscodeConfigId),
+    );
+    await channelDb.saveLineup(channel.uuid, {
+      items: [{ type: 'content', id: missingId, durationMs: 60_000 }],
+      schedule: {
+        type: 'random',
+        flexPreference: 'distribute',
+        maxDays: 1,
+        padMs: 0,
+        padStyle: 'slot',
+        slots: [],
+        randomDistribution: 'uniform',
+        lockWeights: false,
+      } as any,
+    });
+
+    const service = new ChannelReconciliationService(kysely, channelDb as ChannelDB);
+    const result = await service.reconcileChannel(channel.uuid);
+
+    expect(result.skipped).toBeDefined();
+    expect(result.replaced).toHaveLength(0);
+    expect(result.unresolved).toHaveLength(0);
+  });
+});
