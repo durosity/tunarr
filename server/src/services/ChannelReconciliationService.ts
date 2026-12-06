@@ -16,7 +16,15 @@
  *    agent handles (home-ripped videos, covers, anything without a real
  *    tmdb/imdb/tvdb id) -- these never had a cross-reference id to begin
  *    with, so the only stable thing linking the old and new catalog
- *    entries is that the file on disk hasn't moved.
+ *    entries is that the file on disk hasn't moved. Matched on the
+ *    filename alone (not the full path): confirmed against real data that
+ *    even an unrelated folder rename (a stray typo fixed in a parent
+ *    directory name) changes the full path while the file itself didn't
+ *    move. The path data itself lives on program_external_id's
+ *    direct_file_path/external_file_path columns, NOT on program.filePath
+ *    -- that column is never populated for Plex-sourced content, confirmed
+ *    directly against a live database; relying on it meant this fallback
+ *    could never actually match anything.
  *
  * Scoped to channels with a hand-edited (non-schedule) lineup for now --
  * see the module-level note in sync_engine design discussion: a
@@ -105,7 +113,7 @@ export class ChannelReconciliationService {
 
     const programs = await this.db
       .selectFrom('program')
-      .select(['uuid', 'title', 'state', 'filePath'])
+      .select(['uuid', 'title', 'state'])
       .where('uuid', 'in', distinctProgramIds)
       .execute();
     const programsById = new Map(programs.map((p) => [p.uuid, p]));
@@ -120,7 +128,7 @@ export class ChannelReconciliationService {
 
     for (const programId of missingProgramIds) {
       const program = programsById.get(programId)!;
-      const candidate = await this.findReplacement(programId, program.filePath);
+      const candidate = await this.findReplacement(programId);
       if (candidate) {
         replacementMap.set(programId, candidate.uuid);
         replaced.push({
@@ -182,16 +190,24 @@ export class ChannelReconciliationService {
 
   private async findReplacement(
     missingProgramId: string,
-    filePath: string | null,
   ): Promise<{ uuid: string; matchedVia: 'external_id' | 'file_path' } | null> {
     const externalIds = await this.db
       .selectFrom('programExternalId')
-      .select(['sourceType', 'externalKey', 'externalSourceId'])
+      .select([
+        'sourceType',
+        'externalKey',
+        'externalSourceId',
+        'directFilePath',
+        'externalFilePath',
+      ])
       .where('programUuid', '=', missingProgramId)
-      .where('sourceType', 'in', [...STABLE_EXTERNAL_ID_SOURCE_TYPES])
       .execute();
 
-    for (const extId of externalIds) {
+    for (const extId of externalIds.filter((e) =>
+      (STABLE_EXTERNAL_ID_SOURCE_TYPES as readonly string[]).includes(
+        e.sourceType,
+      ),
+    )) {
       let query = this.db
         .selectFrom('programExternalId')
         .innerJoin('program', 'program.uuid', 'programExternalId.programUuid')
@@ -213,13 +229,32 @@ export class ChannelReconciliationService {
       }
     }
 
-    if (!isNil(filePath) && filePath.length > 0) {
+    // The path columns live on program_external_id, not program.filePath --
+    // that column is never populated for Plex-sourced content. Match on
+    // the filename alone: a parent folder rename (seen on real data -- a
+    // typo fixed in a show's directory name) changes the full path while
+    // the file itself hasn't moved.
+    const filePaths = externalIds
+      .map((e) => e.directFilePath ?? e.externalFilePath)
+      .filter((p): p is string => !isNil(p) && p.length > 0);
+
+    for (const path of filePaths) {
+      const basename = path.split('/').pop();
+      if (!basename) {
+        continue;
+      }
       const match = await this.db
-        .selectFrom('program')
-        .select('uuid')
-        .where('filePath', '=', filePath)
-        .where('uuid', '!=', missingProgramId)
-        .where('state', '=', 'ok')
+        .selectFrom('programExternalId')
+        .innerJoin('program', 'program.uuid', 'programExternalId.programUuid')
+        .select('program.uuid as uuid')
+        .where('program.uuid', '!=', missingProgramId)
+        .where('program.state', '=', 'ok')
+        .where((eb) =>
+          eb.or([
+            eb('programExternalId.directFilePath', 'like', `%${basename}`),
+            eb('programExternalId.externalFilePath', 'like', `%${basename}`),
+          ]),
+        )
         .executeTakeFirst();
       if (match) {
         return { uuid: match.uuid, matchedVia: 'file_path' };

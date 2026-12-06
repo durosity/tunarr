@@ -145,7 +145,6 @@ async function insertProgram(
   overrides: {
     state?: 'ok' | 'missing';
     externalKey: string;
-    filePath?: string | null;
     title?: string;
   },
 ): Promise<string> {
@@ -160,7 +159,6 @@ async function insertProgram(
       sourceType: 'plex',
       externalSourceId: 'plex',
       externalKey: overrides.externalKey,
-      filePath: overrides.filePath ?? null,
       state: overrides.state ?? 'ok',
       canonicalId: uuid,
     })
@@ -181,6 +179,27 @@ async function addExternalId(
       programUuid,
       sourceType,
       externalKey,
+    })
+    .execute();
+}
+
+// Mirrors the real shape confirmed against a live database: the file path
+// for Plex-sourced content lives on program_external_id (direct_file_path),
+// never on program.filePath.
+async function addFilePath(
+  kysely: Kysely<DB>,
+  programUuid: string,
+  externalKey: string,
+  path: string,
+): Promise<void> {
+  await kysely
+    .insertInto('programExternalId')
+    .values({
+      uuid: v4(),
+      programUuid,
+      sourceType: 'plex',
+      externalKey,
+      directFilePath: path,
     })
     .execute();
 }
@@ -231,13 +250,25 @@ describe('ChannelReconciliationService', () => {
     const missingId = await insertProgram(kysely, {
       state: 'missing',
       externalKey: 'old-ratingkey-2',
-      filePath: '/media/music-videos/song.mp4',
     });
+    await addFilePath(
+      kysely,
+      missingId,
+      'old-ratingkey-2',
+      // Different parent folder (a rename), same filename -- the case
+      // confirmed against real data.
+      '/media/music-videos (old)/song.mp4',
+    );
     const replacementId = await insertProgram(kysely, {
       state: 'ok',
       externalKey: 'new-ratingkey-2',
-      filePath: '/media/music-videos/song.mp4',
     });
+    await addFilePath(
+      kysely,
+      replacementId,
+      'new-ratingkey-2',
+      '/media/music-videos/song.mp4',
+    );
 
     const { channel } = await channelDb.saveChannel(
       createSaveableChannel(defaultTranscodeConfigId),
