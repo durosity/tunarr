@@ -110,6 +110,7 @@ export interface IChannelDB {
 
   copyChannel(
     id: string,
+    shuffle?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   >;

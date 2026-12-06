@@ -17,6 +17,7 @@ import type { MarkRequired } from 'ts-essentials';
 import { v4 } from 'uuid';
 import type { ChannelLineupLock } from '../../services/ChannelLineupLock.ts';
 import { isDefined, isNonEmptyString } from '../../util/index.ts';
+import { calculateStartTimeOffsets, shuffleLineupItems } from '../lineupUtil.ts';
 import type { ChannelAndLineup } from '../interfaces/IChannelDB.ts';
 import type { NewChannelOrm } from '../schema/Channel.ts';
 import { Channel } from '../schema/Channel.ts';
@@ -349,6 +350,7 @@ export class BasicChannelRepository {
 
   async copyChannel(
     id: string,
+    shuffle?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   > {
@@ -358,6 +360,10 @@ export class BasicChannelRepository {
     }
 
     const lineup = await this.lineupRepository.loadLineup(id);
+    if (shuffle) {
+      lineup.items = shuffleLineupItems(lineup.items);
+      lineup.startTimeOffsets = calculateStartTimeOffsets(lineup.items);
+    }
 
     const newChannelId = v4();
     const now = +dayjs();

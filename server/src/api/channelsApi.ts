@@ -231,7 +231,7 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       switch (body.type) {
         case 'copy':
           insertResult = await Result.attemptAsync(() =>
-            req.serverCtx.channelDB.copyChannel(body.channelId),
+            req.serverCtx.channelDB.copyChannel(body.channelId, body.shuffle),
           );
           break;
         case 'new': {

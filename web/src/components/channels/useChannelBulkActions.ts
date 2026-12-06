@@ -47,10 +47,10 @@ export const useChannelBulkActions = () => {
 
   // Copies get the next free channel numbers, so they run one at a time.
   const duplicateChannels = useCallback(
-    async (channels: Channel[]) => {
+    async (channels: Channel[], shuffle?: boolean) => {
       const result = await runEach(channels, (channel) =>
         createChannel.mutateAsync({
-          body: { type: 'copy', channelId: channel.id },
+          body: { type: 'copy', channelId: channel.id, shuffle },
         }),
       );
       report(

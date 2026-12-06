@@ -3092,6 +3092,7 @@ export type CreateChannelV2Data = {
     } | {
         type: 'copy';
         channelId: string;
+        shuffle?: boolean;
     };
     path?: never;
     query?: never;

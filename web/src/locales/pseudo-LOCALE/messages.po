@@ -2056,8 +2056,16 @@ msgstr ""
 msgid "Duplicate"
 msgstr ""
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Duplicate (Shuffled)"
+msgstr ""
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Duplicate Channel"
+msgstr ""
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Duplicate Channel (Shuffled Order)"
 msgstr ""
 
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx

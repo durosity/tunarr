@@ -259,6 +259,10 @@ export const NewChannelSaveRequestSchema = z.object({
 export const CopyChannelSaveRequestSchema = z.object({
   type: z.literal('copy'),
   channelId: z.string().uuid(),
+  // Copies the same programming pool as the source channel, but with its
+  // own independently shuffled broadcast order -- so two channels can run
+  // the same content without playing in lockstep.
+  shuffle: z.boolean().optional(),
 });
 
 export const CreateChannelRequestSchema = z.discriminatedUnion('type', [

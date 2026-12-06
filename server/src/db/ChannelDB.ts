@@ -127,10 +127,11 @@ export class ChannelDB implements IChannelDB {
 
   copyChannel(
     id: string,
+    shuffle?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   > {
-    return this.basicChannel.copyChannel(id);
+    return this.basicChannel.copyChannel(id, shuffle);
   }
 
   deleteChannel(

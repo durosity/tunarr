@@ -1808,9 +1808,17 @@ msgstr "Scarica JSON"
 msgid "Duplicate"
 msgstr "Duplica"
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Duplicate (Shuffled)"
+msgstr ""
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Duplicate Channel"
 msgstr "Duplica canale"
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Duplicate Channel (Shuffled Order)"
+msgstr ""
 
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Duplicates"

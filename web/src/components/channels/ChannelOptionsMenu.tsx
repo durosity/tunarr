@@ -5,6 +5,7 @@ import {
   CopyAll,
   Delete,
   Edit,
+  Shuffle,
   Stop,
   Tv,
 } from '@mui/icons-material';
@@ -225,6 +226,28 @@ export const ChannelOptionsMenu = ({
             </ListItemIcon>
             <ListItemText>
               <Trans>Duplicate Channel</Trans>
+            </ListItemText>
+          </MenuItem>
+        )}
+        {!hideItems?.includes('duplicate') && (
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              duplicateChannelMutation.mutate({
+                body: {
+                  type: 'copy',
+                  channelId,
+                  shuffle: true,
+                },
+              });
+              handleClose(e);
+            }}
+          >
+            <ListItemIcon>
+              <Shuffle />
+            </ListItemIcon>
+            <ListItemText>
+              <Trans>Duplicate Channel (Shuffled Order)</Trans>
             </ListItemText>
           </MenuItem>
         )}

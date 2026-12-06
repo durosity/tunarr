@@ -5,7 +5,7 @@ import tmp from 'tmp-promise';
 import { copyPreMigratedDb } from '../testing/testDbFactory.ts';
 import { mock } from 'ts-mockito';
 import { v4 } from 'uuid';
-import { test as baseTest, describe, expect } from 'vitest';
+import { test as baseTest, describe, expect, vi } from 'vitest';
 import { bootstrapTunarr } from '../bootstrap.ts';
 import dayjs from '../util/dayjs.ts';
 import { globalOptions, setGlobalOptionsUnchecked } from '../globals.ts';
@@ -930,6 +930,59 @@ describe('ChannelDB', () => {
       expect(copied.lineup.items).toHaveLength(2);
       expect(copied.lineup.items[0].durationMs).toBe(30000);
       expect(copied.lineup.items[1].durationMs).toBe(60000);
+    });
+
+    test('should shuffle the lineup and recompute offsets when requested', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const channelData = createSaveableChannel(defaultTranscodeConfigId, {
+        name: 'Original to Shuffle',
+        number: 1350,
+      });
+
+      const created = await channelDb.saveChannel(channelData);
+
+      // Four distinct durations so a rotation is easy to detect unambiguously.
+      const lineupData = {
+        items: [
+          { type: 'offline' as const, durationMs: 10000 },
+          { type: 'offline' as const, durationMs: 20000 },
+          { type: 'offline' as const, durationMs: 30000 },
+          { type: 'offline' as const, durationMs: 40000 },
+        ],
+        startTimeOffsets: [0, 10000, 30000, 60000],
+      };
+      await channelDb.saveLineup(created.channel.uuid, lineupData);
+
+      // Math.random always returning 0 makes Fisher-Yates swap every item
+      // with index 0 on each pass, which works out to a deterministic
+      // left-rotation by one -- [A,B,C,D] becomes [B,C,D,A]. Verifying an
+      // exact permutation (rather than just "order changed") rules out a
+      // test that would pass even if the shuffle were broken in some way
+      // that still happened to reorder things.
+      const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        const copied = await channelDb.copyChannel(created.channel.uuid, true);
+
+        expect(copied.lineup.items.map((i) => i.durationMs)).toEqual([
+          20000, 30000, 40000, 10000,
+        ]);
+        // Offsets must be recomputed for the NEW order, not carried over
+        // from the original -- otherwise the copy's guide/schedule would
+        // be silently wrong.
+        expect(copied.lineup.startTimeOffsets).toEqual([
+          0, 20000, 50000, 90000, 100000,
+        ]);
+      } finally {
+        randomSpy.mockRestore();
+      }
+
+      // The original channel's own lineup must be untouched.
+      const originalLineup = await channelDb.loadLineup(created.channel.uuid);
+      expect(originalLineup.items.map((i) => i.durationMs)).toEqual([
+        10000, 20000, 30000, 40000,
+      ]);
     });
   });
 

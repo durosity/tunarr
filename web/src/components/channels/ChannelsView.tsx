@@ -10,6 +10,7 @@ import {
   Edit,
   PlaylistAdd,
   SettingsRemote,
+  Shuffle,
 } from '@mui/icons-material';
 import {
   Box,
@@ -71,7 +72,7 @@ export type ChannelsViewProps = {
 
   // The full playlist's URL. Bulk export adds the selected channel numbers.
   m3uUrl: string;
-  onDuplicateChannels: (channels: Channel[]) => void;
+  onDuplicateChannels: (channels: Channel[], shuffle?: boolean) => void;
   onAssignFillers: (channels: Channel[]) => void;
 
   // Called after the user confirms.
@@ -322,6 +323,14 @@ export const ChannelsView = ({
         onClick={() => onDuplicateChannels(selected)}
       >
         <Trans>Duplicate</Trans>
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<Shuffle />}
+        onClick={() => onDuplicateChannels(selected, true)}
+      >
+        <Trans>Duplicate (Shuffled)</Trans>
       </Button>
       <Button
         size="small"

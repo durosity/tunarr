@@ -2056,9 +2056,17 @@ msgstr "Download JSON"
 msgid "Duplicate"
 msgstr "Duplicate"
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Duplicate (Shuffled)"
+msgstr "Duplicate (Shuffled)"
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Duplicate Channel"
 msgstr "Duplicate Channel"
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Duplicate Channel (Shuffled Order)"
+msgstr "Duplicate Channel (Shuffled Order)"
 
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Duplicates"
