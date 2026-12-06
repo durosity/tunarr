@@ -1027,7 +1027,7 @@ export class LineupRepository {
     };
 
     if (req.type === 'manual') {
-      const newLineupItems = await run(async () => {
+      const mergedLineupItems = await run(async () => {
         const newItems = req.lineup.map(condensedProgramToLineupItem);
         if (req.append) {
           const existingLineup = await this.loadLineup(channel.uuid);
@@ -1035,6 +1035,25 @@ export class LineupRepository {
         } else {
           return newItems;
         }
+      });
+
+      // Both the append and full-replace paths above can end up with the
+      // same program id more than once: append when the caller doesn't
+      // already know what's in the channel (the typical case, since the
+      // web UI's "Add Media" re-sends the whole merged list with append
+      // false rather than using append:true), and full-replace when the
+      // client built that merged list by loading the existing lineup and
+      // pushing newly-selected items on top of it. Either way, re-adding a
+      // library/folder that was already in the channel used to duplicate
+      // every item already present. Keep the first occurrence of each
+      // program id and drop the rest, rather than repeating them.
+      const seenProgramIds = new Set<string>();
+      const newLineupItems = mergedLineupItems.filter((item) => {
+        if (seenProgramIds.has(item.id)) {
+          return false;
+        }
+        seenProgramIds.add(item.id);
+        return true;
       });
 
       // Check the merged lineup, so an append cannot carry forward a stored
