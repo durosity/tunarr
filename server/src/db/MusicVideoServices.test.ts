@@ -459,6 +459,18 @@ describe('MusicVideoEnrichmentService', () => {
   });
 });
 
+/** The programs a channel is linked to, which the guide and player read. */
+const linkedPrograms = async (kysely: Kysely<DB>, channelId: string) =>
+  (
+    await kysely
+      .selectFrom('channelPrograms')
+      .select('programUuid')
+      .where('channelUuid', '=', channelId)
+      .execute()
+  )
+    .map((r) => r.programUuid)
+    .sort();
+
 describe('MusicChannelRuleService', () => {
   const setup = async (channelDb: IChannelDB, kysely: Kysely<DB>) => {
     const drizzle = DBAccess.instance.drizzle!;
@@ -503,6 +515,38 @@ describe('MusicChannelRuleService', () => {
 
     expect(result).toMatchObject({ matched: 2, changed: true });
     expect((await ids(channelDb, nineties)).sort()).toEqual([p.loser, p.teen].sort());
+  });
+
+  test("a rule channel's videos are linked to it, not just listed in its lineup", async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, ids: p } = await setup(channelDb, kysely);
+    const nineties = await channelWith(channelDb, defaultTranscodeConfigId, 1530, {
+      decades: [1990],
+      pathIncludes: ['/Normal/'],
+    });
+
+    await rules.rebuildChannel(nineties);
+
+    // Without these links the guide and the player see an empty channel.
+    expect(await linkedPrograms(kysely, nineties)).toEqual([p.loser, p.teen].sort());
+  });
+
+  test('links follow a rebuild: a video that drops out is unlinked, a new one is linked', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, service } = await setup(channelDb, kysely);
+    const mix = await channelWith(channelDb, defaultTranscodeConfigId, 1531, { pathIncludes: ['/Normal/'] });
+    await rules.rebuildChannel(mix);
+    const before = await linkedPrograms(kysely, mix);
+
+    const newId = await addMusicVideo(kysely, 'Late - Arrival.mp4');
+    service.start();
+    await service.whenIdle();
+
+    const after = await linkedPrograms(kysely, mix);
+    expect(after).toContain(newId);
+    expect(after).toHaveLength(before.length + 1);
   });
 
   test('a song with two genres is on both genre channels', async ({
@@ -645,5 +689,10 @@ describe('MusicChannelRuleService', () => {
     );
     expect(await ids(channelDb, mirror.channel.uuid)).toContain(newId);
     expect(await ids(channelDb, mirror.channel.uuid)).toContain(p.loser);
+    // ...and linked to the mirror, or it would list a video it can't show.
+    expect(await linkedPrograms(kysely, mirror.channel.uuid)).toContain(newId);
+    expect(await linkedPrograms(kysely, mirror.channel.uuid)).toEqual(
+      await linkedPrograms(kysely, mix),
+    );
   });
 });

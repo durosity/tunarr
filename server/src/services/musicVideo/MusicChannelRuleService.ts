@@ -110,6 +110,10 @@ export class MusicChannelRuleService {
     }
 
     await this.channelDB.saveLineup(channelId, { items });
+    // The lineup only lists videos. Which programs belong to the channel is
+    // recorded separately, and it's that record the guide and player read, so
+    // without this the channel would look empty.
+    await this.channelDB.setChannelPrograms(channelId, items);
     return { channelId, matched: items.length, changed: true };
   }
 

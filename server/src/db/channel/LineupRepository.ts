@@ -364,9 +364,12 @@ export class LineupRepository {
       if (lineupPoolSignature(current.items) === sourceSignature) {
         continue;
       }
-      await this.saveLineup(mirror.uuid, {
-        items: buildMirrorItems(source.items),
-      });
+      const items = buildMirrorItems(source.items);
+      await this.saveLineup(mirror.uuid, { items });
+      // Also record which programs the mirror holds: a video the source has
+      // gained since the mirror was made isn't linked to it yet, and the guide
+      // and player read the links, not the lineup file.
+      await this.setChannelPrograms(mirror.uuid, items);
     }
   }
 
@@ -385,7 +388,9 @@ export class LineupRepository {
       return false;
     }
     const source = await this.loadLineup(row.mirrorOfChannelId);
-    await this.saveLineup(mirrorId, { items: buildMirrorItems(source.items) });
+    const items = buildMirrorItems(source.items);
+    await this.saveLineup(mirrorId, { items });
+    await this.setChannelPrograms(mirrorId, items);
     return true;
   }
 
