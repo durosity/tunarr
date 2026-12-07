@@ -15,7 +15,20 @@ const video = (
 ): MusicVideoCandidate => ({
   path: `${folder}${name}.mp4`,
   meta: meta
-    ? { status: 'matched', year: null, genres: [], christmas: false, ...meta }
+    ? {
+        status: 'matched',
+        year: null,
+        // By default the second source agrees with the first, so a year
+        // given here is a trusted one. Tests about disagreement override it.
+        yearMusicbrainz: meta.year ?? null,
+        musicbrainzCheckedAt: 1,
+        genres: [],
+        christmas: false,
+        overrideYear: null,
+        overrideGenres: null,
+        overrideChristmas: null,
+        ...meta,
+      }
     : undefined,
 });
 
@@ -178,5 +191,71 @@ describe('normalizeMusicRule', () => {
     expect(
       normalizeMusicRule({ decades: [], genres: [], pathIncludes: [], pathExcludes: [] }),
     ).toBeNull();
+  });
+});
+
+describe('matchesMusicRule with the two-source year check and hand corrections', () => {
+  const NORMALF = '/Volumes/Plex/Music Videos/Normal/';
+  const song = (over: Partial<NonNullable<MusicVideoCandidate['meta']>>) =>
+    video('Kool & The Gang - Cherish', over);
+
+  test('a year the two sources disagree on does not place a video in any decade', () => {
+    // iTunes had the 1984 original, MusicBrainz a 1993 reissue.
+    const cherish = song({ year: 1984, yearMusicbrainz: 1993 });
+    expect(matchesMusicRule({ decades: [1980] }, cherish)).toBe(false);
+    expect(matchesMusicRule({ decades: [1990] }, cherish)).toBe(false);
+  });
+
+  test('but it is still on genre channels and in the Mix', () => {
+    const cherish = song({
+      year: 1984,
+      yearMusicbrainz: 1993,
+      genres: [{ genre: 'Pop', votes: 9 }],
+    });
+    expect(matchesMusicRule({ genres: ['pop'] }, cherish)).toBe(true);
+    expect(matchesMusicRule({ pathIncludes: [NORMALF] }, cherish)).toBe(true);
+  });
+
+  test('a year not yet cross-checked is not used', () => {
+    expect(
+      matchesMusicRule({ decades: [1990] }, song({ year: 1991, yearMusicbrainz: null, musicbrainzCheckedAt: null })),
+    ).toBe(false);
+  });
+
+  test('a hand-set year puts a disputed video in its decade', () => {
+    const cherish = song({ year: 1984, yearMusicbrainz: 1993, overrideYear: 1985 });
+    expect(matchesMusicRule({ decades: [1980] }, cherish)).toBe(true);
+    expect(matchesMusicRule({ decades: [1990] }, cherish)).toBe(false);
+  });
+
+  test('a hand-set year works even for a video the lookup found nothing for', () => {
+    const lost = video('Nobody - Unknown', {
+      status: 'unmatched',
+      year: null,
+      overrideYear: 1977,
+    });
+    expect(matchesMusicRule({ decades: [1970] }, lost)).toBe(true);
+  });
+
+  test('hand-set genres decide the genre channels', () => {
+    const rock = song({
+      genres: [{ genre: 'Rock', votes: 9 }],
+      overrideGenres: ['country'],
+    });
+    expect(matchesMusicRule({ genres: ['country'] }, rock)).toBe(true);
+    expect(matchesMusicRule({ genres: ['rock'] }, rock)).toBe(false);
+  });
+
+  test('a song can be marked Christmas by hand', () => {
+    expect(
+      matchesMusicRule({ pathIncludes: [NORMALF] }, song({ overrideChristmas: true })),
+    ).toBe(false);
+  });
+
+  test('a song can be marked NOT Christmas by hand, despite its name', () => {
+    const notReally = video('Sleigh Ride Riddim - Dancehall Mix', {
+      overrideChristmas: false,
+    });
+    expect(matchesMusicRule({ pathIncludes: [NORMALF] }, notReally)).toBe(true);
   });
 });

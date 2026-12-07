@@ -127,3 +127,18 @@ export function upsertMetadata(
     })
     .run();
 }
+
+/**
+ * Records MusicBrainz's answer for a video. `year` null means it was asked
+ * and had nothing, which is recorded (checkedAt) so it isn't asked again.
+ */
+export function setMusicbrainzYear(
+  db: DrizzleDBAccess,
+  fileKey: string,
+  year: number | null,
+): void {
+  db.update(MusicVideoMetadata)
+    .set({ yearMusicbrainz: year, musicbrainzCheckedAt: Date.now() })
+    .where(eq(MusicVideoMetadata.fileKey, fileKey))
+    .run();
+}

@@ -1,19 +1,27 @@
 import { MUSIC_GENRE_BUCKETS, type MusicGenreBucket } from '@tunarr/types/schemas';
 import { inject, injectable } from 'inversify';
 import type { DrizzleDBAccess } from '../../db/schema/index.ts';
+import type { MusicVideoMetadataRow } from '../../db/schema/MusicVideoMetadata.ts';
 import { KEYS } from '../../types/inject.ts';
 import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
-import { assessCatalogueResults } from './catalogue.ts';
-import { bucketsForVotes, decadeOf } from './genreBuckets.ts';
+import {
+  assessCatalogueResults,
+  estimateYear,
+  matchCatalogueResults,
+} from './catalogue.ts';
+import { effectiveMetadata, type YearBasis } from './effective.ts';
+import { decadeOf } from './genreBuckets.ts';
 import {
   CatalogueUnavailableError,
   ItunesClient,
   type CatalogueClient,
 } from './itunesClient.ts';
+import { MusicBrainzClient, type RecordingClient } from './musicBrainzClient.ts';
 import { MusicChannelRuleService } from './MusicChannelRuleService.ts';
 import {
   loadMetadata,
   loadMusicVideoFiles,
+  setMusicbrainzYear,
   upsertMetadata,
   type PathFilter,
 } from './musicVideoLibrary.ts';
@@ -36,6 +44,8 @@ export interface EnrichmentProgress {
   matched: number;
   unmatched: number;
   unparseable: number;
+  /** How many years were checked against the second source this run. */
+  crossChecked: number;
   startedAt?: number;
   finishedAt?: number;
   /** Set when the run stopped early because the catalogue was unreachable. */
@@ -58,6 +68,10 @@ export interface EnrichmentReport {
   /** Matched videos per genre channel. A song can be in several. */
   genres: Record<MusicGenreBucket, number>;
   christmas: number;
+  /** How far each video's year is trusted; see YearBasis. */
+  years: Record<YearBasis, number>;
+  /** Videos with something corrected by hand. */
+  overridden: number;
   /** Some videos that found nothing, to judge whether it's worth fixing. */
   unmatchedSample: string[];
   progress: EnrichmentProgress;
@@ -70,6 +84,7 @@ const IDLE: EnrichmentProgress = {
   matched: 0,
   unmatched: 0,
   unparseable: 0,
+  crossChecked: 0,
 };
 
 /**
@@ -86,6 +101,8 @@ export class MusicVideoEnrichmentService {
 
   /** Replaceable so tests need no network. */
   client: CatalogueClient = new ItunesClient();
+  /** The second opinion on each year. Replaceable for the same reason. */
+  recordings: RecordingClient = new MusicBrainzClient();
 
   #progress: EnrichmentProgress = { ...IDLE };
   #abort?: AbortController;
@@ -111,11 +128,14 @@ export class MusicVideoEnrichmentService {
 
     const files = loadMusicVideoFiles(this.db, options);
     const known = loadMetadata(this.db);
+    // Outstanding work: videos never looked up, matched ones still waiting
+    // for the second source to check their year, and (on request) ones that
+    // found nothing last time.
     const todo = [...files.values()].filter((f) => {
       const existing = known.get(f.fileKey);
-      return (
-        !existing || (options.retryUnmatched && existing.status === 'unmatched')
-      );
+      if (!existing) return true;
+      if (existing.status === 'matched') return existing.musicbrainzCheckedAt === null;
+      return !!options.retryUnmatched && existing.status === 'unmatched';
     });
 
     this.#abort = new AbortController();
@@ -128,6 +148,7 @@ export class MusicVideoEnrichmentService {
 
     const run = this.#run(
       todo.map((f) => f.path),
+      known,
       this.#abort.signal,
     ).finally(() => {
       if (this.#current === run) {
@@ -152,7 +173,11 @@ export class MusicVideoEnrichmentService {
     return true;
   }
 
-  async #run(paths: string[], signal: AbortSignal) {
+  async #run(
+    paths: string[],
+    known: ReadonlyMap<string, MusicVideoMetadataRow>,
+    signal: AbortSignal,
+  ) {
     let wroteAny = false;
     try {
       for (const path of paths) {
@@ -160,7 +185,7 @@ export class MusicVideoEnrichmentService {
           this.#progress.stopped = true;
           break;
         }
-        await this.#lookUp(path);
+        await this.#lookUp(path, known.get(musicVideoFileKey(path)));
         wroteAny = true;
         this.#progress.processed++;
       }
@@ -186,47 +211,68 @@ export class MusicVideoEnrichmentService {
     }
   }
 
-  async #lookUp(path: string) {
+  async #lookUp(path: string, existing: MusicVideoMetadataRow | undefined) {
     const fileKey = musicVideoFileKey(path);
-    const christmasByName = looksLikeChristmas(path);
     const parsed = parseArtistTitle(path);
 
-    if (!parsed) {
+    // Stage 1, iTunes: genres and a first year. Skipped for a video that
+    // already has them and is only waiting for stage 2.
+    const needsItunes = !existing || existing.status === 'unmatched';
+    let matched = existing?.status === 'matched';
+
+    if (needsItunes) {
+      const christmasByName = looksLikeChristmas(path);
+      if (!parsed) {
+        upsertMetadata(this.db, {
+          fileKey,
+          artist: null,
+          title: null,
+          year: null,
+          genres: [],
+          matchCount: 0,
+          christmas: christmasByName,
+          status: 'unparseable',
+          source: 'itunes',
+          lookedUpAt: Date.now(),
+        });
+        this.#progress.unparseable++;
+        return;
+      }
+
+      const results = await this.client.searchSongs(parsed.artist, parsed.title);
+      const verdict = assessCatalogueResults(results, parsed.artist, parsed.title);
       upsertMetadata(this.db, {
         fileKey,
-        artist: null,
-        title: null,
-        year: null,
-        genres: [],
-        matchCount: 0,
-        christmas: christmasByName,
-        status: 'unparseable',
+        artist: parsed.artist,
+        title: parsed.title,
+        year: verdict.year,
+        genres: verdict.genres,
+        matchCount: verdict.matchCount,
+        christmas: verdict.christmas || christmasByName,
+        status: verdict.status,
         source: 'itunes',
         lookedUpAt: Date.now(),
       });
-      this.#progress.unparseable++;
-      return;
+      matched = verdict.status === 'matched';
+      if (matched) {
+        this.#progress.matched++;
+      } else {
+        this.#progress.unmatched++;
+      }
     }
 
-    const results = await this.client.searchSongs(parsed.artist, parsed.title);
-    const verdict = assessCatalogueResults(results, parsed.artist, parsed.title);
-
-    upsertMetadata(this.db, {
-      fileKey,
-      artist: parsed.artist,
-      title: parsed.title,
-      year: verdict.year,
-      genres: verdict.genres,
-      matchCount: verdict.matchCount,
-      christmas: verdict.christmas || christmasByName,
-      status: verdict.status,
-      source: 'itunes',
-      lookedUpAt: Date.now(),
-    });
-    if (verdict.status === 'matched') {
-      this.#progress.matched++;
-    } else {
-      this.#progress.unmatched++;
+    // Stage 2, MusicBrainz: an independent year. iTunes alone is wrong
+    // about one song in five, so a year is only trusted where this agrees.
+    if (matched && parsed) {
+      const results = await this.recordings.searchRecordings(
+        parsed.artist,
+        parsed.title,
+      );
+      const years = matchCatalogueResults(results, parsed.artist, parsed.title)
+        .map((m) => Number.parseInt(m.releaseDate?.slice(0, 4) ?? '', 10))
+        .filter((y) => Number.isFinite(y));
+      setMusicbrainzYear(this.db, fileKey, estimateYear(years));
+      this.#progress.crossChecked++;
     }
   }
 
@@ -246,6 +292,15 @@ export class MusicVideoEnrichmentService {
         MUSIC_GENRE_BUCKETS.map((b) => [b, 0]),
       ) as Record<MusicGenreBucket, number>,
       christmas: 0,
+      years: {
+        override: 0,
+        agreed: 0,
+        disputed: 0,
+        unconfirmed: 0,
+        pending: 0,
+        none: 0,
+      },
+      overridden: 0,
       unmatchedSample: [],
       progress: this.progress,
     };
@@ -256,21 +311,33 @@ export class MusicVideoEnrichmentService {
         report.pending++;
         continue;
       }
-      if (meta.christmas) {
+
+      // Everything below counts what we'd actually USE: years only where the
+      // two sources agree (or one was set by hand), genres as corrected.
+      const effective = effectiveMetadata(meta);
+      if (effective.christmas) {
         report.christmas++;
       }
+      if (
+        meta.overrideYear !== null ||
+        meta.overrideGenres !== null ||
+        meta.overrideChristmas !== null
+      ) {
+        report.overridden++;
+      }
+      report.years[effective.yearBasis]++;
+      if (effective.year !== null) {
+        const decade = String(decadeOf(effective.year));
+        report.decades[decade] = (report.decades[decade] ?? 0) + 1;
+      }
+      for (const bucket of effective.buckets) {
+        report.genres[bucket]++;
+      }
+
       switch (meta.status) {
-        case 'matched': {
+        case 'matched':
           report.matched++;
-          if (meta.year !== null) {
-            const decade = String(decadeOf(meta.year));
-            report.decades[decade] = (report.decades[decade] ?? 0) + 1;
-          }
-          for (const bucket of bucketsForVotes(meta.genres ?? [])) {
-            report.genres[bucket]++;
-          }
           break;
-        }
         case 'unmatched':
           report.unmatched++;
           if (report.unmatchedSample.length < 25) {

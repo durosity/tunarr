@@ -1,9 +1,12 @@
 import { MusicVideoEnrichmentService } from '../services/musicVideo/MusicVideoEnrichmentService.ts';
 import { MusicChannelRuleService, MusicRuleError } from '../services/musicVideo/MusicChannelRuleService.ts';
 import { CatalogueUnavailableError, type CatalogueClient } from '../services/musicVideo/itunesClient.ts';
+import type { RecordingClient } from '../services/musicVideo/musicBrainzClient.ts';
+import { MusicVideoReviewService, ReviewError } from '../services/musicVideo/MusicVideoReviewService.ts';
 import type { CatalogueResult } from '../services/musicVideo/catalogue.ts';
 import { loadMusicVideoFiles } from '../services/musicVideo/musicVideoLibrary.ts';
 import { lineupPoolSignature } from './lineupUtil.ts';
+import { MusicVideoMetadata } from './schema/MusicVideoMetadata.ts';
 import { faker } from '@faker-js/faker';
 import { SaveableChannel } from '@tunarr/types';
 import tmp from 'tmp-promise';
@@ -208,6 +211,22 @@ class FakeCatalogue implements CatalogueClient {
   }
 }
 
+/** MusicBrainz's answer for a song: first-release years. */
+const recordingResults = (artist: string, title: string, years: number[]): CatalogueResult[] =>
+  years.map((y) => ({ artistName: artist, trackName: title, releaseDate: `${y}-01-01` }));
+
+class FakeRecordings implements RecordingClient {
+  calls: string[] = [];
+  constructor(public responses: Record<string, CatalogueResult[] | Error> = {}) {}
+  async searchRecordings(artist: string, title: string) {
+    const key = `${artist} - ${title}`;
+    this.calls.push(key);
+    const r = this.responses[key];
+    if (r instanceof Error) throw r;
+    return r ?? [];
+  }
+}
+
 const LOSER = songResults('Beck', 'Loser', [
   ['1993-01-01', 'Alternative'],
   ['1993-06-01', 'Alternative'],
@@ -225,6 +244,12 @@ const XMAS = songResults('Slade', 'Merry Xmas Everybody', [
   ['1973-12-01', 'Rock'],
   ['1973-12-02', 'Rock'],
 ]);
+// By default MusicBrainz agrees with iTunes, so years are trusted.
+const RECORDINGS = {
+  'Beck - Loser': recordingResults('Beck', 'Loser', [1993, 1993, 1994]),
+  'Nirvana - Smells Like Teen Spirit': recordingResults('Nirvana', 'Smells Like Teen Spirit', [1991, 1991, 1992]),
+  'Slade - Merry Xmas Everybody': recordingResults('Slade', 'Merry Xmas Everybody', [1973, 1973]),
+};
 const FIXED = {
   'Beck - Loser': LOSER,
   'Nirvana - Smells Like Teen Spirit': TEEN_SPIRIT,
@@ -279,7 +304,9 @@ describe('MusicVideoEnrichmentService', () => {
     const service = new MusicVideoEnrichmentService(drizzle, rules);
     const catalogue = new FakeCatalogue({ ...responses });
     service.client = catalogue;
-    return { service, catalogue, rules };
+    const recordings = new FakeRecordings({ ...RECORDINGS });
+    service.recordings = recordings;
+    return { service, catalogue, recordings, rules };
   };
 
   const library = async (kysely: Kysely<DB>) => {
@@ -477,6 +504,7 @@ describe('MusicChannelRuleService', () => {
     const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
     const service = new MusicVideoEnrichmentService(drizzle, rules);
     service.client = new FakeCatalogue({ ...FIXED });
+    service.recordings = new FakeRecordings({ ...RECORDINGS });
     const ids = {
       loser: await addMusicVideo(kysely, 'Beck - Loser.mp4'),
       teen: await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4'),
@@ -616,6 +644,7 @@ describe('MusicChannelRuleService', () => {
     (service.client as FakeCatalogue).responses['Beck - Where Its At'] = songResults('Beck', 'Where Its At', [
       ['1996-01-01', 'Alternative'], ['1996-02-01', 'Alternative'],
     ]);
+    (service.recordings as FakeRecordings).responses['Beck - Where Its At'] = recordingResults('Beck', 'Where Its At', [1996, 1996]);
     service.start();
     await service.whenIdle(); // finishing a run rebuilds rule channels itself
 
@@ -694,5 +723,328 @@ describe('MusicChannelRuleService', () => {
     expect(await linkedPrograms(kysely, mirror.channel.uuid)).toEqual(
       await linkedPrograms(kysely, mix),
     );
+  });
+});
+
+
+describe('the second-source year check', () => {
+  const setup = (channelDb: IChannelDB) => {
+    const drizzle = DBAccess.instance.drizzle!;
+    const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
+    const service = new MusicVideoEnrichmentService(drizzle, rules);
+    const catalogue = new FakeCatalogue({ ...FIXED });
+    const recordings = new FakeRecordings({ ...RECORDINGS });
+    service.client = catalogue;
+    service.recordings = recordings;
+    return { service, catalogue, recordings, rules };
+  };
+
+  const rowOf = async (kysely: Kysely<DB>, key: string) =>
+    kysely.selectFrom('musicVideoMetadata').selectAll().where('fileKey', '=', key).executeTakeFirstOrThrow();
+
+  test('checks every matched video against MusicBrainz, and only those', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    await addMusicVideo(kysely, 'Nobody - Unknown Song.mp4'); // iTunes finds nothing
+    await addMusicVideo(kysely, 'The Great Pretender (cover).mp4'); // unparseable
+    const { service, recordings } = setup(channelDb);
+
+    service.start();
+    await service.whenIdle();
+
+    expect(recordings.calls).toEqual(['Beck - Loser']);
+    expect(service.progress.crossChecked).toBe(1);
+    const loser = await rowOf(kysely, 'beck - loser');
+    expect(loser).toMatchObject({ year: 1993, yearMusicbrainz: 1993 });
+    expect(loser.musicbrainzCheckedAt).not.toBeNull();
+  });
+
+  test('a year the sources disagree on keeps the video off decade channels but on genre channels and the Mix', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const loser = await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    const { service, recordings, rules } = setup(channelDb);
+    // iTunes says 1993, MusicBrainz says it's a 1984 song.
+    recordings.responses['Beck - Loser'] = recordingResults('Beck', 'Loser', [1984, 1984, 1985]);
+    service.start();
+    await service.whenIdle();
+
+    const make = async (number: number, rule: import('@tunarr/types/schemas').MusicChannelRule) =>
+      (await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, { name: `R${number}`, number, musicRule: rule }))).channel.uuid;
+    const nineties = await make(1600, { decades: [1990], pathIncludes: ['/Normal/'] });
+    const eighties = await make(1601, { decades: [1980], pathIncludes: ['/Normal/'] });
+    const indie = await make(1602, { genres: ['indie_alt'], pathIncludes: ['/Normal/'] });
+    const mix = await make(1603, { pathIncludes: ['/Normal/'] });
+    await rules.rebuildAll();
+
+    const idsOf = async (id: string) => (await channelDb.loadLineup(id)).items.map((i) => (i.type === 'content' ? i.id : ''));
+    expect(await idsOf(nineties)).not.toContain(loser);
+    expect(await idsOf(eighties)).not.toContain(loser);
+    expect(await idsOf(indie)).toContain(loser);
+    expect(await idsOf(mix)).toContain(loser);
+  });
+
+  test('MusicBrainz finding nothing is recorded, so it is not asked again, and the year is unconfirmed', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    const { service, recordings } = setup(channelDb);
+    recordings.responses['Beck - Loser'] = [];
+
+    service.start();
+    await service.whenIdle();
+    const row = await rowOf(kysely, 'beck - loser');
+    expect(row.yearMusicbrainz).toBeNull();
+    expect(row.musicbrainzCheckedAt).not.toBeNull();
+
+    recordings.calls.length = 0;
+    expect(service.start().total).toBe(0);
+    expect(recordings.calls).toEqual([]);
+  });
+
+  test('an outage at the second source keeps the iTunes result and resumes with only the missing check', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    const { service, catalogue, recordings } = setup(channelDb);
+    recordings.responses['Beck - Loser'] = new CatalogueUnavailableError('MusicBrainz is overloaded');
+
+    service.start();
+    await service.whenIdle();
+
+    expect(service.progress.error).toMatch(/overloaded/);
+    const row = await rowOf(kysely, 'beck - loser');
+    // The iTunes half is kept; the check is still outstanding, NOT recorded
+    // as "found nothing".
+    expect(row).toMatchObject({ status: 'matched', year: 1993, musicbrainzCheckedAt: null });
+
+    recordings.responses['Beck - Loser'] = RECORDINGS['Beck - Loser'];
+    catalogue.calls.length = 0;
+    recordings.calls.length = 0;
+    service.start();
+    await service.whenIdle();
+
+    expect(catalogue.calls).toEqual([]); // iTunes isn't asked a second time
+    expect(recordings.calls).toEqual(['Beck - Loser']);
+    expect((await rowOf(kysely, 'beck - loser')).yearMusicbrainz).toBe(1993);
+  });
+
+  test('a video looked up before the check existed only needs the check', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    // As left by the first version: iTunes's year and genres, no second source.
+    DBAccess.instance.drizzle!.insert(MusicVideoMetadata).values({
+      fileKey: 'beck - loser',
+      artist: 'Beck',
+      title: 'Loser',
+      year: 1993,
+      genres: [{ genre: 'Alternative', votes: 4 }],
+      matchCount: 4,
+      christmas: false,
+      status: 'matched',
+      source: 'itunes',
+      lookedUpAt: 1,
+    }).run();
+    const { service, catalogue, recordings } = setup(channelDb);
+
+    expect(service.start().total).toBe(1);
+    await service.whenIdle();
+
+    expect(catalogue.calls).toEqual([]);
+    expect(recordings.calls).toEqual(['Beck - Loser']);
+    expect(await rowOf(kysely, 'beck - loser')).toMatchObject({ yearMusicbrainz: 1993 });
+  });
+
+  test('the report counts what would be USED: years only where the sources agree', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    const { service, recordings } = setup(channelDb);
+    recordings.responses['Nirvana - Smells Like Teen Spirit'] = recordingResults('Nirvana', 'Smells Like Teen Spirit', [2009, 2009, 2010]);
+    service.start();
+    await service.whenIdle();
+
+    const report = service.report();
+
+    expect(report.years).toMatchObject({ agreed: 1, disputed: 1 });
+    expect(report.decades).toEqual({ '1990': 1 });
+  });
+});
+
+describe('MusicVideoReviewService', () => {
+  const setup = async (channelDb: IChannelDB, kysely: Kysely<DB>) => {
+    const drizzle = DBAccess.instance.drizzle!;
+    const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
+    const enrichment = new MusicVideoEnrichmentService(drizzle, rules);
+    const catalogue = new FakeCatalogue({ ...FIXED });
+    const recordings = new FakeRecordings({ ...RECORDINGS });
+    enrichment.client = catalogue;
+    enrichment.recordings = recordings;
+    // Loser: the sources disagree. Teen Spirit: they agree. Nobody: found nothing.
+    recordings.responses['Beck - Loser'] = recordingResults('Beck', 'Loser', [1984, 1984, 1985]);
+    const ids = {
+      loser: await addMusicVideo(kysely, 'Beck - Loser.mp4'),
+      teen: await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4'),
+      unknown: await addMusicVideo(kysely, 'Nobody - Unknown Song.mp4'),
+      pretender: await addMusicVideo(kysely, 'The Great Pretender (cover).mp4'),
+      xmas: await addMusicVideo(kysely, 'Slade - Merry Xmas Everybody.mp4'),
+    };
+    enrichment.start();
+    await enrichment.whenIdle();
+    const review = new MusicVideoReviewService(drizzle, rules);
+    return { review, rules, enrichment, catalogue, recordings, ids };
+  };
+
+  const keys = (r: { items: { fileKey: string }[] }) => r.items.map((i) => i.fileKey);
+
+  test('"attention" lists what could not be trusted and has not been corrected', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    expect(keys(review.list()).sort()).toEqual([
+      'beck - loser', // years disputed
+      'nobody - unknown song', // found nothing
+      'the great pretender (cover)', // name can't be split
+    ]);
+  });
+
+  test('explains why: each source\'s year, the year used and the reason', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    const loser = review.list({ search: 'loser' }).items[0]!;
+
+    expect(loser).toMatchObject({
+      fileName: 'Beck - Loser.mp4',
+      artist: 'Beck',
+      title: 'Loser',
+      yearItunes: 1993,
+      yearMusicbrainz: 1984,
+      year: null,
+      yearBasis: 'disputed',
+      buckets: ['indie_alt'],
+      needsAttention: true,
+    });
+  });
+
+  test('"all" lists everything, searching narrows it, and paging works', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    expect(review.list({ filter: 'all' }).total).toBe(5);
+    expect(keys(review.list({ filter: 'all', search: 'NIRVANA' }))).toEqual(['nirvana - smells like teen spirit']);
+    const page1 = review.list({ filter: 'all', limit: 2, offset: 0 });
+    const page2 = review.list({ filter: 'all', limit: 2, offset: 2 });
+    expect(page1.total).toBe(5);
+    expect([...keys(page1), ...keys(page2)]).toHaveLength(4);
+    expect(new Set([...keys(page1), ...keys(page2)]).size).toBe(4);
+  });
+
+  test('a correction replaces what was looked up, and takes the video off the attention list', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    const item = review.setOverride('beck - loser', { overrideYear: 1993 });
+
+    expect(item).toMatchObject({ year: 1993, yearBasis: 'override', overrideYear: 1993, needsAttention: false });
+    expect(keys(review.list())).not.toContain('beck - loser');
+    expect(keys(review.list({ filter: 'overridden' }))).toEqual(['beck - loser']);
+  });
+
+  test('a correction takes effect on rule channels', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { review, rules, ids } = await setup(channelDb, kysely);
+    const nineties = (await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, {
+      name: 'N', number: 1610, musicRule: { decades: [1990], pathIncludes: ['/Normal/'] },
+    }))).channel.uuid;
+    await rules.rebuildChannel(nineties).catch(() => undefined);
+    const before = (await channelDb.loadLineup(nineties)).items.map((i) => (i.type === 'content' ? i.id : ''));
+    expect(before).not.toContain(ids.loser); // its year is disputed
+
+    review.setOverride('beck - loser', { overrideYear: 1993 });
+    await review.whenIdle();
+
+    const after = (await channelDb.loadLineup(nineties)).items.map((i) => (i.type === 'content' ? i.id : ''));
+    expect(after).toContain(ids.loser);
+  });
+
+  test('a video nothing was found for can be given a year and genres by hand', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    const item = review.setOverride('nobody - unknown song', {
+      overrideYear: 1977,
+      overrideGenres: ['rock', 'pop'],
+    });
+
+    expect(item).toMatchObject({ year: 1977, buckets: ['rock', 'pop'], needsAttention: false });
+  });
+
+  test('a video nobody has looked up yet can be corrected too', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+    await addMusicVideo(kysely, 'Late - Arrival.mp4');
+    expect(review.list({ filter: 'all', search: 'late' }).items[0]).toMatchObject({ lookedUp: false });
+
+    const item = review.setOverride('late - arrival', { overrideYear: 1999 });
+
+    expect(item).toMatchObject({ lookedUp: true, year: 1999, artist: 'Late', title: 'Arrival' });
+  });
+
+  test('changing one field leaves the others alone, and null clears a correction', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+    review.setOverride('beck - loser', { overrideYear: 1993 });
+
+    const genresOnly = review.setOverride('beck - loser', { overrideGenres: ['country'] });
+    expect(genresOnly).toMatchObject({ overrideYear: 1993, overrideGenres: ['country'] });
+
+    const cleared = review.setOverride('beck - loser', { overrideYear: null });
+    expect(cleared).toMatchObject({ overrideYear: null, yearBasis: 'disputed', overrideGenres: ['country'] });
+  });
+
+  test('a correction survives a fresh lookup of the same video', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review, enrichment, catalogue } = await setup(channelDb, kysely);
+    review.setOverride('nobody - unknown song', { overrideYear: 1977 });
+    // Now the catalogue knows the song.
+    catalogue.responses['Nobody - Unknown Song'] = songResults('Nobody', 'Unknown Song', [
+      ['2001-01-01', 'Pop'], ['2001-02-01', 'Pop'],
+    ]);
+
+    enrichment.start({ retryUnmatched: true });
+    await enrichment.whenIdle();
+
+    const item = review.list({ filter: 'all', search: 'unknown' }).items[0]!;
+    expect(item).toMatchObject({ status: 'matched', yearItunes: 2001, overrideYear: 1977, year: 1977 });
+  });
+
+  test('Christmas can be set either way', async ({ db: _db, kysely, channelDb }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    expect(review.list({ filter: 'all', search: 'slade' }).items[0]).toMatchObject({ christmas: true });
+    expect(review.setOverride('slade - merry xmas everybody', { overrideChristmas: false }).christmas).toBe(false);
+    expect(review.setOverride('beck - loser', { overrideChristmas: true }).christmas).toBe(true);
+  });
+
+  test('refuses a video that is not in the library, and an empty correction', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    expect(() => review.setOverride('no such video', { overrideYear: 1990 })).toThrow(ReviewError);
+    expect(() => review.setOverride('beck - loser', {})).toThrow(/nothing to change/);
   });
 });

@@ -1,21 +1,13 @@
-/**
- * Whether a music video belongs on a rule-based channel. Pure, so the rules
- * (every part must hold, a song can have several genres, Christmas never)
- * are tested directly rather than through the database.
- */
 import type { MusicChannelRule } from '@tunarr/types/schemas';
-import type { MusicVideoMetadataRow } from '../../db/schema/MusicVideoMetadata.ts';
-import { bucketsForVotes, decadeOf } from './genreBuckets.ts';
+import { effectiveMetadata, type MusicMetadataFields } from './effective.ts';
+import { decadeOf } from './genreBuckets.ts';
 import { looksLikeChristmas } from './titleParsing.ts';
 
 export interface MusicVideoCandidate {
   /** Where the file is, as the media server reports it. */
   path: string;
-  /** What we've looked up for it, if anything has been. */
-  meta?: Pick<
-    MusicVideoMetadataRow,
-    'status' | 'year' | 'genres' | 'christmas'
-  >;
+  /** What we know about it, if anything has been looked up or corrected. */
+  meta?: MusicMetadataFields;
 }
 
 const includesAny = (haystack: string, needles: readonly string[]) => {
@@ -26,17 +18,24 @@ const includesAny = (haystack: string, needles: readonly string[]) => {
 /**
  * A video matches if it meets EVERY part of the rule that is set. A rule
  * with no decades or genres (a "Mix" channel) takes everything the path
- * filters allow, looked up or not; one that does ask for a decade or genre
- * can only take videos we have a confident lookup for. Christmas songs never
- * match, whatever the rule: they have channels of their own.
+ * filters allow, looked up or not. One that does ask for a decade needs a
+ * year we trust (both sources agreeing, or one set by hand); one that asks
+ * for a genre needs genres from the lookup or set by hand. Christmas songs
+ * never match: they have channels of their own. A video can be marked
+ * Christmas, or marked NOT Christmas despite its name, by hand.
  */
 export function matchesMusicRule(
   rule: MusicChannelRule,
   candidate: MusicVideoCandidate,
 ): boolean {
   const { path, meta } = candidate;
+  const effective = meta ? effectiveMetadata(meta) : undefined;
 
-  if (meta?.christmas || looksLikeChristmas(path)) {
+  const christmas =
+    meta?.overrideChristmas != null
+      ? meta.overrideChristmas
+      : (effective?.christmas ?? false) || looksLikeChristmas(path);
+  if (christmas) {
     return false;
   }
 
@@ -52,25 +51,21 @@ export function matchesMusicRule(
   if (!wantsDecade && !wantsGenre) {
     return true;
   }
-
-  if (meta?.status !== 'matched') {
+  if (!effective) {
     return false;
   }
 
   if (wantsDecade) {
-    if (meta.year === null) {
+    if (effective.year === null) {
       return false;
     }
-    if (!rule.decades!.includes(decadeOf(meta.year))) {
+    if (!rule.decades!.includes(decadeOf(effective.year))) {
       return false;
     }
   }
 
-  if (wantsGenre) {
-    const buckets = bucketsForVotes(meta.genres ?? []);
-    if (!rule.genres!.some((g) => buckets.includes(g))) {
-      return false;
-    }
+  if (wantsGenre && !rule.genres!.some((g) => effective.buckets.includes(g))) {
+    return false;
   }
 
   return true;

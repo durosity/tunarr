@@ -1,5 +1,6 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { MusicGenreBucket } from '@tunarr/types/schemas';
 import type { KyselifyBetter } from './KyselifyBetter.ts';
 
 /** How many of the matching catalogue releases carried this genre label. */
@@ -23,7 +24,18 @@ export const MusicVideoMetadata = sqliteTable(
     fileKey: text().primaryKey(),
     artist: text(),
     title: text(),
+    /**
+     * iTunes's best estimate of the release year. NOT trusted on its own: it
+     * is right about 80% of the time, and wrong in a systematic way
+     * (compilations with placeholder dates). See effectiveMetadata, which only
+     * uses it when MusicBrainz independently agrees.
+     */
     year: integer(),
+    /** MusicBrainz's best estimate, the cross-check on `year`. */
+    yearMusicbrainz: integer(),
+    /** When MusicBrainz was asked. Null means it hasn't been, which is
+     * different from "asked and found nothing" (checked, year null). */
+    musicbrainzCheckedAt: integer(),
     /** Raw genre votes. Which genre channels a video belongs to is derived
      * from these when a channel is built, so remapping needs no new lookups. */
     genres: text({ mode: 'json' }).$type<GenreVote[]>(),
@@ -31,6 +43,13 @@ export const MusicVideoMetadata = sqliteTable(
     matchCount: integer().notNull().default(0),
     /** A Christmas song, wherever it lives: kept off every other channel. */
     christmas: integer({ mode: 'boolean' }).notNull().default(false),
+    /**
+     * Corrections made by hand. They win over anything looked up, survive
+     * every re-lookup, and null means "not corrected".
+     */
+    overrideYear: integer(),
+    overrideGenres: text({ mode: 'json' }).$type<MusicGenreBucket[]>(),
+    overrideChristmas: integer({ mode: 'boolean' }),
     status: text({ enum: ['matched', 'unmatched', 'unparseable'] }).notNull(),
     source: text().notNull().default('itunes'),
     lookedUpAt: integer().notNull(),

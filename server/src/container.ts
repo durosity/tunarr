@@ -36,6 +36,7 @@ import { ChannelReconciliationService } from './services/ChannelReconciliationSe
 import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
 import { MusicChannelRuleService } from './services/musicVideo/MusicChannelRuleService.ts';
 import { MusicVideoEnrichmentService } from './services/musicVideo/MusicVideoEnrichmentService.ts';
+import { MusicVideoReviewService } from './services/musicVideo/MusicVideoReviewService.ts';
 import { EntityMutex } from './services/EntityMutex.ts';
 import { FileSystemService } from './services/FileSystemService.ts';
 import { M3uService } from './services/M3UService.ts';
@@ -128,6 +129,7 @@ const RootModule = new ContainerModule(({ bind }) => {
   container.bind(MusicChannelRuleService).toSelf().inSingletonScope();
   // Holds the state of the running lookup, so there must be only one.
   container.bind(MusicVideoEnrichmentService).toSelf().inSingletonScope();
+  container.bind(MusicVideoReviewService).toSelf().inSingletonScope();
 
   bind<Factory<MutexMap, [Maybe<number>]>>('Factory<MutexMax>').toFactory(
     () => (timeout?: number) => new MutexMap(timeout),

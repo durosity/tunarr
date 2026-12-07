@@ -1,6 +1,11 @@
 import { container } from '@/container.js';
 import { MusicChannelRuleService, MusicRuleError } from '@/services/musicVideo/MusicChannelRuleService.js';
 import { MusicVideoEnrichmentService } from '@/services/musicVideo/MusicVideoEnrichmentService.js';
+import {
+  MusicVideoReviewService,
+  ReviewError,
+} from '@/services/musicVideo/MusicVideoReviewService.js';
+import { MusicGenreBucketSchema } from '@tunarr/types/schemas';
 import type { RouterPluginAsyncCallback } from '@/types/serverType.js';
 import { isNil } from 'lodash-es';
 import { z } from 'zod/v4';
@@ -12,6 +17,7 @@ const ProgressSchema = z.object({
   matched: z.number(),
   unmatched: z.number(),
   unparseable: z.number(),
+  crossChecked: z.number(),
   startedAt: z.number().optional(),
   finishedAt: z.number().optional(),
   error: z.string().optional(),
@@ -27,8 +33,32 @@ const ReportSchema = z.object({
   decades: z.record(z.string(), z.number()),
   genres: z.record(z.string(), z.number()),
   christmas: z.number(),
+  years: z.record(z.string(), z.number()),
+  overridden: z.number(),
   unmatchedSample: z.array(z.string()),
   progress: ProgressSchema,
+});
+
+const ReviewItemSchema = z.object({
+  fileKey: z.string(),
+  fileName: z.string(),
+  artist: z.string().nullable(),
+  title: z.string().nullable(),
+  lookedUp: z.boolean(),
+  status: z.enum(['matched', 'unmatched', 'unparseable']).nullable(),
+  yearItunes: z.number().nullable(),
+  yearMusicbrainz: z.number().nullable(),
+  year: z.number().nullable(),
+  yearBasis: z
+    .enum(['override', 'agreed', 'disputed', 'unconfirmed', 'pending', 'none'])
+    .nullable(),
+  genres: z.array(z.object({ genre: z.string(), votes: z.number() })),
+  buckets: z.array(MusicGenreBucketSchema),
+  christmas: z.boolean(),
+  overrideYear: z.number().nullable(),
+  overrideGenres: z.array(MusicGenreBucketSchema).nullable(),
+  overrideChristmas: z.boolean().nullable(),
+  needsAttention: z.boolean(),
 });
 
 // A query string repeats a key to make a list (?pathIncludes=a&pathIncludes=b),
@@ -117,6 +147,88 @@ export const musicVideoApi: RouterPluginAsyncCallback = async (fastify) => {
       },
     },
     async (_req, res) => res.send({ stopped: enrichment().stop() }),
+  );
+
+  fastify.get(
+    '/music-videos/metadata',
+    {
+      schema: {
+        tags: ['Music Videos'],
+        description:
+          'Music videos with what was looked up for each: the year each source gave, ' +
+          'the year actually used and why, and the genre channels it is on. ' +
+          'filter=attention (the default) lists the ones whose year or genres could ' +
+          'not be trusted and have not been corrected, overridden lists corrected ' +
+          'ones, all lists everything. Use search to find a particular video.',
+        querystring: z.object({
+          search: z.string().optional(),
+          filter: z.enum(['attention', 'all', 'overridden']).optional(),
+          limit: z.coerce.number().int().min(1).max(200).optional(),
+          offset: z.coerce.number().int().min(0).optional(),
+          pathIncludes: stringList,
+          'pathIncludes[]': stringList,
+          pathExcludes: stringList,
+          'pathExcludes[]': stringList,
+        }),
+        response: {
+          200: z.object({ total: z.number(), items: z.array(ReviewItemSchema) }),
+        },
+      },
+    },
+    async (req, res) => {
+      const q = req.query;
+      return res.send(
+        container.get(MusicVideoReviewService).list({
+          search: q.search,
+          filter: q.filter,
+          limit: q.limit,
+          offset: q.offset,
+          pathIncludes: mergeLists(q.pathIncludes, q['pathIncludes[]']),
+          pathExcludes: mergeLists(q.pathExcludes, q['pathExcludes[]']),
+        }),
+      );
+    },
+  );
+
+  fastify.put(
+    '/music-videos/metadata',
+    {
+      schema: {
+        tags: ['Music Videos'],
+        description:
+          'Corrects a music video by hand: its release year, which genre channels it ' +
+          'is on, and/or whether it is a Christmas song. A correction wins over ' +
+          'anything looked up and survives every future lookup. Omit a field to ' +
+          'leave it alone; send null to clear a correction. Rule-based channels ' +
+          'are rebuilt in the background so the change takes effect.',
+        body: z.object({
+          fileKey: z.string().min(1),
+          overrideYear: z.number().int().min(1900).max(2100).nullable().optional(),
+          overrideGenres: z.array(MusicGenreBucketSchema).nullable().optional(),
+          overrideChristmas: z.boolean().nullable().optional(),
+        }),
+        response: {
+          200: ReviewItemSchema,
+          400: z.object({ error: z.string() }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const { fileKey, ...patch } = req.body;
+      try {
+        return res.send(
+          container.get(MusicVideoReviewService).setOverride(fileKey, patch),
+        );
+      } catch (err) {
+        if (err instanceof ReviewError) {
+          return res
+            .status(err.message.includes('nothing to change') ? 400 : 404)
+            .send({ error: err.message });
+        }
+        throw err;
+      }
+    },
   );
 
   fastify.post(

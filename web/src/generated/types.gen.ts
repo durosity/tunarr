@@ -11542,7 +11542,9 @@ export type GetApiMusicVideosEnrichmentData = {
     path?: never;
     query?: {
         pathIncludes?: string | Array<string>;
+        'pathIncludes[]'?: string | Array<string>;
         pathExcludes?: string | Array<string>;
+        'pathExcludes[]'?: string | Array<string>;
     };
     url: '/api/music-videos/enrichment';
 };
@@ -11564,6 +11566,10 @@ export type GetApiMusicVideosEnrichmentResponses = {
             [key: string]: number;
         };
         christmas: number;
+        years: {
+            [key: string]: number;
+        };
+        overridden: number;
         unmatchedSample: Array<string>;
         progress: {
             running: boolean;
@@ -11572,6 +11578,7 @@ export type GetApiMusicVideosEnrichmentResponses = {
             matched: number;
             unmatched: number;
             unparseable: number;
+            crossChecked: number;
             startedAt?: number;
             finishedAt?: number;
             error?: string;
@@ -11604,6 +11611,114 @@ export type PostApiMusicVideosEnrichmentResponses = {
 };
 
 export type PostApiMusicVideosEnrichmentResponse = PostApiMusicVideosEnrichmentResponses[keyof PostApiMusicVideosEnrichmentResponses];
+
+export type GetApiMusicVideosMetadataData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        filter?: 'attention' | 'all' | 'overridden';
+        limit?: number;
+        offset?: number;
+        pathIncludes?: string | Array<string>;
+        'pathIncludes[]'?: string | Array<string>;
+        pathExcludes?: string | Array<string>;
+        'pathExcludes[]'?: string | Array<string>;
+    };
+    url: '/api/music-videos/metadata';
+};
+
+export type GetApiMusicVideosMetadataResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        total: number;
+        items: Array<{
+            fileKey: string;
+            fileName: string;
+            artist: string | null;
+            title: string | null;
+            lookedUp: boolean;
+            status: 'matched' | 'unmatched' | 'unparseable' | null;
+            yearItunes: number | null;
+            yearMusicbrainz: number | null;
+            year: number | null;
+            yearBasis: 'override' | 'agreed' | 'disputed' | 'unconfirmed' | 'pending' | 'none' | null;
+            genres: Array<{
+                genre: string;
+                votes: number;
+            }>;
+            buckets: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            christmas: boolean;
+            overrideYear: number | null;
+            overrideGenres: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'> | null;
+            overrideChristmas: boolean | null;
+            needsAttention: boolean;
+        }>;
+    };
+};
+
+export type GetApiMusicVideosMetadataResponse = GetApiMusicVideosMetadataResponses[keyof GetApiMusicVideosMetadataResponses];
+
+export type PutApiMusicVideosMetadataData = {
+    body: {
+        fileKey: string;
+        overrideYear?: number | null;
+        overrideGenres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'> | null;
+        overrideChristmas?: boolean | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/music-videos/metadata';
+};
+
+export type PutApiMusicVideosMetadataErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PutApiMusicVideosMetadataError = PutApiMusicVideosMetadataErrors[keyof PutApiMusicVideosMetadataErrors];
+
+export type PutApiMusicVideosMetadataResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        fileKey: string;
+        fileName: string;
+        artist: string | null;
+        title: string | null;
+        lookedUp: boolean;
+        status: 'matched' | 'unmatched' | 'unparseable' | null;
+        yearItunes: number | null;
+        yearMusicbrainz: number | null;
+        year: number | null;
+        yearBasis: 'override' | 'agreed' | 'disputed' | 'unconfirmed' | 'pending' | 'none' | null;
+        genres: Array<{
+            genre: string;
+            votes: number;
+        }>;
+        buckets: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+        christmas: boolean;
+        overrideYear: number | null;
+        overrideGenres: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'> | null;
+        overrideChristmas: boolean | null;
+        needsAttention: boolean;
+    };
+};
+
+export type PutApiMusicVideosMetadataResponse = PutApiMusicVideosMetadataResponses[keyof PutApiMusicVideosMetadataResponses];
 
 export type PostApiChannelsByIdRebuildData = {
     body?: {
