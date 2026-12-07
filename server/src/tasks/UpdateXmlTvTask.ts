@@ -21,6 +21,9 @@ import { taskDef } from './TaskRegistry.ts';
 const UpdateXmlTvTaskRequest = z
   .object({
     channelId: z.string().optional(),
+    // Rebuild every channel even if its guide looks fresh. Only meaningful
+    // without a channelId: a targeted refresh is always forced.
+    force: z.boolean().optional(),
   })
   .optional();
 
@@ -56,10 +59,10 @@ export class UpdateXmlTvTask extends Task2<typeof UpdateXmlTvTaskRequest> {
   }
 
   protected runInternal(request: Maybe<UpdateXmlTvTaskRequest>): Promise<void> {
-    return this.updateXmlTv(request?.channelId);
+    return this.updateXmlTv(request?.channelId, request?.force);
   }
 
-  private async updateXmlTv(channelId?: string) {
+  private async updateXmlTv(channelId?: string, force: boolean = false) {
     try {
       const xmltvSettings = this.settingsDB.xmlTvSettings();
 
@@ -89,7 +92,7 @@ export class UpdateXmlTvTask extends Task2<typeof UpdateXmlTvTaskRequest> {
       } else {
         await this.guideService.buildAllChannels(
           guideDuration,
-          false,
+          force,
           startTime.valueOf(),
         );
       }

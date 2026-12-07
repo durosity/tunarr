@@ -8,6 +8,7 @@ import type { ChannelLineupLock } from '@/services/ChannelLineupLock.js';
 import { GlobalScheduler } from '@/services/Scheduler.js';
 import { ChannelReconciliationService } from '@/services/ChannelReconciliationService.js';
 import { AdBreakApplicationService } from '@/services/AdBreakApplicationService.js';
+import { isFillerItem, planSkip, SkipError } from '@/services/channelSkip.js';
 import {
   SlotCycleBoundaryService,
   type ScheduleEditOutcome,
@@ -1298,6 +1299,145 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
           .send({ error: 'Only a mirror channel can be reshuffled.' });
       }
       return res.send({ channelId: req.params.id });
+    },
+  );
+
+  fastify.post(
+    '/channels/:id/skip',
+    {
+      schema: {
+        tags: ['Channels'],
+        description:
+          'Skips ahead on a channel: whatever is playing is cut short and ' +
+          'the next item starts now. Channels have no playhead, so this ' +
+          'moves the channel\'s start time back by the amount skipped, ' +
+          'which advances its position by exactly that much. By default ' +
+          'it also ends the channel\'s active streaming sessions so ' +
+          'viewers are moved on (they briefly re-tune), and recalculates ' +
+          'the channel\'s guide so now_playing and the EPG agree. ' +
+          'The id may be the channel\'s UUID or its number. Not supported ' +
+          'on channels that use a time-slot schedule, whose slots are tied ' +
+          'to the clock.',
+        params: z.object({ id: z.coerce.number().or(z.string().uuid()) }),
+        body: z
+          .object({
+            count: z.number().int().positive().optional(),
+            skipFiller: z.boolean().optional(),
+            endSessions: z.boolean().optional(),
+          })
+          .nullish(),
+        response: {
+          200: z.object({
+            channelId: z.string(),
+            skipped: z.array(
+              z.object({
+                index: z.number(),
+                type: z.string(),
+                id: z.string().optional(),
+                durationMs: z.number(),
+                skippedMs: z.number(),
+                filler: z.boolean(),
+              }),
+            ),
+            landedIndex: z.number(),
+            advancedMs: z.number(),
+            sessionsEnded: z.number(),
+            guideRefreshed: z.boolean(),
+            nowPlaying: TvGuideProgramSchema.optional(),
+          }),
+          400: z.object({ error: z.string() }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const channel = await req.serverCtx.channelDB.getChannel(req.params.id);
+      if (isNil(channel)) {
+        return res.status(404).send({ error: 'Channel Not Found' });
+      }
+      const channelId = channel.uuid;
+
+      const lineup = await req.serverCtx.channelDB.loadLineup(channelId);
+      if (lineup.schedule?.type === 'time') {
+        return res.status(400).send({
+          error:
+            'This channel uses a time-slot schedule, whose slots are tied to the clock, so it cannot be skipped.',
+        });
+      }
+
+      let plan;
+      try {
+        plan = planSkip({
+          now: +dayjs(),
+          channelStartTime: channel.startTime,
+          channelDuration: channel.duration,
+          lineup,
+          count: req.body?.count,
+          skipFiller: req.body?.skipFiller,
+        });
+      } catch (err) {
+        if (err instanceof SkipError) {
+          return res.status(400).send({ error: err.message });
+        }
+        throw err;
+      }
+
+      await req.serverCtx.channelDB.updateChannelStartTime(
+        channelId,
+        plan.newStartTime,
+      );
+
+      // Whoever is watching is still being served the item that was skipped:
+      // an ffmpeg process is mid-way through it. Ending the session makes the
+      // client re-tune, and the new start time puts it on the next item.
+      let sessionsEnded = 0;
+      if (req.body?.endSessions !== false) {
+        const sessions =
+          req.serverCtx.sessionManager.getAllSessionsForChannel(channelId);
+        sessionsEnded = sessions.length;
+        await Promise.all(
+          sessions.map((session) =>
+            req.serverCtx.sessionManager.endSessionInBackground(session),
+          ),
+        );
+      }
+
+      // Scoped to this channel: a full rebuild stalls HLS on every other one.
+      let guideRefreshed = false;
+      let nowPlaying;
+      try {
+        await GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID).runNow(true, {
+          channelId,
+        } satisfies UpdateXmlTvTaskRequest);
+        guideRefreshed = true;
+        const now = dayjs();
+        const guide = await req.serverCtx.guideService.getChannelGuide(
+          channelId,
+          OpenDateTimeRange.create(now, now.add(1))!,
+        );
+        nowPlaying = head(guide?.programs);
+      } catch (err) {
+        // The skip itself has happened; the guide will catch up on its next
+        // scheduled rebuild.
+        logger.error(err, 'Guide refresh failed after skipping %s', channelId);
+      }
+
+      return res.send({
+        channelId,
+        skipped: plan.skipped.map(({ index, item, skippedMs }) => ({
+          index,
+          type: item.type,
+          id: item.type === 'content' ? item.id : undefined,
+          durationMs: item.durationMs,
+          skippedMs,
+          filler: isFillerItem(item),
+        })),
+        landedIndex: plan.landedIndex,
+        advancedMs: plan.advanceMs,
+        sessionsEnded,
+        guideRefreshed,
+        nowPlaying,
+      });
     },
   );
 };

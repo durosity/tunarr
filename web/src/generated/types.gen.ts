@@ -7463,6 +7463,119 @@ export type PostApiChannelsByIdReshuffleResponses = {
 
 export type PostApiChannelsByIdReshuffleResponse = PostApiChannelsByIdReshuffleResponses[keyof PostApiChannelsByIdReshuffleResponses];
 
+export type PostApiChannelsByIdSkipData = {
+    body?: {
+        count?: number;
+        skipFiller?: boolean;
+        endSessions?: boolean;
+    } | null;
+    path: {
+        id: number | string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/skip';
+};
+
+export type PostApiChannelsByIdSkipErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiChannelsByIdSkipError = PostApiChannelsByIdSkipErrors[keyof PostApiChannelsByIdSkipErrors];
+
+export type PostApiChannelsByIdSkipResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+        skipped: Array<{
+            index: number;
+            type: string;
+            id?: string;
+            durationMs: number;
+            skippedMs: number;
+            filler: boolean;
+        }>;
+        landedIndex: number;
+        advancedMs: number;
+        sessionsEnded: number;
+        guideRefreshed: boolean;
+        nowPlaying?: {
+            type: 'content';
+            duration: number;
+            icon?: string;
+            id: string;
+            startOffsetMs?: number;
+            program: TerminalProgram;
+            start: number;
+            stop: number;
+            isPaused: boolean;
+            timeRemaining?: number;
+        } | {
+            type: 'custom';
+            duration: number;
+            icon?: string;
+            id: string;
+            customShowId: string;
+            index: number;
+            startOffsetMs?: number;
+            program?: {
+                type: 'content';
+                duration: number;
+                icon?: string;
+                id: string;
+                startOffsetMs?: number;
+                program: TerminalProgram;
+            };
+            start: number;
+            stop: number;
+            isPaused: boolean;
+            timeRemaining?: number;
+        } | {
+            type: 'redirect';
+            duration: number;
+            icon?: string;
+            channel: string;
+            channelNumber: number;
+            channelName: string;
+            start: number;
+            stop: number;
+            isPaused: boolean;
+            timeRemaining?: number;
+        } | {
+            type: 'flex';
+            duration: number;
+            icon?: string;
+            fillerConfig?: {
+                fillerListIds?: Array<string>;
+                fillerRepeatCooldownMs?: number;
+                fillerListCooldownOverrides?: {
+                    [key: string]: number;
+                };
+                origin?: 'flex' | 'midroll';
+            };
+            start: number;
+            stop: number;
+            isPaused: boolean;
+            timeRemaining?: number;
+            title: string;
+        };
+    };
+};
+
+export type PostApiChannelsByIdSkipResponse = PostApiChannelsByIdSkipResponses[keyof PostApiChannelsByIdSkipResponses];
+
 export type GetApiChannelsByIdNativePlaybackData = {
     body?: never;
     path: {
@@ -11181,6 +11294,48 @@ export type GetApiGuideStatusResponses = {
      */
     200: unknown;
 };
+
+export type PostApiGuideRefreshData = {
+    body?: {
+        channelId?: string;
+        wait?: boolean;
+    } | null;
+    path?: never;
+    query?: never;
+    url: '/api/guide/refresh';
+};
+
+export type PostApiGuideRefreshErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiGuideRefreshError = PostApiGuideRefreshErrors[keyof PostApiGuideRefreshErrors];
+
+export type PostApiGuideRefreshResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        scope: 'channel' | 'all';
+        channelId?: string;
+        completed: true;
+    };
+    /**
+     * Default Response
+     */
+    202: {
+        scope: 'channel' | 'all';
+        channelId?: string;
+        completed: false;
+    };
+};
+
+export type PostApiGuideRefreshResponse = PostApiGuideRefreshResponses[keyof PostApiGuideRefreshResponses];
 
 export type GetApiGuideDebugData = {
     body?: never;

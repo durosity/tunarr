@@ -1,4 +1,7 @@
 import { DateTimeRange } from '@/types/DateTimeRange.js';
+import { GlobalScheduler } from '@/services/Scheduler.js';
+import type { UpdateXmlTvTaskRequest } from '@/tasks/UpdateXmlTvTask.js';
+import { UpdateXmlTvTask } from '@/tasks/UpdateXmlTvTask.js';
 import type { RouterPluginCallback } from '@/types/serverType.js';
 import { groupByUniq } from '@/util/index.js';
 import { LoggerFactory } from '@/util/logging/LoggerFactory.js';
@@ -33,6 +36,71 @@ export const guideRouter: RouterPluginCallback = (fastify, _opts, done) => {
         logger.error(err, '%s', req.routeOptions.url);
         return res.status(500).send('error');
       }
+    },
+  );
+
+  fastify.post(
+    '/guide/refresh',
+    {
+      schema: {
+        tags: ['Guide'],
+        description:
+          'Recalculates the TV guide and rewrites the XMLTV file. With a ' +
+          'channelId only that channel is rebuilt, which is cheap and what ' +
+          'you want after changing one channel. Without one, every channel ' +
+          'is rebuilt, which is heavy and can briefly stall streams on ' +
+          'other channels. A channel refresh waits for the rebuild to ' +
+          'finish (200) unless wait is false; an all-channels refresh ' +
+          'returns immediately (202) unless wait is true.',
+        body: z
+          .object({
+            channelId: z.uuid().optional(),
+            wait: z.boolean().optional(),
+          })
+          .nullish(),
+        response: {
+          200: z.object({
+            scope: z.enum(['channel', 'all']),
+            channelId: z.string().optional(),
+            completed: z.literal(true),
+          }),
+          202: z.object({
+            scope: z.enum(['channel', 'all']),
+            channelId: z.string().optional(),
+            completed: z.literal(false),
+          }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const channelId = req.body?.channelId;
+      if (
+        channelId !== undefined &&
+        !(await req.serverCtx.channelDB.channelExists(channelId))
+      ) {
+        return res.status(404).send({ error: 'Channel Not Found' });
+      }
+
+      const scope = channelId === undefined ? 'all' : 'channel';
+      const wait = req.body?.wait ?? scope === 'channel';
+      const job = GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID).runNow(
+        true,
+        {
+          channelId,
+          // A whole-guide refresh asked for by hand should really rebuild
+          // everything, not trust what the staleness check thinks is fresh.
+          force: channelId === undefined ? true : undefined,
+        } satisfies UpdateXmlTvTaskRequest,
+      );
+
+      if (!wait) {
+        job.catch((err) => logger.error(err, 'Error refreshing guide'));
+        return res.status(202).send({ scope, channelId, completed: false });
+      }
+
+      await job;
+      return res.status(200).send({ scope, channelId, completed: true });
     },
   );
 
