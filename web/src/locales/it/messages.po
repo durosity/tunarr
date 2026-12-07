@@ -3554,6 +3554,12 @@ msgstr "Video musicali"
 msgid "MusicBrainz had nothing to confirm iTunes's year, so none is used until you set one."
 msgstr ""
 
+#. placeholder {0}: new Date(progress.pausedUntil).toLocaleTimeString()
+#. placeholder {1}: progress.deferred
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "MusicBrainz, the second source used to check years, is busy right now. Waiting until {0} to try again. {1} checks are postponed; nothing is lost, and they carry on automatically."
+msgstr ""
+
 #: src/components/settings/general/GeneralSettingsForm.tsx
 msgid "Must use a valid URL, or empty."
 msgstr "Deve essere un URL valido, oppure vuoto."

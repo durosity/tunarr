@@ -46,6 +46,13 @@ export interface EnrichmentProgress {
   unparseable: number;
   /** How many years were checked against the second source this run. */
   crossChecked: number;
+  /**
+   * Checks skipped because the second source was unavailable. They stay
+   * outstanding and are picked up by the next run.
+   */
+  deferred: number;
+  /** Set while waiting for the second source to recover: when it will try again. */
+  pausedUntil?: number;
   startedAt?: number;
   finishedAt?: number;
   /** Set when the run stopped early because the catalogue was unreachable. */
@@ -85,7 +92,24 @@ const IDLE: EnrichmentProgress = {
   unmatched: 0,
   unparseable: 0,
   crossChecked: 0,
+  deferred: 0,
 };
+
+function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done);
+  });
+}
 
 /**
  * Looks up the year and genres of music videos, in the background, one video
@@ -103,6 +127,19 @@ export class MusicVideoEnrichmentService {
   client: CatalogueClient = new ItunesClient();
   /** The second opinion on each year. Replaceable for the same reason. */
   recordings: RecordingClient = new MusicBrainzClient();
+
+  /**
+   * How patient to be with the second source. Its search service sheds load
+   * for hours at a time ("the server is busy" to everyone, not a limit on
+   * us), so one failure must not end a long run: the check is left for later,
+   * and after a few in a row we wait before trying again.
+   */
+  failuresBeforeCoolOff = 5;
+  coolOffMs = 10 * 60_000;
+  /** About an hour of continuous failure, then give up and say so. */
+  maxCoolOffs = 6;
+  /** Replaceable so tests needn't wait. Resolves early if aborted. */
+  sleep: (ms: number, signal: AbortSignal) => Promise<void> = abortableSleep;
 
   #progress: EnrichmentProgress = { ...IDLE };
   #abort?: AbortController;
@@ -179,15 +216,35 @@ export class MusicVideoEnrichmentService {
     signal: AbortSignal,
   ) {
     let wroteAny = false;
+    let consecutiveDeferred = 0;
+    let coolOffs = 0;
     try {
       for (const path of paths) {
         if (signal.aborted) {
           this.#progress.stopped = true;
           break;
         }
-        await this.#lookUp(path, known.get(musicVideoFileKey(path)));
+        const outcome = await this.#lookUp(path, known.get(musicVideoFileKey(path)));
         wroteAny = true;
-        this.#progress.processed++;
+
+        if (outcome === 'deferred') {
+          this.#progress.deferred++;
+          consecutiveDeferred++;
+          if (consecutiveDeferred >= this.failuresBeforeCoolOff) {
+            if (++coolOffs > this.maxCoolOffs) {
+              this.#progress.error =
+                'The second source (MusicBrainz) stayed unavailable for about an hour, so the year checks were left for another run. Start it again later to carry on.';
+              break;
+            }
+            this.#progress.pausedUntil = Date.now() + this.coolOffMs;
+            await this.sleep(this.coolOffMs, signal);
+            this.#progress.pausedUntil = undefined;
+            consecutiveDeferred = 0;
+          }
+        } else {
+          consecutiveDeferred = 0;
+          this.#progress.processed++;
+        }
       }
     } catch (err) {
       // Anything unexpected ends the run but keeps what was done; the next
@@ -211,7 +268,10 @@ export class MusicVideoEnrichmentService {
     }
   }
 
-  async #lookUp(path: string, existing: MusicVideoMetadataRow | undefined) {
+  async #lookUp(
+    path: string,
+    existing: MusicVideoMetadataRow | undefined,
+  ): Promise<'done' | 'deferred'> {
     const fileKey = musicVideoFileKey(path);
     const parsed = parseArtistTitle(path);
 
@@ -236,7 +296,7 @@ export class MusicVideoEnrichmentService {
           lookedUpAt: Date.now(),
         });
         this.#progress.unparseable++;
-        return;
+        return 'done';
       }
 
       const results = await this.client.searchSongs(parsed.artist, parsed.title);
@@ -264,16 +324,26 @@ export class MusicVideoEnrichmentService {
     // Stage 2, MusicBrainz: an independent year. iTunes alone is wrong
     // about one song in five, so a year is only trusted where this agrees.
     if (matched && parsed) {
-      const results = await this.recordings.searchRecordings(
-        parsed.artist,
-        parsed.title,
-      );
+      let results;
+      try {
+        results = await this.recordings.searchRecordings(
+          parsed.artist,
+          parsed.title,
+        );
+      } catch (err) {
+        if (err instanceof CatalogueUnavailableError) {
+          // Not "found nothing": the check is simply left outstanding.
+          return 'deferred';
+        }
+        throw err;
+      }
       const years = matchCatalogueResults(results, parsed.artist, parsed.title)
         .map((m) => Number.parseInt(m.releaseDate?.slice(0, 4) ?? '', 10))
         .filter((y) => Number.isFinite(y));
       setMusicbrainzYear(this.db, fileKey, estimateYear(years));
       this.#progress.crossChecked++;
     }
+    return 'done';
   }
 
   /** Where things stand for the videos matching `filter`. */

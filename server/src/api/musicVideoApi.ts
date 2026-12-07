@@ -18,6 +18,8 @@ const ProgressSchema = z.object({
   unmatched: z.number(),
   unparseable: z.number(),
   crossChecked: z.number(),
+  deferred: z.number(),
+  pausedUntil: z.number().optional(),
   startedAt: z.number().optional(),
   finishedAt: z.number().optional(),
   error: z.string().optional(),

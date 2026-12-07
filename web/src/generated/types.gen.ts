@@ -11579,6 +11579,8 @@ export type GetApiMusicVideosEnrichmentResponses = {
             unmatched: number;
             unparseable: number;
             crossChecked: number;
+            deferred: number;
+            pausedUntil?: number;
             startedAt?: number;
             finishedAt?: number;
             error?: string;

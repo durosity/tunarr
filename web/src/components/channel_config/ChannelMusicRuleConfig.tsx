@@ -169,6 +169,18 @@ function LookupStatus({
             </Box>
           )}
 
+          {progress.pausedUntil && (
+            <Alert severity="info" sx={{ my: 1 }}>
+              <Trans>
+                MusicBrainz, the second source used to check years, is busy
+                right now. Waiting until{' '}
+                {new Date(progress.pausedUntil).toLocaleTimeString()} to try
+                again. {progress.deferred} checks are postponed; nothing is
+                lost, and they carry on automatically.
+              </Trans>
+            </Alert>
+          )}
+
           {progress.error && (
             <Alert severity="warning" sx={{ my: 1 }}>
               <Trans>

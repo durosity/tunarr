@@ -803,7 +803,7 @@ describe('the second-source year check', () => {
     expect(recordings.calls).toEqual([]);
   });
 
-  test('an outage at the second source keeps the iTunes result and resumes with only the missing check', async ({
+  test('an outage at the second source leaves the check outstanding and keeps the iTunes result', async ({
     db: _db, kysely, channelDb,
   }) => {
     await addMusicVideo(kysely, 'Beck - Loser.mp4');
@@ -813,10 +813,10 @@ describe('the second-source year check', () => {
     service.start();
     await service.whenIdle();
 
-    expect(service.progress.error).toMatch(/overloaded/);
+    // It isn't treated as a failure of the run, or as "found nothing".
+    expect(service.progress).toMatchObject({ deferred: 1, crossChecked: 0 });
+    expect(service.progress.error).toBeUndefined();
     const row = await rowOf(kysely, 'beck - loser');
-    // The iTunes half is kept; the check is still outstanding, NOT recorded
-    // as "found nothing".
     expect(row).toMatchObject({ status: 'matched', year: 1993, musicbrainzCheckedAt: null });
 
     recordings.responses['Beck - Loser'] = RECORDINGS['Beck - Loser'];
@@ -828,6 +828,113 @@ describe('the second-source year check', () => {
     expect(catalogue.calls).toEqual([]); // iTunes isn't asked a second time
     expect(recordings.calls).toEqual(['Beck - Loser']);
     expect((await rowOf(kysely, 'beck - loser')).yearMusicbrainz).toBe(1993);
+  });
+
+  test('one failed check does not stop the run: the others are still checked', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    await addMusicVideo(kysely, 'Slade - Merry Xmas Everybody.mp4');
+    const { service, recordings } = setup(channelDb);
+    let calls = 0;
+    const real = recordings.searchRecordings.bind(recordings);
+    service.recordings = {
+      searchRecordings: async (artist, title) => {
+        if (++calls === 1) throw new CatalogueUnavailableError('busy');
+        return real(artist, title);
+      },
+    };
+
+    service.start();
+    await service.whenIdle();
+
+    expect(service.progress).toMatchObject({ crossChecked: 2, deferred: 1 });
+    expect(service.progress.error).toBeUndefined();
+    const checked = await kysely.selectFrom('musicVideoMetadata').select('musicbrainzCheckedAt').execute();
+    expect(checked.filter((r) => r.musicbrainzCheckedAt !== null)).toHaveLength(2);
+  });
+
+  test('several failures in a row make it wait, then carry on', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    for (const name of ['Beck - Loser', 'Nirvana - Smells Like Teen Spirit', 'Slade - Merry Xmas Everybody']) {
+      await addMusicVideo(kysely, `${name}.mp4`);
+    }
+    const { service, recordings } = setup(channelDb);
+    service.failuresBeforeCoolOff = 2;
+    service.coolOffMs = 600_000;
+    const waits: number[] = [];
+    service.sleep = async (ms) => {
+      waits.push(ms);
+    };
+    let calls = 0;
+    const real = recordings.searchRecordings.bind(recordings);
+    service.recordings = {
+      searchRecordings: async (artist, title) => {
+        if (++calls <= 2) throw new CatalogueUnavailableError('busy');
+        return real(artist, title);
+      },
+    };
+
+    service.start();
+    await service.whenIdle();
+
+    expect(waits).toEqual([600_000]); // waited once, after the second failure
+    expect(service.progress).toMatchObject({ crossChecked: 1, deferred: 2 });
+    expect(service.progress.pausedUntil).toBeUndefined();
+    expect(service.progress.error).toBeUndefined();
+  });
+
+  test('gives up after about an hour of continuous failure, and says so', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    for (let i = 0; i < 6; i++) {
+      await addMusicVideo(kysely, `Artist${i} - Song${i}.mp4`);
+    }
+    const { service, catalogue, recordings } = setup(channelDb);
+    for (let i = 0; i < 6; i++) {
+      catalogue.responses[`Artist${i} - Song${i}`] = songResults(`Artist${i}`, `Song${i}`, [['1990-01-01', 'Pop'], ['1990-02-01', 'Pop']]);
+    }
+    service.failuresBeforeCoolOff = 1;
+    service.maxCoolOffs = 2;
+    const waits: number[] = [];
+    service.sleep = async (ms) => {
+      waits.push(ms);
+    };
+    service.recordings = { searchRecordings: async () => { throw new CatalogueUnavailableError('busy'); } };
+    void recordings;
+
+    service.start();
+    await service.whenIdle();
+
+    expect(waits).toHaveLength(2);
+    expect(service.progress.error).toMatch(/unavailable/i);
+    expect(service.progress.running).toBe(false);
+    // What the first source found is kept, with the checks still outstanding.
+    const rows = await kysely.selectFrom('musicVideoMetadata').select(['status', 'musicbrainzCheckedAt']).execute();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.status === 'matched' && r.musicbrainzCheckedAt === null)).toBe(true);
+  });
+
+  test('stopping while it waits ends the run promptly', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    const { service } = setup(channelDb);
+    service.failuresBeforeCoolOff = 1;
+    service.coolOffMs = 60 * 60_000; // an hour: the test can only pass if stop() cuts it short
+    service.recordings = { searchRecordings: async () => { throw new CatalogueUnavailableError('busy'); } };
+
+    service.start();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(service.progress.pausedUntil).toBeGreaterThan(Date.now());
+    expect(service.stop()).toBe(true);
+    await service.whenIdle();
+
+    expect(service.progress).toMatchObject({ running: false, stopped: true });
+    expect(service.progress.pausedUntil).toBeUndefined();
   });
 
   test('a video looked up before the check existed only needs the check', async ({

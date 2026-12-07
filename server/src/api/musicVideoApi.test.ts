@@ -73,6 +73,7 @@ const emptyReport = {
     unmatched: 0,
     unparseable: 0,
     crossChecked: 0,
+    deferred: 0,
   },
 };
 
