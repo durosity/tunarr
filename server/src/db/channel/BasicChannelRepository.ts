@@ -16,6 +16,7 @@ import { isEmpty, isNil, isUndefined, map, sum } from 'lodash-es';
 import type { MarkRequired } from 'ts-essentials';
 import { v4 } from 'uuid';
 import type { ChannelLineupLock } from '../../services/ChannelLineupLock.ts';
+import { normalizeAdBreakConfig } from './normalizeChannelConfig.ts';
 import { normalizeMusicRule } from '../../services/musicVideo/ruleMatching.ts';
 import { isDefined, isNonEmptyString } from '../../util/index.ts';
 import {
@@ -76,7 +77,7 @@ function updateRequestToChannel(
   return {
     number: updateReq.number,
     watermark: sanitizedWatermark ?? undefined,
-    adBreakConfig: updateReq.adBreakConfig,
+    adBreakConfig: normalizeAdBreakConfig(updateReq.adBreakConfig),
     musicRule: normalizeMusicRule(updateReq.musicRule),
     icon: updateReq.icon,
     guideMinimumDuration: updateReq.guideMinimumDuration,
@@ -108,7 +109,7 @@ function createRequestToChannel(saveReq: SaveableChannel): NewChannelOrm {
     updatedAt: now,
     number: saveReq.number,
     watermark: saveReq.watermark ?? null,
-    adBreakConfig: saveReq.adBreakConfig ?? null,
+    adBreakConfig: normalizeAdBreakConfig(saveReq.adBreakConfig) ?? null,
     musicRule: normalizeMusicRule(saveReq.musicRule) ?? null,
     icon: saveReq.icon,
     guideMinimumDuration: saveReq.guideMinimumDuration,

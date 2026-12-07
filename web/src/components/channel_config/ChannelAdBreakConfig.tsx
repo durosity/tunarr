@@ -4,6 +4,7 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   InputLabel,
   MenuItem,
   Select,
@@ -82,8 +83,14 @@ export function ChannelAdBreakConfig() {
             <Controller
               control={control}
               name="adBreakConfig.fillerListId"
-              render={({ field }) => (
-                <FormControl fullWidth>
+              // Ad breaks need a list to take the ads from; say so here
+              // rather than let the save fail with a bare "Bad Request".
+              rules={{
+                validate: (value) =>
+                  !enabled || !!value || t`Choose a filler list for the ads.`,
+              }}
+              render={({ field, fieldState }) => (
+                <FormControl fullWidth error={!!fieldState.error}>
                   <InputLabel>{t`Ad Filler List`}</InputLabel>
                   <Select label={t`Ad Filler List`} {...field}>
                     {(fillerLists ?? []).map((list) => (
@@ -92,6 +99,9 @@ export function ChannelAdBreakConfig() {
                       </MenuItem>
                     ))}
                   </Select>
+                  {fieldState.error && (
+                    <FormHelperText>{fieldState.error.message}</FormHelperText>
+                  )}
                 </FormControl>
               )}
             />

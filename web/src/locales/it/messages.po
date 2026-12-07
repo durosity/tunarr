@@ -1287,6 +1287,10 @@ msgstr "Controlla FFmpeg"
 msgid "Checking"
 msgstr "Verifica in corso"
 
+#: src/components/channel_config/ChannelAdBreakConfig.tsx
+msgid "Choose a filler list for the ads."
+msgstr ""
+
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Choose the transcode configuration to use for this channel. Configure transcode configurations on the <0>FFmpeg settings page</0>."
 msgstr "Scegli la configurazione di transcodifica da usare per questo canale. Le configurazioni si gestiscono nella <0>pagina delle impostazioni FFmpeg</0>."

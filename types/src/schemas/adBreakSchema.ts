@@ -64,13 +64,22 @@ export const AdBreakTargetSchema = z
 
 export type AdBreakTarget = z.infer<typeof AdBreakTargetSchema>;
 
-export const AdBreakConfigSchema = z.object({
-  enabled: z.boolean().default(true),
-  fillerListId: z.uuid(),
-  // Insert a break after every Nth content item in the lineup (filler/flex
-  // items already present don't count towards N).
-  everyNItems: z.number().int().positive(),
-  target: AdBreakTargetSchema,
-});
+export const AdBreakConfigSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    // Empty means "none chosen yet". The channel edit form sends exactly that
+    // for a channel that has never had ad breaks (disabled, no list), and
+    // rejecting it made EVERY channel save fail. It is only valid while
+    // ad breaks are off; see the refinement below.
+    fillerListId: z.union([z.uuid(), z.literal('')]),
+    // Insert a break after every Nth content item in the lineup (filler/flex
+    // items already present don't count towards N).
+    everyNItems: z.number().int().positive(),
+    target: AdBreakTargetSchema,
+  })
+  .refine((config) => !config.enabled || config.fillerListId !== '', {
+    message: 'Ad breaks need a filler list to take the ads from.',
+    path: ['fillerListId'],
+  });
 
 export type AdBreakConfig = z.infer<typeof AdBreakConfigSchema>;
