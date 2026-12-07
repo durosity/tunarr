@@ -8,7 +8,6 @@ import {
   type ContentProgram,
   type CustomShow,
 } from '@tunarr/types';
-import { splitArtistTrackTitle } from '@tunarr/shared/util';
 import dayjs from 'dayjs';
 import { filter, isNil, join } from 'lodash-es';
 import { useCallback } from 'react';
@@ -18,17 +17,9 @@ import { fillerListsQuery } from './useFillerLists.ts';
 function formatContentTitle(program: ContentProgram['program']) {
   switch (program.type) {
     case 'movie':
-      return program.title;
     case 'music_video':
-    case 'other_video': {
-      // No separate artist/album metadata exists for this content at all
-      // (confirmed against a live Plex library -- an unmatched "personal
-      // media" video is a flat title, nothing else), so parse it out of
-      // the title text when it follows the usual "Artist - Track" shape.
-      // Falls back to the flat title when it doesn't.
-      const parsed = splitArtistTrackTitle(program.title);
-      return parsed ? `${parsed.artist} - ${parsed.track}` : program.title;
-    }
+    case 'other_video':
+      return program.title;
     case 'episode': {
       // TODO: this makes some assumptions about number of seasons
       // and episodes... it may break
