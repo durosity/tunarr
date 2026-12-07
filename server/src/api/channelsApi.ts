@@ -264,8 +264,10 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       }
 
       if (insertResult.isFailure()) {
-        if (insertResult.error instanceof MirrorNotAllowedError) {
-          return res.status(400).send({ error: insertResult.error.message });
+        // attemptAsync wraps whatever was thrown; the original is the cause.
+        const cause = insertResult.error.cause;
+        if (cause instanceof MirrorNotAllowedError) {
+          return res.status(400).send({ error: cause.message });
         }
         throw insertResult.error;
       }
