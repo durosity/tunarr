@@ -1,0 +1,149 @@
+import { describe, expect, test } from 'vitest';
+import {
+  matchesMusicRule,
+  type MusicVideoCandidate,
+} from './ruleMatching.ts';
+
+const NORMAL = '/Volumes/Plex/Music Videos/Normal/';
+
+const video = (
+  name: string,
+  meta?: Partial<NonNullable<MusicVideoCandidate['meta']>>,
+  folder = NORMAL,
+): MusicVideoCandidate => ({
+  path: `${folder}${name}.mp4`,
+  meta: meta
+    ? { status: 'matched', year: null, genres: [], christmas: false, ...meta }
+    : undefined,
+});
+
+const teenSpirit = video('Nirvana - Smells Like Teen Spirit', {
+  year: 1991,
+  genres: [
+    { genre: 'Rock', votes: 14 },
+    { genre: 'Alternative', votes: 8 },
+  ],
+});
+
+describe('matchesMusicRule', () => {
+  describe('decades', () => {
+    test('match on the decade of the year', () => {
+      expect(matchesMusicRule({ decades: [1990] }, teenSpirit)).toBe(true);
+      expect(matchesMusicRule({ decades: [1980] }, teenSpirit)).toBe(false);
+    });
+
+    test('any of several decades will do', () => {
+      expect(matchesMusicRule({ decades: [1980, 1990] }, teenSpirit)).toBe(true);
+    });
+
+    test('need a confident lookup', () => {
+      expect(matchesMusicRule({ decades: [1990] }, video('A - B'))).toBe(false);
+      expect(
+        matchesMusicRule(
+          { decades: [1990] },
+          video('A - B', { status: 'unmatched', year: null }),
+        ),
+      ).toBe(false);
+      expect(
+        matchesMusicRule({ decades: [1990] }, video('A - B', { year: null })),
+      ).toBe(false);
+    });
+  });
+
+  describe('genres', () => {
+    test('a song with two genres is on both genre channels', () => {
+      expect(matchesMusicRule({ genres: ['rock'] }, teenSpirit)).toBe(true);
+      expect(matchesMusicRule({ genres: ['indie_alt'] }, teenSpirit)).toBe(true);
+      expect(matchesMusicRule({ genres: ['country'] }, teenSpirit)).toBe(false);
+    });
+
+    test('a channel for several genres takes any of them', () => {
+      expect(
+        matchesMusicRule({ genres: ['country', 'indie_alt'] }, teenSpirit),
+      ).toBe(true);
+    });
+
+    test('a song with no genre we map is on no genre channel', () => {
+      const rnb = video('Marvin Gaye - Whats Going On', {
+        year: 1971,
+        genres: [{ genre: 'R&B/Soul', votes: 22 }],
+      });
+      expect(matchesMusicRule({ genres: ['pop'] }, rnb)).toBe(false);
+    });
+  });
+
+  test('decade AND genre must both hold', () => {
+    expect(matchesMusicRule({ decades: [1990], genres: ['rock'] }, teenSpirit)).toBe(true);
+    expect(matchesMusicRule({ decades: [1980], genres: ['rock'] }, teenSpirit)).toBe(false);
+    expect(matchesMusicRule({ decades: [1990], genres: ['country'] }, teenSpirit)).toBe(false);
+  });
+
+  describe('a Mix channel (no decade or genre)', () => {
+    const mix = { pathIncludes: [NORMAL] };
+
+    test('takes everything under the path, looked up or not', () => {
+      expect(matchesMusicRule(mix, teenSpirit)).toBe(true);
+      expect(matchesMusicRule(mix, video('The Great Pretender (cover)'))).toBe(true);
+      expect(
+        matchesMusicRule(mix, video('A - B', { status: 'unmatched' })),
+      ).toBe(true);
+    });
+
+    test('stays out of other folders', () => {
+      expect(
+        matchesMusicRule(mix, video('A - B', undefined, '/Volumes/Plex/Music Videos/Channels/')),
+      ).toBe(false);
+    });
+  });
+
+  describe('path filters', () => {
+    test('pathIncludes needs one of them, case-insensitively', () => {
+      expect(
+        matchesMusicRule({ pathIncludes: ['/music videos/normal/'] }, teenSpirit),
+      ).toBe(true);
+      expect(matchesMusicRule({ pathIncludes: ['/Elsewhere/'] }, teenSpirit)).toBe(false);
+    });
+
+    test('pathExcludes rules out any of them', () => {
+      const rule = { pathExcludes: ['/Channels/', '/Normal/'] };
+      expect(matchesMusicRule(rule, teenSpirit)).toBe(false);
+      expect(matchesMusicRule({ pathExcludes: ['/Channels/'] }, teenSpirit)).toBe(true);
+    });
+  });
+
+  describe('Christmas never matches any rule', () => {
+    const rules = [
+      {},
+      { pathIncludes: [NORMAL] },
+      { decades: [1970] },
+      { genres: ['pop' as const] },
+      { decades: [1970], genres: ['pop' as const] },
+    ];
+
+    test('when the lookup says so', () => {
+      const song = video('Wizzard - Wish It Could Be Xmas', {
+        year: 1973,
+        genres: [{ genre: 'Pop', votes: 5 }],
+        christmas: true,
+      });
+      for (const rule of rules) {
+        expect(matchesMusicRule(rule, song)).toBe(false);
+      }
+    });
+
+    test('when only the name says so, even if never looked up', () => {
+      const song = video('Bing Crosby - White Christmas');
+      for (const rule of rules) {
+        expect(matchesMusicRule(rule, song)).toBe(false);
+      }
+    });
+
+    test('even sitting in the ordinary folder', () => {
+      const song = video('Slade - Merry Xmas Everybody', {
+        year: 1973,
+        genres: [{ genre: 'Rock', votes: 9 }],
+      });
+      expect(matchesMusicRule({ decades: [1970], genres: ['rock'] }, song)).toBe(false);
+    });
+  });
+});

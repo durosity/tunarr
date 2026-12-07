@@ -3,6 +3,7 @@ import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { Artwork, ArtworkRelations } from './Artwork.ts';
 import { Channel, ChannelRelations } from './Channel.ts';
+import { MusicVideoMetadata } from './MusicVideoMetadata.ts';
 
 import {
   ChannelFallback,
@@ -158,6 +159,7 @@ export const schema = {
   externalCollectionPrograms: ExternalCollectionPrograms,
   externalCollectionRelations: ExternalCollectionRelations,
   externalCollectionProgramRelations: ExternalCollectionProgramRelations,
+  musicVideoMetadata: MusicVideoMetadata,
   tags: Tag,
   tagRelations: TagJoinRelationSchema,
   tagJoin: TagRelations,

@@ -1,6 +1,7 @@
 import z from 'zod/v4';
 import type { TupleToUnion } from '../util.js';
 import { AdBreakConfigSchema } from './adBreakSchema.js';
+import { MusicChannelRuleSchema } from './musicRuleSchema.js';
 import { ResolutionSchema } from './miscSchemas.js';
 import { ProgramSchema } from './programmingSchema.js';
 import { SubtitlePreference } from './subtitleSchema.js';
@@ -202,6 +203,9 @@ export const ChannelSchema = z.object({
   transcoding: ChannelTranscodingOptionsSchema.optional(),
   watermark: WatermarkSchema.optional(),
   adBreakConfig: AdBreakConfigSchema.optional(),
+  // Makes the lineup a computed one (genre/decade/mix channels): rebuilt from
+  // looked-up music video metadata, so it can't be hand-edited.
+  musicRule: MusicChannelRuleSchema.optional(),
   // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
   // Present when this channel's lineup is managed as a shuffled mirror of
   // another channel.

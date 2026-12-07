@@ -38,6 +38,7 @@ export const dbChannelToApiChannel = ({
     number: channel.number,
     watermark: nilToUndefined(channel.watermark),
     adBreakConfig: nilToUndefined(channel.adBreakConfig),
+    musicRule: nilToUndefined(channel.musicRule),
     mirrorOfChannelId: nilToUndefined(channel.mirrorOfChannelId),
     fillerCollections: channel.fillerShows.map((filler) => ({
       id: filler.fillerShowUuid,
@@ -95,6 +96,7 @@ export const ormChannelToApiChannel = ({
     number: channel.number,
     watermark: nilToUndefined(channel.watermark),
     adBreakConfig: nilToUndefined(channel.adBreakConfig),
+    musicRule: nilToUndefined(channel.musicRule),
     mirrorOfChannelId: nilToUndefined(channel.mirrorOfChannelId),
     fillerCollections: channel.fillerShows?.map((filler) => ({
       id: filler.fillerShowUuid,

@@ -1538,6 +1538,7 @@ export class TVGuideService {
       groupTitle: null,
       watermark: null,
       adBreakConfig: null,
+      musicRule: null,
       mirrorOfChannelId: null,
       transcoding: null,
       programs: [],
