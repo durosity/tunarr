@@ -1,3 +1,4 @@
+import { ChannelVisibilityTask } from '../../tasks/ChannelVisibilityTask.ts';
 import { inject, injectable } from 'inversify';
 import { filter, flatten, forEach, values } from 'lodash-es';
 import { container } from '../../container.ts';
@@ -44,6 +45,19 @@ export class ScheduleJobsStartupTask extends SimpleStartupTask {
         hoursCrontab(xmlTvSettings.refreshHours),
         container.get<() => UpdateXmlTvTask>(KEYS.UpdateXmlTvTaskFactory),
         {},
+      ),
+    );
+
+    // A channel with a date range appears or disappears at midnight; this
+    // notices within five minutes and rebuilds the cached playlist.
+    GlobalScheduler.scheduleTask(
+      ChannelVisibilityTask.ID,
+      new ScheduledTask(
+        ChannelVisibilityTask,
+        minutesCrontab(5),
+        container.get<() => ChannelVisibilityTask>(ChannelVisibilityTask.KEY),
+        undefined,
+        { runAtStartup: true },
       ),
     );
 

@@ -1135,6 +1135,10 @@ msgstr "块"
 msgid "Block Shuffle"
 msgstr "分块随机"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Both days are included. A range can cross New Year, e.g. 20 December to 5 January."
+msgstr ""
+
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
 msgid "Both sources agree, so this year is used."
 msgstr ""
@@ -1872,6 +1876,8 @@ msgid "Data Directory:"
 msgstr "数据目录："
 
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 msgid "Day"
@@ -3003,6 +3009,10 @@ msgstr ""
 msgid "For more details on manually retrieving a Plex token, see <0>here</0>"
 msgstr "有关手动获取 Plex 令牌的详细说明，请见<0>此处</0>"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "For seasonal channels, like Christmas. Outside the dates the channel is hidden in exactly the same way as Stealth Mode, and it comes back by itself every year. Your Stealth Mode setting is left alone."
+msgstr ""
+
 #: src/components/MediaSourceLibraryTable.tsx
 msgid "Force Scan"
 msgstr "强制扫描"
@@ -3028,6 +3038,10 @@ msgstr "帧率"
 #: src/pages/settings/ScannerSettingsPage.tsx
 msgid "Frequency"
 msgstr "频率"
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "From"
+msgstr ""
 
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigSettingsForm.tsx
@@ -3132,6 +3146,10 @@ msgstr ""
 #: src/components/ui/patterns/AppShell/HelpMenu.tsx
 #: src/components/ui/patterns/AppShell/HelpMenu.tsx
 msgid "Help and links"
+msgstr ""
+
+#: src/components/channels/ChannelCard.tsx
+msgid "Hidden (out of season)"
 msgstr ""
 
 #: src/pages/profiles/TranscodeConfigPage.tsx
@@ -3824,6 +3842,8 @@ msgid "Modify Programming"
 msgstr "修改节目编排"
 
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 msgid "Month"
 msgstr "月"
 
@@ -4308,6 +4328,10 @@ msgstr "点播频道会从你上次观看的位置继续播放。频道停止播
 #: src/pages/channels/ChannelsPage.tsx
 #~ msgid "On-Demand?"
 #~ msgstr "点播模式？"
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Only show this channel between certain dates"
+msgstr ""
 
 #: src/pages/ErrorPage.tsx
 msgid "Oops!"
@@ -6416,6 +6440,14 @@ msgstr "使用 Tunarr 前需要先连接媒体源，这样才能用你的内容�
 msgid "Today"
 msgstr "今天"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Today is inside these dates, so this channel is shown."
+msgstr ""
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Today is outside these dates, so this channel is hidden right now."
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/PlexServerEditDialog.tsx
@@ -6632,6 +6664,10 @@ msgstr "解除关联"
 msgid "Unreachable"
 msgstr ""
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Until"
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
@@ -6653,6 +6689,10 @@ msgstr "链接"
 #: src/pages/system/TroubleshootPage.tsx
 msgid "Use channel default"
 msgstr "使用频道默认设置"
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Use Christmas dates (1 Dec to 26 Dec)"
+msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Use ErsatzTV next Backend (Experimental)"

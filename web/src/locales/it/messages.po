@@ -1010,6 +1010,10 @@ msgstr "Blocco"
 msgid "Block Shuffle"
 msgstr "Rotazione a blocchi"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Both days are included. A range can cross New Year, e.g. 20 December to 5 January."
+msgstr ""
+
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
 msgid "Both sources agree, so this year is used."
 msgstr ""
@@ -1656,6 +1660,8 @@ msgid "Data Directory:"
 msgstr "Cartella dei dati:"
 
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 msgid "Day"
@@ -2695,6 +2701,10 @@ msgstr "Segui questi passaggi per creare il tuo primo canale. Ogni passaggio si 
 msgid "For more details on manually retrieving a Plex token, see <0>here</0>"
 msgstr "Per sapere come ottenere a mano un token di Plex, vedi <0>qui</0>"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "For seasonal channels, like Christmas. Outside the dates the channel is hidden in exactly the same way as Stealth Mode, and it comes back by itself every year. Your Stealth Mode setting is left alone."
+msgstr ""
+
 #: src/components/MediaSourceLibraryTable.tsx
 msgid "Force Scan"
 msgstr "Forza scansione"
@@ -2720,6 +2730,10 @@ msgstr "Frame rate"
 #: src/pages/settings/ScannerSettingsPage.tsx
 msgid "Frequency"
 msgstr "Frequenza"
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "From"
+msgstr ""
 
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigSettingsForm.tsx
@@ -2817,6 +2831,10 @@ msgstr "Funzionante"
 #: src/components/ui/patterns/AppShell/HelpMenu.tsx
 msgid "Help and links"
 msgstr "Aiuto e link"
+
+#: src/components/channels/ChannelCard.tsx
+msgid "Hidden (out of season)"
+msgstr ""
 
 #: src/pages/profiles/TranscodeConfigPage.tsx
 msgid "Hide Advanced"
@@ -3471,6 +3489,8 @@ msgid "Modify Programming"
 msgstr "Modifica programmazione"
 
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 msgid "Month"
 msgstr "Mese"
 
@@ -3921,6 +3941,10 @@ msgstr "I canali on demand ritrasmettono il palinsesto salvato, quindi non posso
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 msgid "On-Demand channels resume from where you left off. Programming is paused when the channel is not streaming.<0/><1>NOTE:</1> While the channel is inactive, the TV Guide for the channel will be empty."
 msgstr "I canali on demand riprendono da dove li avevi lasciati: i programmi restano in pausa quando nessuno guarda il canale.<0/><1>NOTA:</1> mentre il canale è inattivo, la sua Guida TV resta vuota."
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Only show this channel between certain dates"
+msgstr ""
 
 #: src/pages/ErrorPage.tsx
 msgid "Oops!"
@@ -5871,6 +5895,14 @@ msgstr "Per usare Tunarr devi prima collegare una sorgente multimediale. Così p
 msgid "Today"
 msgstr "Oggi"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Today is inside these dates, so this channel is shown."
+msgstr ""
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Today is outside these dates, so this channel is hidden right now."
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/PlexServerEditDialog.tsx
@@ -6079,6 +6111,10 @@ msgstr "Scollega"
 msgid "Unreachable"
 msgstr "Non raggiungibile"
 
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Until"
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
@@ -6100,6 +6136,10 @@ msgstr "URL"
 #: src/pages/system/TroubleshootPage.tsx
 msgid "Use channel default"
 msgstr "Usa quella del canale"
+
+#: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+msgid "Use Christmas dates (1 Dec to 26 Dec)"
+msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Use ErsatzTV next Backend (Experimental)"

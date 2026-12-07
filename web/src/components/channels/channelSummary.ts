@@ -198,7 +198,7 @@ export type ChannelStatusFilter = 'all' | 'streaming' | 'stealth';
 // "Streaming" means someone is watching, the same rule as the page's
 // streaming count.
 export const matchesStatusFilter = (
-  channel: Pick<Channel, 'sessions' | 'stealth'>,
+  channel: Pick<Channel, 'sessions' | 'stealth' | 'hiddenByDateRange'>,
   filter: ChannelStatusFilter,
 ) => {
   switch (filter) {
@@ -207,7 +207,8 @@ export const matchesStatusFilter = (
     case 'streaming':
       return channelStatus(channel.sessions).status === 'live';
     case 'stealth':
-      return channel.stealth;
+      // Hidden either way: Stealth Mode, or outside its date range.
+      return channel.stealth || !!channel.hiddenByDateRange;
   }
 };
 

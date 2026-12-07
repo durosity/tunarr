@@ -1,3 +1,4 @@
+import { isChannelHidden } from './channelVisibility.ts';
 import { Mutex } from 'async-mutex';
 import type { ChannelDB } from '@/db/ChannelDB.js';
 import type { ProgramDB } from '@/db/ProgramDB.js';
@@ -1072,7 +1073,10 @@ export class TVGuideService {
           async () => {
             this.cachedGuide[channelId] =
               await this.buildGuideInternal(channelId);
-            if (writeXmlTv && !this.channelsById![channelId]!.channel.stealth) {
+            if (
+              writeXmlTv &&
+              !isChannelHidden(this.channelsById![channelId]!.channel)
+            ) {
               await this.writeXmlTv();
             }
           },
@@ -1525,6 +1529,7 @@ export class TVGuideService {
       guideMinimumDuration: 0,
       duration: 0,
       stealth: false,
+      visibilityWindow: null,
       startTime: 0,
       offline: {
         picture: undefined,

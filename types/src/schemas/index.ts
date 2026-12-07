@@ -5,6 +5,7 @@ export * from './utilSchemas.js';
 export * from './channelSchema.js';
 export * from './adBreakSchema.js';
 export * from './musicRuleSchema.js';
+export * from './visibilityWindowSchema.js';
 export * from './collectionsSchema.js';
 export * from './eventSchema.js';
 export * from './lineups.js';

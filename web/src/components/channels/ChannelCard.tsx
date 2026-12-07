@@ -35,6 +35,7 @@ export type ChannelCardChannel = Pick<
   | 'programCount'
   | 'duration'
   | 'stealth'
+  | 'hiddenByDateRange'
   | 'onDemand'
   | 'streamMode'
 >;
@@ -261,6 +262,9 @@ export const ChannelCard = ({
           {transcodeName && <Chip size="small" label={transcodeName} />}
           {channel.stealth && (
             <Chip size="small" color="warning" label={t`Stealth`} />
+          )}
+          {channel.hiddenByDateRange && (
+            <Chip size="small" color="warning" label={t`Hidden (out of season)`} />
           )}
           {channel.onDemand.enabled && (
             <Chip size="small" color="info" label={t`On-Demand`} />

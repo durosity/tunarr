@@ -111,6 +111,16 @@ function getDefaultFormValues(channel: Channel): DeepRequired<SaveableChannel> {
           everyNItems: 3,
           target: { mode: 'count', adCount: 1 },
         },
+    // Off by default, and always a valid window, so saving a channel that has
+    // no date range can't be rejected. The dates are only what is offered when
+    // someone turns it on.
+    visibilityWindow: channel.visibilityWindow ?? {
+      enabled: false,
+      startMonth: 12,
+      startDay: 1,
+      endMonth: 12,
+      endDay: 26,
+    },
     // An empty rule means "no rule": the server treats it that way, so a
     // channel without one can be saved without becoming a rule channel.
     musicRule: {
@@ -147,7 +157,12 @@ const EditChannelTabsProps: EditChannelTabProps[] = [
   {
     value: 'epg',
     description: 'EPG',
-    fields: ['stealth', 'guideFlexTitle', 'guideMinimumDuration'],
+    fields: [
+      'stealth',
+      'visibilityWindow',
+      'guideFlexTitle',
+      'guideMinimumDuration',
+    ],
   },
   {
     value: 'ffmpeg',

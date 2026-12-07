@@ -2,6 +2,7 @@ import z from 'zod/v4';
 import type { TupleToUnion } from '../util.js';
 import { AdBreakConfigSchema } from './adBreakSchema.js';
 import { MusicChannelRuleSchema } from './musicRuleSchema.js';
+import { VisibilityWindowSchema } from './visibilityWindowSchema.js';
 import { ResolutionSchema } from './miscSchemas.js';
 import { ProgramSchema } from './programmingSchema.js';
 import { SubtitlePreference } from './subtitleSchema.js';
@@ -206,6 +207,13 @@ export const ChannelSchema = z.object({
   // Makes the lineup a computed one (genre/decade/mix channels): rebuilt from
   // looked-up music video metadata, so it can't be hand-edited.
   musicRule: MusicChannelRuleSchema.optional(),
+  // Shows the channel only for part of the year (Christmas channels, say).
+  // Outside it the channel is hidden like a Stealth channel, without touching
+  // the Stealth setting itself.
+  visibilityWindow: VisibilityWindowSchema.optional(),
+  // Read-only: whether the channel is hidden right now because today is
+  // outside its visibilityWindow. Stealth is NOT changed by it.
+  hiddenByDateRange: z.boolean().optional(),
   // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
   // Present when this channel's lineup is managed as a shuffled mirror of
   // another channel.
@@ -245,6 +253,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   transcoding: true,
   sessions: true,
   mirrorOfChannelId: true, // Read-only; only mirror creation sets it
+  hiddenByDateRange: true, // Read-only; computed from visibilityWindow
 })
   .partial({
     onDemand: true,

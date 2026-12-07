@@ -1,3 +1,4 @@
+import { isChannelHidden } from './channelVisibility.ts';
 import { type IChannelDB } from '@/db/interfaces/IChannelDB.js';
 import type { ChannelOrm } from '@/db/schema/Channel.js';
 import { KEYS } from '@/types/inject.js';
@@ -124,7 +125,14 @@ export function parseChannelNumbersParam(param: string): number[] {
 
 type M3UChannel = Pick<
   ChannelOrm,
-  'uuid' | 'number' | 'name' | 'icon' | 'groupTitle' | 'stealth' | 'streamMode'
+  | 'uuid'
+  | 'number'
+  | 'name'
+  | 'icon'
+  | 'groupTitle'
+  | 'stealth'
+  | 'visibilityWindow'
+  | 'streamMode'
 >;
 
 /**
@@ -137,14 +145,16 @@ export function buildChannelsM3U(
   {
     placeholderWhenEmpty,
     includeStealth,
-  }: { placeholderWhenEmpty: boolean; includeStealth: boolean },
+    now = new Date(),
+  }: { placeholderWhenEmpty: boolean; includeStealth: boolean; now?: Date },
 ): string {
   const tvg = `{{host}}/api/xmltv.xml`;
 
   let data = `#EXTM3U url-tvg="${tvg}" x-tvg-url="${tvg}"\n`;
 
   for (const channel of sortBy(channels, 'number')) {
-    if (channel.stealth && !includeStealth) {
+    // Hidden by Stealth, or by being outside its date range.
+    if (isChannelHidden(channel, now) && !includeStealth) {
       continue;
     }
     const channelId = getChannelId(channel.number);

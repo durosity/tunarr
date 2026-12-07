@@ -1,3 +1,4 @@
+import { isHiddenByDateRange } from '../../services/channelVisibility.ts';
 import { DefaultChannelIcon } from '@/db/schema/base.js';
 import type { Channel, SubtitlePreference } from '@tunarr/types';
 import { filter, orderBy } from 'lodash-es';
@@ -57,6 +58,8 @@ export const dbChannelToApiChannel = ({
     transcoding: nilToUndefined(channel.transcoding),
     duration: channel.duration,
     stealth: channel.stealth ?? false,
+    visibilityWindow: nilToUndefined(channel.visibilityWindow),
+    hiddenByDateRange: isHiddenByDateRange(channel),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },
@@ -115,6 +118,8 @@ export const ormChannelToApiChannel = ({
     transcoding: nilToUndefined(channel.transcoding),
     duration: channel.duration,
     stealth: channel.stealth ?? false,
+    visibilityWindow: nilToUndefined(channel.visibilityWindow),
+    hiddenByDateRange: isHiddenByDateRange(channel),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },

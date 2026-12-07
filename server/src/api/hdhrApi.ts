@@ -1,3 +1,4 @@
+import { isChannelHidden } from '@/services/channelVisibility.js';
 import { LoggerFactory } from '@/util/logging/LoggerFactory.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod/v4';
@@ -89,7 +90,8 @@ export class HdhrApiRouter {
         const lineup: HdhrLineupItem[] = [];
         const channels = await req.serverCtx.channelDB.getAllChannels();
         for (const channel of channels) {
-          if (channel.stealth) {
+          // Stealth, or outside the channel's date range (seasonal channels).
+          if (isChannelHidden(channel)) {
             continue;
           }
 

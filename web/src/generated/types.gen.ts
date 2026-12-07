@@ -2994,7 +2994,7 @@ export type GetChannelsResponses = {
         };
         adBreakConfig?: {
             enabled: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -3012,6 +3012,14 @@ export type GetChannelsResponses = {
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
         };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        hiddenByDateRange?: boolean;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3096,7 +3104,7 @@ export type CreateChannelV2Data = {
             };
             adBreakConfig?: {
                 enabled?: boolean;
-                fillerListId: string;
+                fillerListId: string | '';
                 everyNItems: number;
                 target: {
                     mode: 'count';
@@ -3113,6 +3121,13 @@ export type CreateChannelV2Data = {
                 genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
                 pathIncludes?: Array<string>;
                 pathExcludes?: Array<string>;
+            };
+            visibilityWindow?: {
+                enabled: boolean;
+                startMonth: number;
+                startDay: number;
+                endMonth: number;
+                endDay: number;
             };
             onDemand?: {
                 enabled: boolean;
@@ -3247,7 +3262,7 @@ export type CreateChannelV2Responses = {
         };
         adBreakConfig?: {
             enabled: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -3265,6 +3280,14 @@ export type CreateChannelV2Responses = {
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
         };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        hiddenByDateRange?: boolean;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3430,7 +3453,7 @@ export type GetChannelsByNumberV2Responses = {
         };
         adBreakConfig?: {
             enabled: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -3448,6 +3471,14 @@ export type GetChannelsByNumberV2Responses = {
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
         };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        hiddenByDateRange?: boolean;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3530,7 +3561,7 @@ export type PutApiChannelsByIdData = {
         };
         adBreakConfig?: {
             enabled?: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -3547,6 +3578,13 @@ export type PutApiChannelsByIdData = {
             genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
+        };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
         };
         onDemand?: {
             enabled: boolean;
@@ -3681,7 +3719,7 @@ export type PutApiChannelsByIdResponses = {
         };
         adBreakConfig?: {
             enabled: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -3699,6 +3737,14 @@ export type PutApiChannelsByIdResponses = {
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
         };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        hiddenByDateRange?: boolean;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -5741,7 +5787,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     };
                     adBreakConfig?: {
                         enabled: boolean;
-                        fillerListId: string;
+                        fillerListId: string | '';
                         everyNItems: number;
                         target: {
                             mode: 'count';
@@ -5759,6 +5805,14 @@ export type GetApiChannelsByIdScheduleResponses = {
                         pathIncludes?: Array<string>;
                         pathExcludes?: Array<string>;
                     };
+                    visibilityWindow?: {
+                        enabled: boolean;
+                        startMonth: number;
+                        startDay: number;
+                        endMonth: number;
+                        endDay: number;
+                    };
+                    hiddenByDateRange?: boolean;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6131,7 +6185,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     };
                     adBreakConfig?: {
                         enabled: boolean;
-                        fillerListId: string;
+                        fillerListId: string | '';
                         everyNItems: number;
                         target: {
                             mode: 'count';
@@ -6149,6 +6203,14 @@ export type GetApiChannelsByIdScheduleResponses = {
                         pathIncludes?: Array<string>;
                         pathExcludes?: Array<string>;
                     };
+                    visibilityWindow?: {
+                        enabled: boolean;
+                        startMonth: number;
+                        startDay: number;
+                        endMonth: number;
+                        endDay: number;
+                    };
+                    hiddenByDateRange?: boolean;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -14176,7 +14238,7 @@ export type PostApiTroubleshootResponses = {
             };
             adBreakConfig?: {
                 enabled: boolean;
-                fillerListId: string;
+                fillerListId: string | '';
                 everyNItems: number;
                 target: {
                     mode: 'count';
@@ -14194,6 +14256,14 @@ export type PostApiTroubleshootResponses = {
                 pathIncludes?: Array<string>;
                 pathExcludes?: Array<string>;
             };
+            visibilityWindow?: {
+                enabled: boolean;
+                startMonth: number;
+                startDay: number;
+                endMonth: number;
+                endDay: number;
+            };
+            hiddenByDateRange?: boolean;
             mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
@@ -16500,7 +16570,7 @@ export type PostApiAutoChannelsCreateResponses = {
         };
         adBreakConfig?: {
             enabled: boolean;
-            fillerListId: string;
+            fillerListId: string | '';
             everyNItems: number;
             target: {
                 mode: 'count';
@@ -16518,6 +16588,14 @@ export type PostApiAutoChannelsCreateResponses = {
             pathIncludes?: Array<string>;
             pathExcludes?: Array<string>;
         };
+        visibilityWindow?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        hiddenByDateRange?: boolean;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;

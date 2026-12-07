@@ -10,7 +10,11 @@ import {
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import type { Insertable, Selectable, Updateable } from 'kysely';
-import type { AdBreakConfig, MusicChannelRule } from '@tunarr/types/schemas';
+import type {
+  AdBreakConfig,
+  MusicChannelRule,
+  VisibilityWindow,
+} from '@tunarr/types/schemas';
 import {
   ChannelStreamModes,
   type ChannelIcon,
@@ -52,6 +56,9 @@ export const Channel = sqliteTable(
     // When set, the lineup is computed from music video metadata; see
     // MusicChannelRuleService.
     musicRule: text({ mode: 'json' }).$type<MusicChannelRule>(),
+    // When set and enabled, the channel is hidden (as if Stealth) outside this
+    // part of the year. See channelVisibility.
+    visibilityWindow: text({ mode: 'json' }).$type<VisibilityWindow>(),
     // When set, this channel is a mirror: its lineup is the source channel's
     // content in an independently shuffled order, rebuilt automatically
     // whenever the source's lineup changes. See LineupRepository.syncMirrorsOf.

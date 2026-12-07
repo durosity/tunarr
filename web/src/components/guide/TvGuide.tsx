@@ -380,7 +380,7 @@ export function TvGuide({ channelId, start, end, showStealth = true }: Props) {
       return;
     }
 
-    if (!showStealth && channel.stealth) {
+    if (!showStealth && (channel.stealth || channel.hiddenByDateRange)) {
       return;
     }
 
@@ -469,7 +469,9 @@ export function TvGuide({ channelId, start, end, showStealth = true }: Props) {
         >
           <Box sx={{ height: '4rem' }}></Box>
           {channelsInfo
-            .filter((c) => (showStealth ? true : !c.stealth))
+            .filter((c) =>
+              showStealth ? true : !(c.stealth || c.hiddenByDateRange),
+            )
             .map((channel) => (
               <Box
                 sx={{ height: '4rem' }}

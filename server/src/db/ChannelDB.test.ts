@@ -27,6 +27,7 @@ import {
   MirrorNotAllowedError,
 } from './channel/BasicChannelRepository.ts';
 import { lineupPoolSignature } from './lineupUtil.ts';
+import { isChannelHidden } from '../services/channelVisibility.ts';
 import { ChannelProgramRepository } from './channel/ChannelProgramRepository.ts';
 import { LineupRepository } from './channel/LineupRepository.ts';
 import { ChannelConfigRepository } from './channel/ChannelConfigRepository.ts';
@@ -1268,6 +1269,128 @@ describe('ChannelDB', () => {
       ]);
 
       expect(await channelDb.reshuffleMirror(sourceId)).toBe(false);
+    });
+  });
+
+  describe('Date ranges (seasonal channels)', () => {
+    const christmas = {
+      enabled: true,
+      startMonth: 12,
+      startDay: 1,
+      endMonth: 12,
+      endDay: 26,
+    };
+
+    test('saves a date range and reads it back', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const created = await channelDb.saveChannel(
+        createSaveableChannel(defaultTranscodeConfigId, {
+          name: 'Seasonal',
+          number: 1700,
+          visibilityWindow: christmas,
+        }),
+      );
+
+      const row = await channelDb.getChannel(created.channel.uuid);
+
+      expect(row?.visibilityWindow).toEqual(christmas);
+    });
+
+    test('an update that does not mention it leaves it alone', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const data = createSaveableChannel(defaultTranscodeConfigId, {
+        name: 'Seasonal',
+        number: 1701,
+        visibilityWindow: christmas,
+      });
+      const created = await channelDb.saveChannel(data);
+
+      await channelDb.updateChannel(created.channel.uuid, {
+        ...data,
+        name: 'Renamed',
+        visibilityWindow: undefined,
+      });
+
+      const row = await channelDb.getChannel(created.channel.uuid);
+      expect(row?.name).toBe('Renamed');
+      expect(row?.visibilityWindow).toEqual(christmas);
+    });
+
+    test('can be changed, and switched off while keeping its dates', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const data = createSaveableChannel(defaultTranscodeConfigId, {
+        name: 'Seasonal',
+        number: 1702,
+        visibilityWindow: christmas,
+      });
+      const created = await channelDb.saveChannel(data);
+
+      await channelDb.updateChannel(created.channel.uuid, {
+        ...data,
+        visibilityWindow: { ...christmas, endDay: 31, enabled: false },
+      });
+
+      const row = await channelDb.getChannel(created.channel.uuid);
+      expect(row?.visibilityWindow).toEqual({ ...christmas, endDay: 31, enabled: false });
+    });
+
+    test('a channel saved with the edit form\'s default (off) is shown, not hidden', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const created = await channelDb.saveChannel(
+        createSaveableChannel(defaultTranscodeConfigId, {
+          name: 'Ordinary',
+          number: 1703,
+          visibilityWindow: { ...christmas, enabled: false },
+        }),
+      );
+
+      const row = await channelDb.getChannel(created.channel.uuid);
+
+      expect(isChannelHidden(row!)).toBe(false);
+    });
+
+    test('a stored range hides the channel today exactly when today is outside it', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const oneDay = (d: Date) => ({
+        enabled: true,
+        startMonth: d.getMonth() + 1,
+        startDay: d.getDate(),
+        endMonth: d.getMonth() + 1,
+        endDay: d.getDate(),
+      });
+      const [today, notYet] = await Promise.all(
+        [
+          { n: 1704, w: oneDay(now) },
+          { n: 1705, w: oneDay(tomorrow) },
+        ].map(async ({ n, w }) =>
+          channelDb.getChannel(
+            (
+              await channelDb.saveChannel(
+                createSaveableChannel(defaultTranscodeConfigId, {
+                  name: `C${n}`,
+                  number: n,
+                  visibilityWindow: w,
+                }),
+              )
+            ).channel.uuid,
+          ),
+        ),
+      );
+
+      expect(isChannelHidden(today!)).toBe(false);
+      expect(isChannelHidden(notYet!)).toBe(true);
     });
   });
 
