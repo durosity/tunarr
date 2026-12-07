@@ -75,3 +75,32 @@ export function matchesMusicRule(
 
   return true;
 }
+
+/**
+ * Whether a rule says anything a channel could be built from: a decade, a
+ * genre or a folder to take videos from. A rule with only exclusions would
+ * take every video there is, so it is not one.
+ */
+export function isMeaningfulMusicRule(rule: MusicChannelRule): boolean {
+  return !!(
+    rule.decades?.length ||
+    rule.genres?.length ||
+    rule.pathIncludes?.length
+  );
+}
+
+/**
+ * What to store for a rule that came in with a channel save. The edit form
+ * sends every field it has, so a channel with no rule arrives with an EMPTY
+ * one: that must mean "no rule" (and clear any existing one), or saving any
+ * ordinary channel would turn it into a rule channel with a locked lineup.
+ * `undefined`, meaning the request didn't mention it, leaves it unchanged.
+ */
+export function normalizeMusicRule(
+  rule: MusicChannelRule | undefined,
+): MusicChannelRule | null | undefined {
+  if (rule === undefined) {
+    return undefined;
+  }
+  return isMeaningfulMusicRule(rule) ? rule : null;
+}

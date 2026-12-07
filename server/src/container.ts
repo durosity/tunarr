@@ -34,6 +34,8 @@ import type { IWorkerPool } from './interfaces/IWorkerPool.ts';
 import { ChannelLineupLock } from './services/ChannelLineupLock.ts';
 import { ChannelReconciliationService } from './services/ChannelReconciliationService.ts';
 import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
+import { MusicChannelRuleService } from './services/musicVideo/MusicChannelRuleService.ts';
+import { MusicVideoEnrichmentService } from './services/musicVideo/MusicVideoEnrichmentService.ts';
 import { EntityMutex } from './services/EntityMutex.ts';
 import { FileSystemService } from './services/FileSystemService.ts';
 import { M3uService } from './services/M3UService.ts';
@@ -122,6 +124,10 @@ const RootModule = new ContainerModule(({ bind }) => {
     .bind(AdBreakApplicationService)
     .toSelf()
     .inSingletonScope();
+
+  container.bind(MusicChannelRuleService).toSelf().inSingletonScope();
+  // Holds the state of the running lookup, so there must be only one.
+  container.bind(MusicVideoEnrichmentService).toSelf().inSingletonScope();
 
   bind<Factory<MutexMap, [Maybe<number>]>>('Factory<MutexMax>').toFactory(
     () => (timeout?: number) => new MutexMap(timeout),

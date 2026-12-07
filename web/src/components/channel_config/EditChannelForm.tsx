@@ -110,6 +110,14 @@ function getDefaultFormValues(channel: Channel): DeepRequired<SaveableChannel> {
           everyNItems: 3,
           target: { mode: 'count', adCount: 1 },
         },
+    // An empty rule means "no rule": the server treats it that way, so a
+    // channel without one can be saved without becoming a rule channel.
+    musicRule: {
+      decades: channel.musicRule?.decades ?? [],
+      genres: channel.musicRule?.genres ?? [],
+      pathIncludes: channel.musicRule?.pathIncludes ?? [],
+      pathExcludes: channel.musicRule?.pathExcludes ?? [],
+    },
     icon: {
       ...channel.icon,
       useDefaultIconFallback: channel.icon?.useDefaultIconFallback ?? true,

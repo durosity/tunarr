@@ -39,6 +39,7 @@ import { EtvNextApiController } from './etvApi.ts';
 import { ffmpegSettingsRouter } from './ffmpegSettingsApi.js';
 import { fillerListsApi } from './fillerListsApi.js';
 import { guideRouter } from './guideApi.js';
+import { musicVideoApi } from './musicVideoApi.js';
 import { hdhrSettingsRouter } from './hdhrSettingsApi.js';
 import { jellyfinApiRouter } from './jellyfinApi.js';
 import { mediaSourceRouter } from './mediaSourceApi.js';
@@ -88,6 +89,7 @@ export const apiRouter: RouterPluginAsyncCallback = async (fastify) => {
     .register(hdhrSettingsRouter)
     .register(systemApiRouter)
     .register(guideRouter)
+    .register(musicVideoApi)
     .register(plexApiRouter)
     .register(jellyfinApiRouter)
     .register(sessionApiRouter)

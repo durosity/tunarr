@@ -157,6 +157,23 @@ describe('mirror channel routes', () => {
       expect(updateLineup).not.toHaveBeenCalled();
     });
 
+    it('rejects an edit to a rule-based channel too, pointing at the rule', async () => {
+      getChannel.mockResolvedValue({
+        uuid: channelId,
+        musicRule: { decades: [1980] },
+      });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: `/channels/${channelId}/programming`,
+        payload: body,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toContain('music rule');
+      expect(updateLineup).not.toHaveBeenCalled();
+    });
+
     it('still 404s an unknown channel', async () => {
       getChannel.mockResolvedValue(undefined);
 

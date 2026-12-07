@@ -9,6 +9,7 @@ import { GlobalScheduler } from '@/services/Scheduler.js';
 import { ChannelReconciliationService } from '@/services/ChannelReconciliationService.js';
 import { AdBreakApplicationService } from '@/services/AdBreakApplicationService.js';
 import { isFillerItem, planSkip, SkipError } from '@/services/channelSkip.js';
+import { MusicChannelRuleService } from '@/services/musicVideo/MusicChannelRuleService.js';
 import {
   SlotCycleBoundaryService,
   type ScheduleEditOutcome,
@@ -56,6 +57,7 @@ import duration from 'dayjs/plugin/duration.js';
 import {
   head,
   isEmpty,
+  isEqual,
   isNil,
   isNull,
   isUndefined,
@@ -100,6 +102,27 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
     caller: import.meta,
     className: 'ChannelsApi',
   });
+
+  /**
+   * Builds a rule channel's lineup from its rule and refreshes its guide. A
+   * failure is logged rather than thrown: the channel has already been saved,
+   * and "Rebuild" can be run again.
+   */
+  async function buildMusicRuleChannel(channelId: string) {
+    try {
+      const result = await container
+        .get(MusicChannelRuleService)
+        .rebuildChannel(channelId);
+      if (result.changed) {
+        GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID)
+          .runNow(true, { channelId } satisfies UpdateXmlTvTaskRequest)
+          .catch((err) => logger.error(err, 'Error refreshing guide'));
+      }
+    } catch (err) {
+      logger.warn(err, 'Could not build music channel %s from its rule', channelId);
+    }
+  }
+
 
   fastify.addHook('onError', (req, _, error, done) => {
     logger.error({
@@ -275,6 +298,10 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
 
       const inserted = insertResult.get();
 
+      if (inserted.channel.musicRule) {
+        await buildMusicRuleChannel(inserted.channel.uuid);
+      }
+
       GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID)
         .runNow(true)
         .catch((err) => logger.error(err, 'Error regenerating guide'));
@@ -383,6 +410,16 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
 
             return saved;
           });
+
+        // A rule channel's lineup is computed, so a new rule has to be built
+        // now, or the channel would keep its old lineup until someone found
+        // the rebuild button.
+        if (
+          updatedChannel.channel.musicRule &&
+          !isEqual(channel.musicRule, updatedChannel.channel.musicRule)
+        ) {
+          await buildMusicRuleChannel(channel.uuid);
+        }
 
         const subtitlePreferences =
           await req.serverCtx.channelDB.getChannelSubtitlePreferences(
@@ -650,6 +687,13 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
           .status(400)
           .send(
             'This channel is a mirror: its programming follows its source channel and cannot be edited directly. Edit the source channel instead.',
+          );
+      }
+      if (existingChannel.musicRule) {
+        return res
+          .status(400)
+          .send(
+            "This channel's programming is built from its music rule and cannot be edited directly. Change the rule instead.",
           );
       }
 

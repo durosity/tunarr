@@ -3006,6 +3006,12 @@ export type GetChannelsResponses = {
                 breakDurationMaxMs?: number;
             };
         };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3101,6 +3107,12 @@ export type CreateChannelV2Data = {
                     breakDurationMinMs?: number;
                     breakDurationMaxMs?: number;
                 };
+            };
+            musicRule?: {
+                decades?: Array<number>;
+                genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+                pathIncludes?: Array<string>;
+                pathExcludes?: Array<string>;
             };
             onDemand?: {
                 enabled: boolean;
@@ -3246,6 +3258,12 @@ export type CreateChannelV2Responses = {
                 breakDurationMinMs?: number;
                 breakDurationMaxMs?: number;
             };
+        };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
         };
         mirrorOfChannelId?: string;
         onDemand: {
@@ -3424,6 +3442,12 @@ export type GetChannelsByNumberV2Responses = {
                 breakDurationMaxMs?: number;
             };
         };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3517,6 +3541,12 @@ export type PutApiChannelsByIdData = {
                 breakDurationMinMs?: number;
                 breakDurationMaxMs?: number;
             };
+        };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
         };
         onDemand?: {
             enabled: boolean;
@@ -3662,6 +3692,12 @@ export type PutApiChannelsByIdResponses = {
                 breakDurationMinMs?: number;
                 breakDurationMaxMs?: number;
             };
+        };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
         };
         mirrorOfChannelId?: string;
         onDemand: {
@@ -5717,6 +5753,12 @@ export type GetApiChannelsByIdScheduleResponses = {
                             breakDurationMaxMs?: number;
                         };
                     };
+                    musicRule?: {
+                        decades?: Array<number>;
+                        genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+                        pathIncludes?: Array<string>;
+                        pathExcludes?: Array<string>;
+                    };
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6100,6 +6142,12 @@ export type GetApiChannelsByIdScheduleResponses = {
                             breakDurationMinMs?: number;
                             breakDurationMaxMs?: number;
                         };
+                    };
+                    musicRule?: {
+                        decades?: Array<number>;
+                        genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+                        pathIncludes?: Array<string>;
+                        pathExcludes?: Array<string>;
                     };
                     mirrorOfChannelId?: string;
                     onDemand: {
@@ -11471,6 +11519,134 @@ export type GetApiGuideChannelsByIdResponses = {
     200: unknown;
 };
 
+export type DeleteApiMusicVideosEnrichmentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/music-videos/enrichment';
+};
+
+export type DeleteApiMusicVideosEnrichmentResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        stopped: boolean;
+    };
+};
+
+export type DeleteApiMusicVideosEnrichmentResponse = DeleteApiMusicVideosEnrichmentResponses[keyof DeleteApiMusicVideosEnrichmentResponses];
+
+export type GetApiMusicVideosEnrichmentData = {
+    body?: never;
+    path?: never;
+    query?: {
+        pathIncludes?: string | Array<string>;
+        pathExcludes?: string | Array<string>;
+    };
+    url: '/api/music-videos/enrichment';
+};
+
+export type GetApiMusicVideosEnrichmentResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        files: number;
+        matched: number;
+        unmatched: number;
+        unparseable: number;
+        pending: number;
+        decades: {
+            [key: string]: number;
+        };
+        genres: {
+            [key: string]: number;
+        };
+        christmas: number;
+        unmatchedSample: Array<string>;
+        progress: {
+            running: boolean;
+            total: number;
+            processed: number;
+            matched: number;
+            unmatched: number;
+            unparseable: number;
+            startedAt?: number;
+            finishedAt?: number;
+            error?: string;
+            stopped?: boolean;
+        };
+    };
+};
+
+export type GetApiMusicVideosEnrichmentResponse = GetApiMusicVideosEnrichmentResponses[keyof GetApiMusicVideosEnrichmentResponses];
+
+export type PostApiMusicVideosEnrichmentData = {
+    body?: {
+        pathIncludes?: Array<string>;
+        pathExcludes?: Array<string>;
+        retryUnmatched?: boolean;
+    } | null;
+    path?: never;
+    query?: never;
+    url: '/api/music-videos/enrichment';
+};
+
+export type PostApiMusicVideosEnrichmentResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        started: boolean;
+        total: number;
+    };
+};
+
+export type PostApiMusicVideosEnrichmentResponse = PostApiMusicVideosEnrichmentResponses[keyof PostApiMusicVideosEnrichmentResponses];
+
+export type PostApiChannelsByIdRebuildData = {
+    body?: {
+        reshuffle?: boolean;
+    } | null;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/rebuild';
+};
+
+export type PostApiChannelsByIdRebuildErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiChannelsByIdRebuildError = PostApiChannelsByIdRebuildErrors[keyof PostApiChannelsByIdRebuildErrors];
+
+export type PostApiChannelsByIdRebuildResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+        matched: number;
+        changed: boolean;
+        note?: string;
+    };
+};
+
+export type PostApiChannelsByIdRebuildResponse = PostApiChannelsByIdRebuildResponses[keyof PostApiChannelsByIdRebuildResponses];
+
 export type GetApiPlexByMediaSourceIdSearchData = {
     body?: never;
     path: {
@@ -13895,6 +14071,12 @@ export type PostApiTroubleshootResponses = {
                     breakDurationMaxMs?: number;
                 };
             };
+            musicRule?: {
+                decades?: Array<number>;
+                genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+                pathIncludes?: Array<string>;
+                pathExcludes?: Array<string>;
+            };
             mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
@@ -16212,6 +16394,12 @@ export type PostApiAutoChannelsCreateResponses = {
                 breakDurationMinMs?: number;
                 breakDurationMaxMs?: number;
             };
+        };
+        musicRule?: {
+            decades?: Array<number>;
+            genres?: Array<'pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country'>;
+            pathIncludes?: Array<string>;
+            pathExcludes?: Array<string>;
         };
         mirrorOfChannelId?: string;
         onDemand: {

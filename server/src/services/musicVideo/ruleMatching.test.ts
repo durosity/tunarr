@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  isMeaningfulMusicRule,
   matchesMusicRule,
+  normalizeMusicRule,
   type MusicVideoCandidate,
 } from './ruleMatching.ts';
 
@@ -145,5 +147,36 @@ describe('matchesMusicRule', () => {
       });
       expect(matchesMusicRule({ decades: [1970], genres: ['rock'] }, song)).toBe(false);
     });
+  });
+});
+
+describe('isMeaningfulMusicRule', () => {
+  test.each([
+    [{ decades: [1980] }, true],
+    [{ genres: ['pop' as const] }, true],
+    [{ pathIncludes: ['/Normal/'] }, true],
+    [{}, false],
+    [{ decades: [], genres: [], pathIncludes: [], pathExcludes: [] }, false],
+    // Only exclusions would take every video there is.
+    [{ pathExcludes: ['/Channels/'] }, false],
+  ])('%j -> %s', (rule, expected) => {
+    expect(isMeaningfulMusicRule(rule)).toBe(expected);
+  });
+});
+
+describe('normalizeMusicRule', () => {
+  test('leaves a request that did not mention a rule alone', () => {
+    expect(normalizeMusicRule(undefined)).toBeUndefined();
+  });
+
+  test('keeps a real rule', () => {
+    const rule = { decades: [1980], genres: ['rock' as const] };
+    expect(normalizeMusicRule(rule)).toBe(rule);
+  });
+
+  test('treats an empty rule, as sent by a form for an ordinary channel, as no rule', () => {
+    expect(
+      normalizeMusicRule({ decades: [], genres: [], pathIncludes: [], pathExcludes: [] }),
+    ).toBeNull();
   });
 });
