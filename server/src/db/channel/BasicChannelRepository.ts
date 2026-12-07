@@ -17,7 +17,11 @@ import type { MarkRequired } from 'ts-essentials';
 import { v4 } from 'uuid';
 import type { ChannelLineupLock } from '../../services/ChannelLineupLock.ts';
 import { isDefined, isNonEmptyString } from '../../util/index.ts';
-import { calculateStartTimeOffsets, shuffleLineupItems } from '../lineupUtil.ts';
+import {
+  buildMirrorItems,
+  calculateStartTimeOffsets,
+  shuffleLineupItems,
+} from '../lineupUtil.ts';
 import type { ChannelAndLineup } from '../interfaces/IChannelDB.ts';
 import type { NewChannelOrm } from '../schema/Channel.ts';
 import { Channel } from '../schema/Channel.ts';
@@ -52,10 +56,17 @@ function roundToMinute(timestamp: number) {
   return +dayjs(timestamp).startOf('minute');
 }
 
+/** A mirror was requested for a channel that can't be mirrored. */
+export class MirrorNotAllowedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MirrorNotAllowedError';
+  }
+}
+
 // Duration is left out because it always follows the lineup. A settings form
 // loaded before a lineup change would otherwise write back a stale cycle.
 // startTime is written only when the request carries it, for the same reason.
-
 function updateRequestToChannel(
   updateReq: UpdateChannelRequest,
 ): Partial<NewChannelOrm> {
@@ -353,6 +364,7 @@ export class BasicChannelRepository {
   async copyChannel(
     id: string,
     shuffle?: boolean,
+    mirror?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   > {
@@ -362,7 +374,20 @@ export class BasicChannelRepository {
     }
 
     const lineup = await this.lineupRepository.loadLineup(id);
-    if (shuffle) {
+    if (mirror) {
+      if (channel.mirrorOfChannelId) {
+        throw new MirrorNotAllowedError(
+          'Cannot mirror a channel that is itself a mirror. Mirror its source channel instead.',
+        );
+      }
+      if (lineup.schedule) {
+        throw new MirrorNotAllowedError(
+          'Cannot mirror a time/random schedule channel. Mirrors only work on hand-edited lineups.',
+        );
+      }
+      lineup.items = buildMirrorItems(lineup.items);
+      lineup.startTimeOffsets = calculateStartTimeOffsets(lineup.items);
+    } else if (shuffle) {
       lineup.items = shuffleLineupItems(lineup.items);
       lineup.startTimeOffsets = calculateStartTimeOffsets(lineup.items);
     }
@@ -385,7 +410,10 @@ export class BasicChannelRepository {
         .values({
           ...channelFields,
           uuid: newChannelId,
-          name: `${channel.name} - Copy`,
+          name: `${channel.name} - ${mirror ? 'Mirror' : 'Copy'}`,
+          // Set explicitly: channelFields carries every source column, so
+          // a plain copy of a mirror would otherwise inherit its link.
+          mirrorOfChannelId: mirror ? channel.uuid : null,
           number: maxNumber + 1,
           icon: channel.icon,
           offline: channel.offline,
@@ -452,6 +480,13 @@ export class BasicChannelRepository {
       this.drizzleDB.transaction((tx) => {
         tx.delete(ChannelSubtitlePreferences)
           .where(eq(ChannelSubtitlePreferences.channelId, channelId))
+          .run();
+        // Mirrors of a deleted source keep their last lineup and become
+        // ordinary channels. The FK's ON DELETE SET NULL does this too;
+        // doing it here keeps it true even without foreign keys enforced.
+        tx.update(Channel)
+          .set({ mirrorOfChannelId: null })
+          .where(eq(Channel.mirrorOfChannelId, channelId))
           .run();
         tx.delete(Channel).where(eq(Channel.uuid, channelId)).run();
       });

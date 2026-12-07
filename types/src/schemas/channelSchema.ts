@@ -202,6 +202,10 @@ export const ChannelSchema = z.object({
   transcoding: ChannelTranscodingOptionsSchema.optional(),
   watermark: WatermarkSchema.optional(),
   adBreakConfig: AdBreakConfigSchema.optional(),
+  // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
+  // Present when this channel's lineup is managed as a shuffled mirror of
+  // another channel.
+  mirrorOfChannelId: z.uuid().optional(),
   onDemand: z.object({
     enabled: z.boolean(),
   }),
@@ -236,6 +240,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   programCount: true,
   transcoding: true,
   sessions: true,
+  mirrorOfChannelId: true, // Read-only; only mirror creation sets it
 })
   .partial({
     onDemand: true,
@@ -265,6 +270,10 @@ export const CopyChannelSaveRequestSchema = z.object({
   // own independently shuffled broadcast order -- so two channels can run
   // the same content without playing in lockstep.
   shuffle: z.boolean().optional(),
+  // Makes the copy a live mirror of the source instead of a one-time
+  // snapshot: same content, its own shuffled order, rebuilt automatically
+  // whenever the source's lineup changes. Implies a shuffle.
+  mirror: z.boolean().optional(),
 });
 
 export const CreateChannelRequestSchema = z.discriminatedUnion('type', [

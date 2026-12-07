@@ -2,6 +2,7 @@ import {
   dbChannelToApiChannel,
   ormChannelToApiChannel,
 } from '@/db/converters/channelConverters.js';
+import { MirrorNotAllowedError } from '@/db/channel/BasicChannelRepository.js';
 import { globalOptions } from '@/globals.js';
 import type { ChannelLineupLock } from '@/services/ChannelLineupLock.js';
 import { GlobalScheduler } from '@/services/Scheduler.js';
@@ -232,7 +233,11 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       switch (body.type) {
         case 'copy':
           insertResult = await Result.attemptAsync(() =>
-            req.serverCtx.channelDB.copyChannel(body.channelId, body.shuffle),
+            req.serverCtx.channelDB.copyChannel(
+              body.channelId,
+              body.shuffle,
+              body.mirror,
+            ),
           );
           break;
         case 'new': {
@@ -259,6 +264,9 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       }
 
       if (insertResult.isFailure()) {
+        if (insertResult.error instanceof MirrorNotAllowedError) {
+          return res.status(400).send({ error: insertResult.error.message });
+        }
         throw insertResult.error;
       }
 
@@ -625,8 +633,21 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
         return res.status(400).send(req.validationError.message);
       }
 
-      if (isNil(await req.serverCtx.channelDB.getChannel(req.params.id))) {
+      const existingChannel = await req.serverCtx.channelDB.getChannel(
+        req.params.id,
+      );
+      if (isNil(existingChannel)) {
         return res.status(404).send();
+      }
+
+      // A mirror's lineup is rebuilt from its source whenever the source
+      // changes, so a hand edit here would be silently thrown away.
+      if (existingChannel.mirrorOfChannelId) {
+        return res
+          .status(400)
+          .send(
+            'This channel is a mirror: its programming follows its source channel and cannot be edited directly. Edit the source channel instead.',
+          );
       }
 
       // The schedule-time-slots / schedule-slots preview endpoints validate
@@ -1245,6 +1266,36 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
         .get(AdBreakApplicationService)
         .applyToChannel(req.params.id);
       return res.send(result);
+    },
+  );
+
+  fastify.post(
+    '/channels/:id/reshuffle',
+    {
+      schema: {
+        tags: ['Channels'],
+        params: BasicIdParamSchema,
+        response: {
+          200: z.object({ channelId: z.string() }),
+          400: z.object({ error: z.string() }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const exists = await req.serverCtx.channelDB.channelExists(req.params.id);
+      if (!exists) {
+        return res.status(404).send({ error: 'Channel Not Found' });
+      }
+      const reshuffled = await req.serverCtx.channelDB.reshuffleMirror(
+        req.params.id,
+      );
+      if (!reshuffled) {
+        return res
+          .status(400)
+          .send({ error: 'Only a mirror channel can be reshuffled.' });
+      }
+      return res.send({ channelId: req.params.id });
     },
   );
 };

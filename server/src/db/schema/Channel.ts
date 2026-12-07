@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
   uniqueIndex,
+  type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import type { Insertable, Selectable, Updateable } from 'kysely';
 import type { AdBreakConfig } from '@tunarr/types/schemas';
@@ -48,6 +49,12 @@ export const Channel = sqliteTable(
     transcodeConfigId: text().notNull(),
     watermark: text({ mode: 'json' }).$type<ChannelWatermark>(),
     adBreakConfig: text({ mode: 'json' }).$type<AdBreakConfig>(),
+    // When set, this channel is a mirror: its lineup is the source channel's
+    // content in an independently shuffled order, rebuilt automatically
+    // whenever the source's lineup changes. See LineupRepository.syncMirrorsOf.
+    mirrorOfChannelId: text().references((): AnySQLiteColumn => Channel.uuid, {
+      onDelete: 'set null',
+    }),
     subtitlesEnabled: integer({ mode: 'boolean' }).default(false),
     useEtvNext: integer({ mode: 'boolean' }).default(false),
     streamSelectionProfileId: text().references(

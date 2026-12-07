@@ -128,10 +128,11 @@ export class ChannelDB implements IChannelDB {
   copyChannel(
     id: string,
     shuffle?: boolean,
+    mirror?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   > {
-    return this.basicChannel.copyChannel(id, shuffle);
+    return this.basicChannel.copyChannel(id, shuffle, mirror);
   }
 
   deleteChannel(
@@ -257,6 +258,20 @@ export class ChannelDB implements IChannelDB {
     newLineup: UpdateChannelLineupRequest,
   ): Promise<Lineup> {
     return this.lineup.saveLineup(channelId, newLineup);
+  }
+
+  /** Gives a mirror channel a fresh shuffle. False if it isn't a mirror. */
+  reshuffleMirror(channelId: string): Promise<boolean> {
+    return this.lineup.reshuffleMirror(channelId);
+  }
+
+  /**
+   * Resolves once any background resync of `sourceId`'s mirrors has
+   * finished. Mirrors follow their source asynchronously, after the
+   * source's own save returns.
+   */
+  mirrorSyncIdle(sourceId: string): Promise<void> {
+    return this.lineup.mirrorSyncIdle(sourceId);
   }
 
   updateLineup(

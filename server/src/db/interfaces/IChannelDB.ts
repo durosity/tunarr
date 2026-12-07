@@ -111,11 +111,21 @@ export interface IChannelDB {
   copyChannel(
     id: string,
     shuffle?: boolean,
+    mirror?: boolean,
   ): Promise<
     ChannelAndLineup<MarkRequired<ChannelOrmWithRelations, 'fillerShows'>>
   >;
 
   loadLineup(channelId: string, forceRead?: boolean): Promise<Lineup>;
+
+  /** Gives a mirror channel a fresh shuffle. False if it isn't a mirror. */
+  reshuffleMirror(channelId: string): Promise<boolean>;
+
+  /**
+   * Resolves once any background resync of `sourceId`'s mirrors has
+   * finished. Mirrors follow their source asynchronously.
+   */
+  mirrorSyncIdle(sourceId: string): Promise<void>;
 
   loadCondensedLineup(
     channelId: string,

@@ -22,7 +22,11 @@ import { ChannelPrograms } from './schema/ChannelPrograms.ts';
 import { FillerShow } from './schema/FillerShow.ts';
 import { Program } from './schema/Program.ts';
 import { IProgramDB } from './interfaces/IProgramDB.ts';
-import { BasicChannelRepository } from './channel/BasicChannelRepository.ts';
+import {
+  BasicChannelRepository,
+  MirrorNotAllowedError,
+} from './channel/BasicChannelRepository.ts';
+import { lineupPoolSignature } from './lineupUtil.ts';
 import { ChannelProgramRepository } from './channel/ChannelProgramRepository.ts';
 import { LineupRepository } from './channel/LineupRepository.ts';
 import { ChannelConfigRepository } from './channel/ChannelConfigRepository.ts';
@@ -983,6 +987,287 @@ describe('ChannelDB', () => {
       expect(originalLineup.items.map((i) => i.durationMs)).toEqual([
         10000, 20000, 30000, 40000,
       ]);
+    });
+  });
+
+  describe('Mirror channels', () => {
+    // Offline items with distinct durations keep these tests free of program
+    // fixtures while still giving every item a unique identity in the pool.
+    const offline = (durationMs: number) =>
+      ({ type: 'offline' as const, durationMs });
+
+    const makeSource = async (
+      channelDb: IChannelDB,
+      defaultTranscodeConfigId: string,
+      number: number,
+      items: ReturnType<typeof offline>[] = [
+        offline(10_000),
+        offline(20_000),
+        offline(30_000),
+        offline(40_000),
+      ],
+    ) => {
+      const source = await channelDb.saveChannel(
+        createSaveableChannel(defaultTranscodeConfigId, {
+          name: `Mirror Source ${number}`,
+          number,
+        }),
+      );
+      await channelDb.saveLineup(source.channel.uuid, { items });
+      return source.channel.uuid;
+    };
+
+    test('creates a mirror linked to its source, holding the source pool', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1400);
+
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      expect(mirror.channel.mirrorOfChannelId).toBe(sourceId);
+      expect(mirror.channel.name).toBe('Mirror Source 1400 - Mirror');
+      const source = await channelDb.loadLineup(sourceId);
+      expect(lineupPoolSignature(mirror.lineup.items)).toBe(
+        lineupPoolSignature(source.items),
+      );
+    });
+
+    test('shuffles the mirror independently of the source', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1401);
+
+      const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        const mirror = await channelDb.copyChannel(sourceId, false, true);
+        // Known rotation: [10,20,30,40] -> [20,30,40,10]
+        expect(mirror.lineup.items.map((i) => i.durationMs)).toEqual([
+          20_000, 30_000, 40_000, 10_000,
+        ]);
+      } finally {
+        randomSpy.mockRestore();
+      }
+
+      const source = await channelDb.loadLineup(sourceId);
+      expect(source.items.map((i) => i.durationMs)).toEqual([
+        10_000, 20_000, 30_000, 40_000,
+      ]);
+    });
+
+    test('follows the source when its content changes', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1402);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      await channelDb.saveLineup(sourceId, {
+        items: [
+          offline(10_000),
+          offline(20_000),
+          offline(30_000),
+          offline(40_000),
+          offline(50_000),
+        ],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+
+      const mirrorLineup = await channelDb.loadLineup(mirror.channel.uuid);
+      expect(mirrorLineup.items).toHaveLength(5);
+      expect(lineupPoolSignature(mirrorLineup.items)).toBe(
+        lineupPoolSignature((await channelDb.loadLineup(sourceId)).items),
+      );
+      // The channel's duration follows too, not just the lineup file.
+      const row = await channelDb.getChannel(mirror.channel.uuid);
+      expect(row?.duration).toBe(150_000);
+    });
+
+    test('drops items the source removed', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1403);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      await channelDb.saveLineup(sourceId, {
+        items: [offline(10_000), offline(20_000)],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+
+      const mirrorLineup = await channelDb.loadLineup(mirror.channel.uuid);
+      expect(mirrorLineup.items.map((i) => i.durationMs).sort()).toEqual([
+        10_000, 20_000,
+      ]);
+    });
+
+    test('leaves the mirror order alone when the source content is unchanged', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1404);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+      const before = (await channelDb.loadLineup(mirror.channel.uuid)).items;
+
+      // Same pool, saved again in a different order: nothing new for the
+      // mirror to pick up, so it must not be reshuffled mid-watch.
+      await channelDb.saveLineup(sourceId, {
+        items: [
+          offline(40_000),
+          offline(30_000),
+          offline(20_000),
+          offline(10_000),
+        ],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+
+      const after = (await channelDb.loadLineup(mirror.channel.uuid)).items;
+      expect(after).toEqual(before);
+    });
+
+    test('keeps the source ad breaks out of the mirror', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1405, [
+        offline(10_000),
+        offline(20_000),
+      ]);
+      const adBreak = {
+        type: 'content' as const,
+        id: v4(),
+        durationMs: 15_000,
+        fillerListId: v4(),
+        fillerType: 'break' as const,
+      };
+      await channelDb.saveLineup(sourceId, {
+        items: [offline(10_000), adBreak, offline(20_000)],
+      });
+
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      expect(mirror.lineup.items).toHaveLength(2);
+      expect(
+        mirror.lineup.items.some(
+          (i) => i.type === 'content' && i.fillerType === 'break',
+        ),
+      ).toBe(false);
+    });
+
+    test('keeps many mirrors of one source in sync', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1406);
+      const mirrors = [];
+      for (let i = 0; i < 12; i++) {
+        mirrors.push(await channelDb.copyChannel(sourceId, false, true));
+      }
+
+      await channelDb.saveLineup(sourceId, {
+        items: [offline(10_000), offline(20_000), offline(99_000)],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+
+      const expected = lineupPoolSignature(
+        (await channelDb.loadLineup(sourceId)).items,
+      );
+      for (const mirror of mirrors) {
+        const lineup = await channelDb.loadLineup(mirror.channel.uuid);
+        expect(lineupPoolSignature(lineup.items)).toBe(expected);
+      }
+    });
+
+    test('refuses to mirror a mirror', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1407);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      await expect(
+        channelDb.copyChannel(mirror.channel.uuid, false, true),
+      ).rejects.toBeInstanceOf(MirrorNotAllowedError);
+    });
+
+    test('refuses to mirror a schedule-driven channel', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const { channel } = await channelDb.saveChannel(
+        createSaveableChannel(defaultTranscodeConfigId, {
+          name: 'Scheduled',
+          number: 1408,
+        }),
+      );
+      await channelDb.saveLineup(channel.uuid, {
+        items: [offline(10_000)],
+        schedule: {
+          type: 'random',
+          flexPreference: 'distribute',
+          maxDays: 1,
+          padMs: 0,
+          padStyle: 'slot',
+          slots: [],
+          randomDistribution: 'uniform',
+          lockWeights: false,
+        } as any,
+      });
+
+      await expect(
+        channelDb.copyChannel(channel.uuid, false, true),
+      ).rejects.toBeInstanceOf(MirrorNotAllowedError);
+    });
+
+    test('a plain copy of a mirror is an ordinary channel, not another mirror', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1409);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      const copy = await channelDb.copyChannel(mirror.channel.uuid);
+
+      expect(copy.channel.mirrorOfChannelId ?? null).toBeNull();
+    });
+
+    test('deleting the source turns its mirrors into ordinary channels', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1410);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      await channelDb.deleteChannel(sourceId, true);
+
+      const row = await channelDb.getChannel(mirror.channel.uuid);
+      expect(row).toBeDefined();
+      expect(row?.mirrorOfChannelId ?? null).toBeNull();
+      // It keeps the lineup it had.
+      const lineup = await channelDb.loadLineup(mirror.channel.uuid);
+      expect(lineup.items).toHaveLength(4);
+    });
+
+    test('reshuffleMirror reshuffles a mirror and refuses an ordinary channel', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1411);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+
+      const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        expect(await channelDb.reshuffleMirror(mirror.channel.uuid)).toBe(true);
+      } finally {
+        randomSpy.mockRestore();
+      }
+      const lineup = await channelDb.loadLineup(mirror.channel.uuid);
+      expect(lineup.items.map((i) => i.durationMs)).toEqual([
+        20_000, 30_000, 40_000, 10_000,
+      ]);
+
+      expect(await channelDb.reshuffleMirror(sourceId)).toBe(false);
     });
   });
 

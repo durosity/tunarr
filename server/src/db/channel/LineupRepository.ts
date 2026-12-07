@@ -85,7 +85,11 @@ import type {
   UpdateChannelLineupRequest,
 } from '../interfaces/IChannelDB.ts';
 import { SchemaBackedDbAdapter } from '../json/SchemaBackedJsonDBAdapter.ts';
-import { calculateStartTimeOffsets } from '../lineupUtil.ts';
+import {
+  buildMirrorItems,
+  calculateStartTimeOffsets,
+  lineupPoolSignature,
+} from '../lineupUtil.ts';
 import type { ChannelOrm } from '../schema/Channel.ts';
 import { Channel } from '../schema/Channel.ts';
 import type { NewChannelProgram } from '../schema/ChannelPrograms.ts';
@@ -296,8 +300,93 @@ export class LineupRepository {
     if (isDefined(newLineup.items)) {
       const newDur = sum(newLineup.items.map((item) => item.durationMs));
       await this.updateChannelDuration(channelId, newDur);
+      // Every path that changes a lineup's items ends up here, so this is
+      // the one place that keeps mirror channels in sync. It runs in the
+      // background: a source with many mirrors shouldn't make its own save
+      // wait, and a mirror failing to sync mustn't fail the source's save.
+      void this.queueMirrorSync(channelId);
     }
     return LineupRepository.snapshotLineup(db.data);
+  }
+
+  private mirrorSyncChains = new Map<string, Promise<void>>();
+
+  /**
+   * Schedules a resync of every mirror of `sourceId`. Syncs for the same
+   * source run one after another, and each reads the source's lineup as it
+   * is when it runs rather than as it was when it was requested, so a burst
+   * of saves can never leave a mirror holding an older snapshot. Never
+   * rejects.
+   */
+  queueMirrorSync(sourceId: string): Promise<void> {
+    const previous = this.mirrorSyncChains.get(sourceId) ?? Promise.resolve();
+    const next: Promise<void> = previous
+      .then(() => this.syncMirrorsOf(sourceId))
+      .catch((err) => {
+        this.logger.error(err, 'Failed to sync mirrors of channel %s', sourceId);
+      })
+      .finally(() => {
+        if (this.mirrorSyncChains.get(sourceId) === next) {
+          this.mirrorSyncChains.delete(sourceId);
+        }
+      });
+    this.mirrorSyncChains.set(sourceId, next);
+    return next;
+  }
+
+  /** Resolves once any queued mirror sync for `sourceId` has finished. */
+  mirrorSyncIdle(sourceId: string): Promise<void> {
+    return this.mirrorSyncChains.get(sourceId) ?? Promise.resolve();
+  }
+
+  /**
+   * Rebuilds each mirror of `sourceId` from the source's current lineup,
+   * with a fresh shuffle -- but only when the source's content actually
+   * differs from what the mirror holds. A source saved again with nothing
+   * new (a duration reconcile, a no-op edit) leaves its mirrors' order alone,
+   * so a mirror isn't reshuffled out from under someone watching it.
+   */
+  async syncMirrorsOf(sourceId: string): Promise<void> {
+    const mirrors = await this.db
+      .selectFrom('channel')
+      .select('uuid')
+      .where('mirrorOfChannelId', '=', sourceId)
+      .execute();
+    if (mirrors.length === 0) {
+      return;
+    }
+
+    const source = await this.loadLineup(sourceId);
+    const sourceSignature = lineupPoolSignature(source.items);
+
+    for (const mirror of mirrors) {
+      const current = await this.loadLineup(mirror.uuid);
+      if (lineupPoolSignature(current.items) === sourceSignature) {
+        continue;
+      }
+      await this.saveLineup(mirror.uuid, {
+        items: buildMirrorItems(source.items),
+      });
+    }
+  }
+
+  /**
+   * Forces a fresh shuffle of a mirror from its source's current lineup,
+   * whether or not the source changed. Returns false if the channel isn't a
+   * mirror.
+   */
+  async reshuffleMirror(mirrorId: string): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('channel')
+      .select('mirrorOfChannelId')
+      .where('uuid', '=', mirrorId)
+      .executeTakeFirst();
+    if (!row?.mirrorOfChannelId) {
+      return false;
+    }
+    const source = await this.loadLineup(row.mirrorOfChannelId);
+    await this.saveLineup(mirrorId, { items: buildMirrorItems(source.items) });
+    return true;
   }
 
   static applyUpdateLineupRequest(
