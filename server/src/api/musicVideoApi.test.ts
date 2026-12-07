@@ -122,6 +122,18 @@ describe('music video routes', () => {
         pathExcludes: ['/Channels/'],
       });
     });
+
+    it('also understands the bracketed form some clients send', async () => {
+      await app.inject({
+        method: 'GET',
+        url: '/music-videos/enrichment?pathIncludes[]=/Normal/&pathIncludes[]=/Other/',
+      });
+
+      expect(services.enrichment.report).toHaveBeenCalledWith({
+        pathIncludes: ['/Normal/', '/Other/'],
+        pathExcludes: undefined,
+      });
+    });
   });
 
   describe('POST /music-videos/enrichment', () => {

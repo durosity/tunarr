@@ -32,6 +32,7 @@ import ChannelEditActions from './ChannelEditActions.tsx';
 import ChannelEpgConfig from './ChannelEpgConfig.tsx';
 import { ChannelFlexConfig } from './ChannelFlexConfig.tsx';
 import { ChannelAdBreakConfig } from './ChannelAdBreakConfig.tsx';
+import { ChannelMusicRuleConfig } from './ChannelMusicRuleConfig.tsx';
 import { ChannelPropertiesEditor } from './ChannelPropertiesEditor.tsx';
 import ChannelTranscodingConfig from './ChannelTranscodingConfig.tsx';
 import {
@@ -162,6 +163,11 @@ const EditChannelTabsProps: EditChannelTabProps[] = [
     value: 'adBreaks',
     description: 'Ad Breaks',
     fields: ['adBreakConfig'],
+  },
+  {
+    value: 'musicRule',
+    description: 'Music Rule',
+    fields: ['musicRule'],
   },
 ];
 
@@ -368,6 +374,9 @@ export function EditChannelForm({
           </EditChannelTabPanel>
           <EditChannelTabPanel value="adBreaks" currentValue={currentTab}>
             <ChannelAdBreakConfig />
+          </EditChannelTabPanel>
+          <EditChannelTabPanel value="musicRule" currentValue={currentTab}>
+            <ChannelMusicRuleConfig />
           </EditChannelTabPanel>
           <ChannelEditActions isNewChannel={isNew} />
         </Box>

@@ -157,6 +157,11 @@ msgstr "{0} ch"
 msgid "{0} channel(s)"
 msgstr "{0} channel(s)"
 
+#. placeholder {0}: report.christmas
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "{0} Christmas songs are kept off every channel that has a rule."
+msgstr "{0} Christmas songs are kept off every channel that has a rule."
+
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
 #~ msgid "{0} custom show(s)"
 #~ msgstr "{0} custom show(s)"
@@ -286,6 +291,14 @@ msgstr "{count} {programLabel}, {0}"
 #: src/components/channels/ChannelSummaryQuickStats.tsx
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
+
+#. placeholder {0}: report.files
+#. placeholder {1}: report.matched
+#. placeholder {2}: report.unmatched
+#. placeholder {3}: report.unparseable
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "{done} of {0} looked up: {1} found, {2} found nothing, {3} have names Tunarr can't split into artist and title."
+msgstr "{done} of {0} looked up: {1} found, {2} found nothing, {3} have names Tunarr can't split into artist and title."
 
 #: src/components/settings/media_source/MediaSourceLibrariesChip.tsx
 msgid "{enabled} of {total} enabled"
@@ -455,6 +468,10 @@ msgstr "24-hour"
 msgid "A filler list holds videos that play during flex time, the parts of a channel with no program scheduled."
 msgstr "A filler list holds videos that play during flex time, the parts of a channel with no program scheduled."
 
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "A lookup is already running."
+msgstr "A lookup is already running."
+
 #: src/components/custom-shows/CustomShowsView.tsx
 msgid "A playlist is an ordered list of videos that channels schedule as if they were episodes of one TV show."
 msgstr "A playlist is an ordered list of videos that channels schedule as if they were episodes of one TV show."
@@ -466,6 +483,10 @@ msgstr "A root path to scan for media. Local sources can search many different p
 #: src/components/smart_collections/SmartCollectionsView.tsx
 msgid "A smart collection saves a library search. It picks up new items that match as your library grows, but it doesn't change programming already on a channel."
 msgstr "A smart collection saves a library search. It picks up new items that match as your library grows, but it doesn't change programming already on a channel."
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "a song can be in more than one genre."
+msgstr "a song can be in more than one genre."
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 #~ msgid "A stream selection profile chooses the audio and subtitle streams for programs on this channel. Filler lists and custom shows can assign their own profile, which takes precedence."
@@ -754,6 +775,10 @@ msgstr "All folders"
 #: src/components/channel_config/ChannelFlexConfig.tsx
 msgid "All lists are used"
 msgstr "All lists are used"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "All looked up"
+msgstr "All looked up"
 
 #: src/pages/welcome/WelcomePage.tsx
 #~ msgid "All Set!"
@@ -1139,6 +1164,10 @@ msgstr "By ad count"
 msgid "By break duration"
 msgstr "By break duration"
 
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "By decade:"
+msgstr "By decade:"
+
 #: src/components/settings/general/BackupForm.tsx
 msgid "By default, saves backups in the server's run directory, or, if running in Docker, to /config/tunarr/backups"
 msgstr "By default, saves backups in the server's run directory, or, if running in Docker, to /config/tunarr/backups"
@@ -1146,6 +1175,10 @@ msgstr "By default, saves backups in the server's run directory, or, if running 
 #: src/pages/channels/TimeSlotEditorPage.tsx
 msgid "By default, time slots are time of the day-based, you can change it to time of the day + day of the week. That means scheduling 7x the number of time slots. If you change from daily to weekly, the current schedule will be repeated 7 times. If you change from weekly to daily, many of the slots will be deleted."
 msgstr "By default, time slots are time of the day-based, you can change it to time of the day + day of the week. That means scheduling 7x the number of time slots. If you change from daily to weekly, the current schedule will be repeated 7 times. If you change from weekly to daily, many of the slots will be deleted."
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "By genre:"
+msgstr "By genre:"
 
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
@@ -1647,9 +1680,17 @@ msgstr "Couldn't apply ad breaks to this channel. Check the server logs for deta
 msgid "Couldn't create a mirror of this channel."
 msgstr "Couldn't create a mirror of this channel."
 
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Couldn't rebuild this channel. Check the server logs for details."
+msgstr "Couldn't rebuild this channel. Check the server logs for details."
+
 #: src/hooks/useReshuffleMirror.ts
 msgid "Couldn't reshuffle this channel. Check the server logs for details."
 msgstr "Couldn't reshuffle this channel. Check the server logs for details."
+
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Couldn't start the lookup. Check the server logs for details."
+msgstr "Couldn't start the lookup. Check the server logs for details."
 
 #: src/hooks/useReconcileChannel.ts
 msgid "Couldn't sync this channel. Check the server logs for details."
@@ -1806,6 +1847,10 @@ msgstr "Days to Precalculate"
 #: src/components/shell/useShellNav.tsx
 msgid "Debug"
 msgstr "Debug"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Decades"
+msgstr "Decades"
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
@@ -2746,6 +2791,10 @@ msgstr "File"
 msgid "File a Bug Report"
 msgstr "File a Bug Report"
 
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Fill this channel with every music video that fits a rule, freshly shuffled, instead of choosing videos by hand. It updates itself as videos are looked up or added. A song can have several genres, so it can be on several genre channels. Christmas songs are never included."
+msgstr "Fill this channel with every music video that fits a rule, freshly shuffled, instead of choosing videos by hand. It updates itself as videos are looked up or added. A song can have several genres, so it can be on several genre channels. Christmas songs are never included."
+
 #: src/components/slot_scheduler/SlotLinkingControl.tsx
 msgid "Fill with Flex"
 msgstr "Fill with Flex"
@@ -2949,6 +2998,10 @@ msgstr "Generating Bug Report Link..."
 #: src/components/profiles/condition/types.ts
 msgid "Genre"
 msgstr "Genre"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Genres"
+msgstr "Genres"
 
 #: src/pages/settings/FfmpegSettingsPage.tsx
 msgid "Global Options"
@@ -3468,6 +3521,22 @@ msgstr "Logs"
 msgid "Logs Directory:"
 msgstr "Logs Directory:"
 
+#. placeholder {0}: report.pending
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Look up {0} videos"
+msgstr "Look up {0} videos"
+
+#. placeholder {0}: result.total
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Looking up {0} music videos in the background."
+msgstr "Looking up {0} music videos in the background."
+
+#. placeholder {0}: progress.processed
+#. placeholder {1}: progress.total
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Looking up… {0} of {1} this run."
+msgstr "Looking up… {0} of {1} this run."
+
 #: src/pages/ErrorPage.tsx
 msgid "Looks like something went wrong."
 msgstr "Looks like something went wrong."
@@ -3764,6 +3833,10 @@ msgstr "Movies"
 msgid "Movies are grouped altogether"
 msgstr "Movies are grouped altogether"
 
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Music Rule"
+msgstr "Music Rule"
+
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Music tracks are grouped by artist"
 msgstr "Music tracks are grouped by artist"
@@ -3771,6 +3844,10 @@ msgstr "Music tracks are grouped by artist"
 #: src/components/profiles/condition/types.ts
 msgid "Music Video"
 msgstr "Music Video"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Music video lookup"
+msgstr "Music video lookup"
 
 #: src/components/channels/ChannelPrograms.tsx
 #: src/components/library/TrashView.tsx
@@ -3818,6 +3895,10 @@ msgstr "Name can only contain alphanumeric characters, dashes, and underscores"
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
 msgid "Need at least one path"
 msgstr "Need at least one path"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Neither Plex nor the files know a music video's real release year or genre, so Tunarr looks them up by artist and title. It takes a few seconds per video, runs in the background, and only needs doing once per video."
+msgstr "Neither Plex nor the files know a music video's real release year or genre, so Tunarr looks them up by artist and title. It takes a few seconds per video, runs in the background, and only needs doing once per video."
 
 #: src/components/settings/media_source/EditMediaSourceLibrariesDialog.tsx
 msgid "never"
@@ -3953,6 +4034,10 @@ msgstr "No log lines yet"
 msgid "No Media Sources detected."
 msgstr "No Media Sources detected."
 
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "No music videos found in these folders. Add a folder above and save."
+msgstr "No music videos found in these folders. Add a folder above and save."
+
 #: src/components/ui/patterns/AppShell/CommandPalette.tsx
 msgid "No pages or lists match."
 msgstr "No pages or lists match."
@@ -4001,6 +4086,10 @@ msgstr "No rule matched, continuing"
 #: src/components/profiles/StreamSelectionPreviewPanel.tsx
 msgid "No rule matched. On a real stream, Tunarr would move on to the next profile: the source, then the channel, then the default profile, then the built-in profile."
 msgstr "No rule matched. On a real stream, Tunarr would move on to the next profile: the source, then the channel, then the default profile, then the built-in profile."
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "No rule set: this is an ordinary channel. Choose a decade, a genre or a folder below to make it a rule channel."
+msgstr "No rule set: this is an ordinary channel. Choose a decade, a genre or a folder below to make it a rule channel."
 
 #: src/components/smart_collections/SmartCollectionsView.tsx
 msgid "No smart collections match this filter."
@@ -4638,9 +4727,18 @@ msgstr "Read Less"
 msgid "Read More"
 msgstr "Read More"
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Rebuild"
+msgstr "Rebuild"
+
 #: src/components/slot_scheduler/RebuildEachCycleField.tsx
 msgid "Rebuild each cycle"
 msgstr "Rebuild each cycle"
+
+#. placeholder {0}: result.matched
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Rebuilt with {0} music videos."
+msgstr "Rebuilt with {0} music videos."
 
 #: src/components/programming_controls/AddRedirectModal.tsx
 msgid "Redirect duration"
@@ -4890,6 +4988,7 @@ msgid "Reset to current date/time"
 msgstr "Reset to current date/time"
 
 #: src/pages/channels/ChannelProgrammingPage.tsx
+#: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "Reshuffle"
 msgstr "Reshuffle"
 
@@ -4937,6 +5036,11 @@ msgstr "Resume"
 #: src/components/fillers/AssignFillerToChannelsDialog.tsx
 msgid "Retry"
 msgstr "Retry"
+
+#. placeholder {0}: report.unmatched
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Retry the {0} that found nothing"
+msgstr "Retry the {0} that found nothing"
 
 #: src/components/channel_config/SelectedProgrammingActions.tsx
 msgid "Review"
@@ -5488,6 +5592,10 @@ msgstr "Smart Collections"
 msgid "Software (No GPU)"
 msgstr "Software (No GPU)"
 
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Some that found nothing (these only appear in channels with no decade or genre):"
+msgstr "Some that found nothing (these only appear in channels with no decade or genre):"
+
 #: src/hooks/useQueryErrorSnackbar.tsx
 msgid "Something went wrong loading data. Check the logs for details."
 msgstr "Something went wrong loading data. Check the logs for details."
@@ -5607,6 +5715,10 @@ msgstr "Stealth Mode"
 #: src/pages/channels/ChannelsPage.tsx
 #~ msgid "Stealth?"
 #~ msgstr "Stealth?"
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Stop lookup"
+msgstr "Stop lookup"
 
 #: src/components/MediaSourceLibraryTable.tsx
 msgid "Stop syncing this library"
@@ -5871,6 +5983,11 @@ msgstr "The ErsatzTV next backend ignores some of these settings"
 msgid "The image will be rendered at its actual size without any scaling applied."
 msgstr "The image will be rendered at its actual size without any scaling applied."
 
+#. placeholder {0}: progress.error
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "The last lookup stopped early: {0} Start it again to carry on where it left off."
+msgstr "The last lookup stopped early: {0} Start it again to carry on where it left off."
+
 #: src/hooks/useVersion.tsx
 msgid "The loaded version of the Tunarr UI does not match the server. Reload the browser to get the latest. If this message persists, clear your browser cache and reload."
 msgstr "The loaded version of the Tunarr UI does not match the server. Reload the browser to get the latest. If this message persists, clear your browser cache and reload."
@@ -5958,6 +6075,10 @@ msgstr "This channel has an existing time slot schedule. A channel can only use 
 msgid "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
 msgstr "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "This channel is built from a music rule (decades, genres and folders), so its programming can't be edited by hand. It updates itself as music videos are looked up or added. Change the rule on the channel's Music Rule tab. Rebuild applies the rule now, and Reshuffle also gives it a fresh order."
+msgstr "This channel is built from a music rule (decades, genres and folders), so its programming can't be edited by hand. It updates itself as music videos are looked up or added. Change the rule on the channel's Music Rule tab. Rebuild applies the rule now, and Reshuffle also gives it a fresh order."
+
 #. placeholder {0}: schedule.type === 'time' ? 'Time ' : ' '
 #: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "This channel is set up to use <0>{0}Slots</0> for programming. Any manual changes on this page will likely make this channel stop adhering to that schedule."
@@ -5974,6 +6095,10 @@ msgstr "This channel number has already been used"
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 msgid "This channel rebuilds its schedule each cycle, so the schedule moves the start time forward as programs air."
 msgstr "This channel rebuilds its schedule each cycle, so the schedule moves the start time forward as programs air."
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "This channel's programming is built from this rule, so it can't be edited by hand. Clear the rule to go back to choosing videos yourself."
+msgstr "This channel's programming is built from this rule, so it can't be edited by hand. Clear the rule to go back to choosing videos yourself."
 
 #: src/components/slot_scheduler/SlotProgrammingTooLongWarningDetails.tsx
 msgid "This could cause the following slot's programs to go unscheduled. Possible solutions include:"
@@ -6650,6 +6775,10 @@ msgstr "Will force use of a software encoder despite hardware acceleration setti
 #: src/components/settings/ffmpeg/TranscodeConfigAdvancedOptions.tsx
 msgid "Will force use of a software filters (e.g. scale, pad, etc.) despite hardware acceleration settings."
 msgstr "Will force use of a software filters (e.g. scale, pad, etc.) despite hardware acceleration settings."
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "With decades and genres both chosen, a video must fit both. With neither, the channel takes every video in the folders below (a \"Mix\")."
+msgstr "With decades and genres both chosen, a video must fit both. With neither, the channel takes every video in the folders below (a \"Mix\")."
 
 #: src/components/shell/useShellNav.tsx
 msgid "XMLTV"

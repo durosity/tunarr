@@ -38,6 +38,13 @@ const stringList = z
   .optional()
   .transform((v) => (v === undefined ? undefined : [v].flat()));
 
+function mergeLists(
+  a: string[] | undefined,
+  b: string[] | undefined,
+): string[] | undefined {
+  return a || b ? [...(a ?? []), ...(b ?? [])] : undefined;
+}
+
 export const musicVideoApi: RouterPluginAsyncCallback = async (fastify) => {
   const enrichment = () => container.get(MusicVideoEnrichmentService);
 
@@ -51,14 +58,26 @@ export const musicVideoApi: RouterPluginAsyncCallback = async (fastify) => {
           'what that came to by decade and genre, a sample of what found nothing, and ' +
           'the state of any lookup in progress. The path filters narrow it to the ' +
           'videos you care about (for example a "Normal" folder, leaving out recordings).',
+        // Some clients write a list as `key[]=a&key[]=b`, others as a
+        // repeated `key=a&key=b`; both are accepted.
         querystring: z.object({
           pathIncludes: stringList,
+          'pathIncludes[]': stringList,
           pathExcludes: stringList,
+          'pathExcludes[]': stringList,
         }),
         response: { 200: ReportSchema },
       },
     },
-    async (req, res) => res.send(enrichment().report(req.query)),
+    async (req, res) => {
+      const q = req.query;
+      return res.send(
+        enrichment().report({
+          pathIncludes: mergeLists(q.pathIncludes, q['pathIncludes[]']),
+          pathExcludes: mergeLists(q.pathExcludes, q['pathExcludes[]']),
+        }),
+      );
+    },
   );
 
   fastify.post(

@@ -8,6 +8,7 @@ import { useDeleteChannelSchedule } from '@/hooks/useDeleteChannelSchedule.ts';
 import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
 import { useApplyAdBreaks } from '@/hooks/useApplyAdBreaks.ts';
 import { useChannels } from '@/hooks/useChannels.ts';
+import { useRebuildMusicChannel } from '@/hooks/useMusicVideoMetadata.ts';
 import { useReshuffleMirror } from '@/hooks/useReshuffleMirror.ts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
@@ -35,7 +36,11 @@ export default function ChannelProgrammingPage() {
   const { applyAdBreaks, isApplying } = useApplyAdBreaks();
   const { reshuffle, isReshuffling } = useReshuffleMirror();
   const { data: allChannels } = useChannels();
+  const { rebuild, isRebuilding } = useRebuildMusicChannel();
   const isMirror = !!channel.mirrorOfChannelId;
+  const isRuleChannel = !!channel.musicRule;
+  // Both kinds have a lineup that is computed, not chosen by hand.
+  const isManaged = isMirror || isRuleChannel;
   const mirrorSource = channel.mirrorOfChannelId
     ? allChannels.find((c) => c.id === channel.mirrorOfChannelId)
     : undefined;
@@ -67,7 +72,28 @@ export default function ChannelProgrammingPage() {
           {channel.name}
         </Typography>
         <Box>
-          {isMirror ? (
+          {isRuleChannel ? (
+            <>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ mr: 1 }}
+                loading={isRebuilding}
+                onClick={() => rebuild(channel.id)}
+              >
+                <Trans>Rebuild</Trans>
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ mr: 1 }}
+                loading={isRebuilding}
+                onClick={() => rebuild(channel.id, true)}
+              >
+                <Trans>Reshuffle</Trans>
+              </Button>
+            </>
+          ) : isMirror ? (
             <Button
               variant="outlined"
               size="small"
@@ -88,7 +114,7 @@ export default function ChannelProgrammingPage() {
               <Trans>Sync</Trans>
             </Button>
           )}
-          {!isMirror && channel.adBreakConfig?.enabled && (
+          {!isManaged && channel.adBreakConfig?.enabled && (
             <Button
               variant="outlined"
               size="small"
@@ -105,6 +131,22 @@ export default function ChannelProgrammingPage() {
           />
         </Box>
       </Stack>
+      {isRuleChannel && (
+        <Alert
+          sx={{ mb: 2 }}
+          severity="info"
+          component={Paper}
+          elevation={1}
+        >
+          <Trans>
+            This channel is built from a music rule (decades, genres and
+            folders), so its programming can't be edited by hand. It updates
+            itself as music videos are looked up or added. Change the rule on
+            the channel's Music Rule tab. Rebuild applies the rule now, and
+            Reshuffle also gives it a fresh order.
+          </Trans>
+        </Alert>
+      )}
       {isMirror && (
         <Alert
           sx={{ mb: 2 }}
@@ -172,7 +214,7 @@ export default function ChannelProgrammingPage() {
         onConfirm={() => deleteSchedule.mutate({ path: { id: channelId } })}
         onClose={() => setConfirmRemoveSchedule(false)}
       />
-      {!isMirror && (
+      {!isManaged && (
         <Paper sx={{ p: 2 }}>
           <ChannelProgrammingConfig />
           <UnsavedNavigationAlert
