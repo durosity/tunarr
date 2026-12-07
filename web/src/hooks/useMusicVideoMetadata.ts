@@ -1,12 +1,15 @@
 import {
   deleteApiMusicVideosEnrichmentMutation,
   getApiMusicVideosEnrichmentOptions,
+  getApiMusicVideosMetadataOptions,
   postApiChannelsByIdRebuildMutation,
   postApiMusicVideosEnrichmentMutation,
+  putApiMusicVideosMetadataMutation,
 } from '@/generated/@tanstack/react-query.gen.ts';
 import { invalidateTaggedQueries } from '@/helpers/queryUtil.ts';
 import { useLingui } from '@lingui/react/macro';
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -115,5 +118,79 @@ export const useRebuildMusicChannel = () => {
     rebuild: (channelId: string, reshuffle = false) =>
       mutation.mutate({ path: { id: channelId }, body: { reshuffle } }),
     isRebuilding: mutation.isPending,
+  };
+};
+
+export interface MusicVideoReviewQuery extends MusicFolders {
+  search?: string;
+  filter: 'attention' | 'all' | 'overridden';
+  limit: number;
+  offset: number;
+}
+
+/** Music videos with what was looked up for each, a page at a time. */
+export const useMusicVideoReview = ({
+  pathIncludes,
+  pathExcludes,
+  search,
+  filter,
+  limit,
+  offset,
+}: MusicVideoReviewQuery) =>
+  useQuery({
+    ...getApiMusicVideosMetadataOptions({
+      query: {
+        search: search || undefined,
+        filter,
+        limit,
+        offset,
+        pathIncludes: pathIncludes?.length ? pathIncludes : undefined,
+        pathExcludes: pathExcludes?.length ? pathExcludes : undefined,
+      },
+    }),
+    // Keep showing the last page while the next loads, so the list doesn't
+    // flash empty every time a key is typed in the search box.
+    placeholderData: keepPreviousData,
+  });
+
+/** Saves a correction made by hand to one video's year, genres or Christmas flag. */
+export const useCorrectMusicVideo = () => {
+  const { t } = useLingui();
+  const snackbar = useSnackbar();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    ...putApiMusicVideosMetadataMutation(),
+    onSuccess: () => {
+      snackbar.enqueueSnackbar({ variant: 'success', message: t`Saved.` });
+      // The lists change, and so do the rule channels built from them.
+      return Promise.all([
+        queryClient.invalidateQueries({
+          predicate: invalidateTaggedQueries('Music Videos'),
+        }),
+        queryClient.invalidateQueries({
+          predicate: invalidateTaggedQueries('Channels'),
+        }),
+      ]).catch(console.error);
+    },
+    onError: (err) => {
+      console.error(err);
+      snackbar.enqueueSnackbar({
+        variant: 'error',
+        message: t`Couldn't save that correction.`,
+      });
+    },
+  });
+
+  return {
+    correct: (
+      fileKey: string,
+      patch: {
+        overrideYear?: number | null;
+        overrideGenres?: ('pop' | 'rock' | 'indie_alt' | 'electronic_dance' | 'country')[] | null;
+        overrideChristmas?: boolean | null;
+      },
+    ) => mutation.mutate({ body: { fileKey, ...patch } }),
+    isSaving: mutation.isPending,
   };
 };

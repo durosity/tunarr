@@ -23,6 +23,7 @@ import {
   useMusicVideoLookupReport,
 } from '../../hooks/useMusicVideoMetadata.ts';
 import { useChannelFormContext } from '../../hooks/useChannelFormContext.ts';
+import { MusicVideoReviewDialog } from './MusicVideoReviewDialog.tsx';
 
 const DECADES = [1960, 1970, 1980, 1990, 2000, 2010, 2020];
 
@@ -101,6 +102,7 @@ function LookupStatus({
     pathExcludes,
   });
   const lookup = useMusicVideoLookupControls();
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   if (!report) {
     return null;
@@ -108,6 +110,11 @@ function LookupStatus({
 
   const { progress } = report;
   const done = report.files - report.pending;
+  const years = report.years;
+  const trusted = (years['agreed'] ?? 0) + (years['override'] ?? 0);
+  // Videos never looked up, plus matched ones still waiting for the second
+  // source to check their year.
+  const outstanding = report.pending + (years['pending'] ?? 0);
   const decades = Object.entries(report.decades).sort(([a], [b]) =>
     a.localeCompare(b),
   );
@@ -179,6 +186,17 @@ function LookupStatus({
               {decades.map(([decade, n]) => `${decade}s ${n}`).join(' · ')}
             </Typography>
           )}
+          <Typography variant="body2">
+            <strong>
+              <Trans>Years:</Trans>
+            </strong>{' '}
+            <Trans>
+              {trusted} trusted (iTunes and MusicBrainz agree, or set by you) ·{' '}
+              {years['disputed'] ?? 0} where they disagree · {years['unconfirmed'] ?? 0}{' '}
+              MusicBrainz couldn't confirm · {years['pending'] ?? 0} waiting to be
+              checked. Only trusted years put a video on a decade channel.
+            </Trans>
+          </Typography>
           {report.matched > 0 && (
             <Typography variant="body2">
               <strong>
@@ -215,12 +233,21 @@ function LookupStatus({
                 variant="contained"
                 size="small"
                 loading={lookup.isStarting}
-                disabled={report.pending === 0}
+                disabled={outstanding === 0}
                 onClick={() => lookup.start({ pathIncludes, pathExcludes })}
               >
-                {report.pending === 0 ? t`All looked up` : t`Look up ${report.pending} videos`}
+                {outstanding === 0
+                  ? t`All looked up and checked`
+                  : t`Look up and check ${outstanding} videos`}
               </Button>
             )}
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => setReviewOpen(true)}
+            >
+              <Trans>Review and correct…</Trans>
+            </Button>
             {!progress.running && report.unmatched > 0 && (
               <Button
                 variant="outlined"
@@ -258,6 +285,12 @@ function LookupStatus({
           )}
         </>
       )}
+      <MusicVideoReviewDialog
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        pathIncludes={pathIncludes}
+        pathExcludes={pathExcludes}
+      />
     </Paper>
   );
 }

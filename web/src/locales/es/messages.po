@@ -304,6 +304,10 @@ msgstr ""
 msgid "{enabled} of {total} enabled"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "{first}–{last} of {total}"
+msgstr ""
+
 #: src/components/ui/table/TablePager.tsx
 msgid "{from}–{to} of {count}"
 msgstr ""
@@ -363,6 +367,13 @@ msgstr ""
 #: src/pages/channels/ChannelsPage.tsx
 #~ msgid "{totalConnections} total"
 #~ msgstr ""
+
+#. placeholder {0}: years['disputed'] ?? 0
+#. placeholder {1}: years['unconfirmed'] ?? 0
+#. placeholder {2}: years['pending'] ?? 0
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "{trusted} trusted (iTunes and MusicBrainz agree, or set by you) · {0} where they disagree · {1} MusicBrainz couldn't confirm · {2} waiting to be checked. Only trusted years put a video on a decade channel."
+msgstr ""
 
 #: src/pages/channels/RandomSlotEditorPage.tsx
 #: src/pages/channels/TimeSlotEditorPage.tsx
@@ -460,6 +471,10 @@ msgstr ""
 msgid "12-hour"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "1900 to 2100"
+msgstr ""
+
 #: src/components/settings/general/WebSettings.tsx
 msgid "24-hour"
 msgstr ""
@@ -494,6 +509,10 @@ msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "A stream selection profile chooses the audio and subtitle streams for programs on this channel. Filler lists and playlists can assign their own profile, which takes precedence."
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "A year is only used when iTunes and MusicBrainz agree on it. Videos where they don't, or where nothing was found, still appear on genre channels and in a Mix, but not on decade channels, until you set a year here. Corrections are kept through every future lookup."
 msgstr ""
 
 #: src/components/channel_config/ChannelProgrammingSort.tsx
@@ -746,6 +765,7 @@ msgstr ""
 msgid "Albums"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
 #: src/components/channels/ChannelsView.tsx
 #: src/components/library/TrashView.tsx
 msgid "All"
@@ -777,7 +797,11 @@ msgid "All lists are used"
 msgstr ""
 
 #: src/components/channel_config/ChannelMusicRuleConfig.tsx
-msgid "All looked up"
+#~ msgid "All looked up"
+#~ msgstr ""
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "All looked up and checked"
 msgstr ""
 
 #: src/pages/welcome/WelcomePage.tsx
@@ -1111,6 +1135,10 @@ msgstr ""
 msgid "Block Shuffle"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Both sources agree, so this year is used."
+msgstr ""
+
 #: src/components/channel_config/ChannelAdBreakConfig.tsx
 #: src/components/channel_config/ChannelAdBreakConfig.tsx
 msgid "Break after every"
@@ -1404,6 +1432,10 @@ msgstr ""
 msgid "Chooses audio and subtitle streams when programs from this list play as filler."
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Christmas"
+msgstr ""
+
 #: src/components/channel_config/SelectedProgrammingActions.tsx
 #: src/components/search/SearchFieldRestrictMenu.tsx
 #: src/components/ui/patterns/CollectionView/SelectionBar.tsx
@@ -1442,6 +1474,7 @@ msgstr ""
 msgid "close"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
 #: src/components/channel_config/SelectedProgrammingList.tsx
 #: src/components/channels/ChannelSessionsDialog.tsx
 #: src/components/settings/media_source/EditMediaSourceLibrariesDialog.tsx
@@ -1660,6 +1693,10 @@ msgstr ""
 msgid "Copy XMLTV URL"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Corrected by me"
+msgstr ""
+
 #: src/hooks/useEmptyTrash.ts
 msgid "Could not cancel emptying the trash."
 msgstr ""
@@ -1686,6 +1723,10 @@ msgstr ""
 
 #: src/hooks/useReshuffleMirror.ts
 msgid "Couldn't reshuffle this channel. Check the server logs for details."
+msgstr ""
+
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Couldn't save that correction."
 msgstr ""
 
 #: src/hooks/useMusicVideoMetadata.ts
@@ -3468,6 +3509,7 @@ msgstr ""
 msgid "Loading..."
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
 #: src/components/ProgramSearchAutocomplete.tsx
 #: src/components/ui/patterns/AppShell/CommandPalette.tsx
 msgid "Loading…"
@@ -3521,9 +3563,16 @@ msgstr ""
 msgid "Logs Directory:"
 msgstr ""
 
-#. placeholder {0}: report.pending
 #: src/components/channel_config/ChannelMusicRuleConfig.tsx
-msgid "Look up {0} videos"
+#~ msgid "Look up {0} videos"
+#~ msgstr ""
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Look up and check {outstanding} videos"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Looked-up genres: {lookedUpGenres}"
 msgstr ""
 
 #. placeholder {0}: result.total
@@ -3854,6 +3903,10 @@ msgstr ""
 msgid "Music Videos"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "MusicBrainz had nothing to confirm iTunes's year, so none is used until you set one."
+msgstr ""
+
 #: src/pages/settings/FfmpegSettingsPage.tsx
 #~ msgid "Must define at least one language preference"
 #~ msgstr ""
@@ -3894,6 +3947,10 @@ msgstr ""
 
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
 msgid "Need at least one path"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Needs attention"
 msgstr ""
 
 #: src/components/channel_config/ChannelMusicRuleConfig.tsx
@@ -3963,9 +4020,9 @@ msgstr ""
 msgid "New Transcode Config"
 msgstr ""
 
-#: src/pages/welcome/WelcomePage.tsx
-#~ msgid "Next"
-#~ msgstr ""
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Next"
+msgstr ""
 
 #: src/components/system/tasks/TaskCard.tsx
 msgid "Next run"
@@ -4103,6 +4160,10 @@ msgstr ""
 msgid "No viewers"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "No year was found."
+msgstr ""
+
 #: src/components/VersionFooter.tsx
 #~ msgid "NodeJS: {0}"
 #~ msgstr ""
@@ -4157,12 +4218,24 @@ msgstr ""
 msgid "Not found!"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Not looked up yet."
+msgstr ""
+
 #: src/components/MediaSourceLibraryTable.tsx
 msgid "Not synced"
 msgstr ""
 
 #: src/hooks/useReconcileChannel.ts
 msgid "Nothing to fix -- this channel's lineup is already clean."
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Nothing to show."
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Nothing was found for this video."
 msgstr ""
 
 #: src/components/channels/ChannelCard.tsx
@@ -4546,6 +4619,10 @@ msgstr ""
 
 #: src/components/slot_scheduler/RandomSlotPresetButton.tsx
 msgid "Presets"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Previous"
 msgstr ""
 
 #: src/components/channel_config/ChannelSubtitlePreferencesTable.tsx
@@ -5044,6 +5121,14 @@ msgstr ""
 msgid "Review"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Review and correct music videos"
+msgstr ""
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Review and correct…"
+msgstr ""
+
 #: src/components/channel_config/SelectedProgrammingActions.tsx
 msgid "Review Selections"
 msgstr ""
@@ -5123,6 +5208,7 @@ msgstr ""
 #: src/components/channel_config/ChannelEditActions.tsx
 #: src/components/channel_config/ChannelEditActions.tsx
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
 #: src/components/custom-shows/EditCustomShowForm.tsx
 #: src/components/filler/EditFillerListForm.tsx
 #: src/components/programming_controls/AddBreaksModal.tsx
@@ -5160,6 +5246,10 @@ msgstr ""
 
 #: src/components/smart_collections/CreateSmartCollectionDialog.tsx
 msgid "Save Smart Collection"
+msgstr ""
+
+#: src/hooks/useMusicVideoMetadata.ts
+msgid "Saved."
 msgstr ""
 
 #: src/components/settings/ffmpeg/TranscodeConfigSettingsForm.tsx
@@ -5233,6 +5323,10 @@ msgstr ""
 
 #: src/components/ui/patterns/AppShell/ShellTopBar.tsx
 msgid "Search ({searchShortcut})"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Search by name"
 msgstr ""
 
 #: src/components/profiles/StreamSelectionPreviewPanel.tsx
@@ -5372,6 +5466,10 @@ msgstr ""
 
 #: src/pages/settings/FeaturesSettingsPage.tsx
 msgid "Set by environment variable"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Set by you."
 msgstr ""
 
 #: src/components/settings/general/GeneralSettingsForm.tsx
@@ -5977,6 +6075,10 @@ msgstr ""
 msgid "The ErsatzTV next backend ignores some of these settings"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "The file name can't be split into artist and title, so nothing could be looked up."
+msgstr ""
+
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "The image will be rendered at its actual size without any scaling applied."
 msgstr ""
@@ -6005,6 +6107,10 @@ msgstr ""
 #: src/components/LanguagePreferencesList.tsx
 #~ msgid "The selected languages will be considered in order they are selected."
 #~ msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "The sources disagree, so no year is used until you set one."
+msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "The streaming mode affects the type of underlying transcoding process used to create the channel's video stream.<0/>Learn more about Tunarr's stream modes <1>here</1>!"
@@ -6489,6 +6595,10 @@ msgstr ""
 msgid "Unavailable"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Undo my changes"
+msgstr ""
+
 #: src/components/search/DateSearchValueNode.tsx
 #: src/components/search/DateSearchValueNode.tsx
 msgid "Unit"
@@ -6669,6 +6779,10 @@ msgstr ""
 msgid "Waiting for the first scan to finish..."
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Waiting to be checked against MusicBrainz."
+msgstr ""
+
 #: src/components/channels/ChannelCard.tsx
 #: src/hooks/useRouteName.ts
 msgid "Watch"
@@ -6762,6 +6876,10 @@ msgstr ""
 msgid "Which subtitle track(s) to select when the condition holds"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Which videos to show"
+msgstr ""
+
 #: src/components/settings/ffmpeg/TranscodeConfigAdvancedOptions.tsx
 msgid "Will force use of a software decoder despite hardware acceleration settings."
 msgstr ""
@@ -6788,6 +6906,14 @@ msgstr ""
 
 #: src/pages/system/StatusPage.tsx
 msgid "XMLTV Link:"
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Year"
+msgstr ""
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+msgid "Years:"
 msgstr ""
 
 #: src/components/channels/ChannelsView.tsx
