@@ -8,6 +8,7 @@ import {
   Delete,
   Download,
   Edit,
+  Link as LinkIcon,
   PlaylistAdd,
   SettingsRemote,
   Shuffle,
@@ -72,7 +73,11 @@ export type ChannelsViewProps = {
 
   // The full playlist's URL. Bulk export adds the selected channel numbers.
   m3uUrl: string;
-  onDuplicateChannels: (channels: Channel[], shuffle?: boolean) => void;
+  onDuplicateChannels: (
+    channels: Channel[],
+    shuffle?: boolean,
+    mirror?: boolean,
+  ) => void;
   onAssignFillers: (channels: Channel[]) => void;
 
   // Called after the user confirms.
@@ -331,6 +336,14 @@ export const ChannelsView = ({
         onClick={() => onDuplicateChannels(selected, true)}
       >
         <Trans>Duplicate (Shuffled)</Trans>
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<LinkIcon />}
+        onClick={() => onDuplicateChannels(selected, true, true)}
+      >
+        <Trans>Mirror (Shuffled)</Trans>
       </Button>
       <Button
         size="small"

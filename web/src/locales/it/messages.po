@@ -1474,6 +1474,14 @@ msgstr "Impossibile salvare i progressi della configurazione. {message}"
 msgid "Couldn't apply ad breaks to this channel. Check the server logs for details."
 msgstr ""
 
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Couldn't create a mirror of this channel."
+msgstr ""
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Couldn't reshuffle this channel. Check the server logs for details."
+msgstr ""
+
 #: src/hooks/useReconcileChannel.ts
 msgid "Couldn't sync this channel. Check the server logs for details."
 msgstr ""
@@ -1506,6 +1514,10 @@ msgstr "Crea un nuovo profilo"
 #: src/components/custom-shows/CustomShowsView.tsx
 msgid "Create a Playlist"
 msgstr "Crea una playlist"
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Create Mirror Channel (Shuffled, Stays in Sync)"
+msgstr ""
 
 #: src/pages/profiles/StreamSelectionProfilePage.tsx
 msgid "Create Profile"
@@ -3328,6 +3340,10 @@ msgstr "Durata minima di un programma per comparire nella guida (secondi)"
 msgid "Minimum Program Duration (minutes)"
 msgstr "Durata minima del programma (minuti)"
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Mirror (Shuffled)"
+msgstr ""
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Modify Programming"
 msgstr "Modifica programmazione"
@@ -4432,6 +4448,14 @@ msgstr "Riporta i programmi all'ultimo stato salvato"
 msgid "Reset to current date/time"
 msgstr "Torna a data e ora attuali"
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Reshuffle"
+msgstr ""
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Reshuffled this channel."
+msgstr ""
+
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
@@ -5423,6 +5447,11 @@ msgstr "Ti permette di scegliere il peso di ogni serie, così puoi decidere che 
 #: src/pages/channels/RandomSlotEditorPage.tsx
 msgid "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
 msgstr "Questo canale ha già un palinsesto a fasce orarie. Un canale può usare un solo tipo di pianificazione alla volta: salvando qui un palinsesto, quello a fasce orarie verrà rimosso."
+
+#. placeholder {0}: mirrorSource ? ( <RouterLink to="/channels/$channelId/programming" params={{ channelId: mirrorSource.id }} > {mirrorSource.name} </RouterLink> ) : ( 'another channel' )
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
+msgstr ""
 
 #. placeholder {0}: schedule.type === 'time' ? 'Time ' : ' '
 #: src/pages/channels/ChannelProgrammingPage.tsx

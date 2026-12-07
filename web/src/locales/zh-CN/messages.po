@@ -1643,6 +1643,14 @@ msgstr ""
 msgid "Couldn't apply ad breaks to this channel. Check the server logs for details."
 msgstr ""
 
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Couldn't create a mirror of this channel."
+msgstr ""
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Couldn't reshuffle this channel. Check the server logs for details."
+msgstr ""
+
 #: src/hooks/useReconcileChannel.ts
 msgid "Couldn't sync this channel. Check the server logs for details."
 msgstr ""
@@ -1678,6 +1686,10 @@ msgstr ""
 
 #: src/components/custom-shows/CustomShowsView.tsx
 msgid "Create a Playlist"
+msgstr ""
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Create Mirror Channel (Shuffled, Stays in Sync)"
 msgstr ""
 
 #: src/pages/profiles/StreamSelectionProfilePage.tsx
@@ -3681,6 +3693,10 @@ msgstr "节目单中显示的最小节目时长（秒）"
 msgid "Minimum Program Duration (minutes)"
 msgstr "最小节目时长（分钟）"
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Mirror (Shuffled)"
+msgstr ""
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Modify Programming"
 msgstr "修改节目编排"
@@ -4873,6 +4889,14 @@ msgstr "将节目编排重置为最近一次保存的状态"
 msgid "Reset to current date/time"
 msgstr "重置为当前日期/时间"
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Reshuffle"
+msgstr ""
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Reshuffled this channel."
+msgstr ""
+
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
@@ -5928,6 +5952,11 @@ msgstr "此功能可让你为每部剧设置权重，从而让某些剧集的播
 #: src/pages/channels/RandomSlotEditorPage.tsx
 msgid "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
 msgstr "此频道已有时段排期。一个频道同一时间只能使用一种排期方式，在此保存排期会移除现有的时段排期。"
+
+#. placeholder {0}: mirrorSource ? ( <RouterLink to="/channels/$channelId/programming" params={{ channelId: mirrorSource.id }} > {mirrorSource.name} </RouterLink> ) : ( 'another channel' )
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
+msgstr ""
 
 #. placeholder {0}: schedule.type === 'time' ? 'Time ' : ' '
 #: src/pages/channels/ChannelProgrammingPage.tsx

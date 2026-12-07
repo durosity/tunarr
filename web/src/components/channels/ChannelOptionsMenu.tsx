@@ -5,6 +5,7 @@ import {
   CopyAll,
   Delete,
   Edit,
+  Link as LinkIcon,
   Shuffle,
   Stop,
   Tv,
@@ -13,7 +14,9 @@ import { ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { Channel } from '@tunarr/types';
+import { isAxiosError } from 'axios';
 import { isEmpty, trimEnd } from 'lodash-es';
+import { useSnackbar } from 'notistack';
 import type { SyntheticEvent } from 'react';
 import { useCallback, useState } from 'react';
 import { deleteApiChannelsByIdSessionsMutation } from '../../generated/@tanstack/react-query.gen.ts';
@@ -67,6 +70,33 @@ export const ChannelOptionsMenu = ({
   );
 
   const duplicateChannelMutation = useCreateChannel();
+  const snackbar = useSnackbar();
+
+  // The server explains why a mirror can't be made (a mirror of a mirror, a
+  // schedule-driven channel) in its 400 body.
+  const createMirror = useCallback(
+    (sourceId: string) => {
+      duplicateChannelMutation.mutate(
+        { body: { type: 'copy', channelId: sourceId, mirror: true } },
+        {
+          onError: (err) => {
+            const data: unknown = isAxiosError(err)
+              ? err.response?.data
+              : undefined;
+            const message =
+              typeof data === 'object' &&
+              data !== null &&
+              'error' in data &&
+              typeof data.error === 'string'
+                ? data.error
+                : t`Couldn't create a mirror of this channel.`;
+            snackbar.enqueueSnackbar({ variant: 'error', message });
+          },
+        },
+      );
+    },
+    [duplicateChannelMutation, snackbar, t],
+  );
 
   const handleClose = useCallback(
     (e: SyntheticEvent) => {
@@ -248,6 +278,22 @@ export const ChannelOptionsMenu = ({
             </ListItemIcon>
             <ListItemText>
               <Trans>Duplicate Channel (Shuffled Order)</Trans>
+            </ListItemText>
+          </MenuItem>
+        )}
+        {!hideItems?.includes('duplicate') && !row.mirrorOfChannelId && (
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              createMirror(channelId);
+              handleClose(e);
+            }}
+          >
+            <ListItemIcon>
+              <LinkIcon />
+            </ListItemIcon>
+            <ListItemText>
+              <Trans>Create Mirror Channel (Shuffled, Stays in Sync)</Trans>
             </ListItemText>
           </MenuItem>
         )}

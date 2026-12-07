@@ -3006,6 +3006,7 @@ export type GetChannelsResponses = {
                 breakDurationMaxMs?: number;
             };
         };
+        mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
         };
@@ -3121,6 +3122,7 @@ export type CreateChannelV2Data = {
         type: 'copy';
         channelId: string;
         shuffle?: boolean;
+        mirror?: boolean;
     };
     path?: never;
     query?: never;
@@ -3245,6 +3247,7 @@ export type CreateChannelV2Responses = {
                 breakDurationMaxMs?: number;
             };
         };
+        mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
         };
@@ -3421,6 +3424,7 @@ export type GetChannelsByNumberV2Responses = {
                 breakDurationMaxMs?: number;
             };
         };
+        mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
         };
@@ -3659,6 +3663,7 @@ export type PutApiChannelsByIdResponses = {
                 breakDurationMaxMs?: number;
             };
         };
+        mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
         };
@@ -5712,6 +5717,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                             breakDurationMaxMs?: number;
                         };
                     };
+                    mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
                     };
@@ -6095,6 +6101,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                             breakDurationMaxMs?: number;
                         };
                     };
+                    mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
                     };
@@ -7418,6 +7425,43 @@ export type PostApiChannelsByIdApplyAdBreaksResponses = {
 };
 
 export type PostApiChannelsByIdApplyAdBreaksResponse = PostApiChannelsByIdApplyAdBreaksResponses[keyof PostApiChannelsByIdApplyAdBreaksResponses];
+
+export type PostApiChannelsByIdReshuffleData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/reshuffle';
+};
+
+export type PostApiChannelsByIdReshuffleErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiChannelsByIdReshuffleError = PostApiChannelsByIdReshuffleErrors[keyof PostApiChannelsByIdReshuffleErrors];
+
+export type PostApiChannelsByIdReshuffleResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+    };
+};
+
+export type PostApiChannelsByIdReshuffleResponse = PostApiChannelsByIdReshuffleResponses[keyof PostApiChannelsByIdReshuffleResponses];
 
 export type GetApiChannelsByIdNativePlaybackData = {
     body?: never;
@@ -13696,6 +13740,7 @@ export type PostApiTroubleshootResponses = {
                     breakDurationMaxMs?: number;
                 };
             };
+            mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
             };
@@ -16013,6 +16058,7 @@ export type PostApiAutoChannelsCreateResponses = {
                 breakDurationMaxMs?: number;
             };
         };
+        mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
         };

@@ -1643,6 +1643,14 @@ msgstr "Could not save setup progress. {message}"
 msgid "Couldn't apply ad breaks to this channel. Check the server logs for details."
 msgstr "Couldn't apply ad breaks to this channel. Check the server logs for details."
 
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Couldn't create a mirror of this channel."
+msgstr "Couldn't create a mirror of this channel."
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Couldn't reshuffle this channel. Check the server logs for details."
+msgstr "Couldn't reshuffle this channel. Check the server logs for details."
+
 #: src/hooks/useReconcileChannel.ts
 msgid "Couldn't sync this channel. Check the server logs for details."
 msgstr "Couldn't sync this channel. Check the server logs for details."
@@ -1679,6 +1687,10 @@ msgstr "Create a new profile"
 #: src/components/custom-shows/CustomShowsView.tsx
 msgid "Create a Playlist"
 msgstr "Create a Playlist"
+
+#: src/components/channels/ChannelOptionsMenu.tsx
+msgid "Create Mirror Channel (Shuffled, Stays in Sync)"
+msgstr "Create Mirror Channel (Shuffled, Stays in Sync)"
 
 #: src/pages/profiles/StreamSelectionProfilePage.tsx
 msgid "Create Profile"
@@ -3681,6 +3693,10 @@ msgstr "Min. Visible in Guide Duration Program (seconds)"
 msgid "Minimum Program Duration (minutes)"
 msgstr "Minimum Program Duration (minutes)"
 
+#: src/components/channels/ChannelsView.tsx
+msgid "Mirror (Shuffled)"
+msgstr "Mirror (Shuffled)"
+
 #: src/components/channels/ChannelOptionsMenu.tsx
 msgid "Modify Programming"
 msgstr "Modify Programming"
@@ -4873,6 +4889,14 @@ msgstr "Reset programming to most recently saved state"
 msgid "Reset to current date/time"
 msgstr "Reset to current date/time"
 
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Reshuffle"
+msgstr "Reshuffle"
+
+#: src/hooks/useReshuffleMirror.ts
+msgid "Reshuffled this channel."
+msgstr "Reshuffled this channel."
+
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigsTable.tsx
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
@@ -5928,6 +5952,11 @@ msgstr "This allows you to pick the weights for each of the shows, so you can de
 #: src/pages/channels/RandomSlotEditorPage.tsx
 msgid "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
 msgstr "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
+
+#. placeholder {0}: mirrorSource ? ( <RouterLink to="/channels/$channelId/programming" params={{ channelId: mirrorSource.id }} > {mirrorSource.name} </RouterLink> ) : ( 'another channel' )
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
+msgstr "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
 
 #. placeholder {0}: schedule.type === 'time' ? 'Time ' : ' '
 #: src/pages/channels/ChannelProgrammingPage.tsx

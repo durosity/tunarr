@@ -75,8 +75,8 @@ export default function ChannelsPage() {
         onOpenSessions={setSessionsChannel}
         renderMenu={renderMenu}
         m3uUrl={m3uUrl}
-        onDuplicateChannels={(selected, shuffle) => {
-          duplicateChannels(selected, shuffle).catch(console.error);
+        onDuplicateChannels={(selected, shuffle, mirror) => {
+          duplicateChannels(selected, shuffle, mirror).catch(console.error);
         }}
         onAssignFillers={setFillerChannels}
         onDeleteChannels={(selected) => {

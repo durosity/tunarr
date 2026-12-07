@@ -7,6 +7,8 @@ import { getApiErrorMessage } from '@/helpers/apiError.ts';
 import { useDeleteChannelSchedule } from '@/hooks/useDeleteChannelSchedule.ts';
 import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
 import { useApplyAdBreaks } from '@/hooks/useApplyAdBreaks.ts';
+import { useChannels } from '@/hooks/useChannels.ts';
+import { useReshuffleMirror } from '@/hooks/useReshuffleMirror.ts';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useSnackbar } from 'notistack';
@@ -31,6 +33,12 @@ export default function ChannelProgrammingPage() {
   const snackbar = useSnackbar();
   const { reconcile, isSyncing } = useReconcileChannel();
   const { applyAdBreaks, isApplying } = useApplyAdBreaks();
+  const { reshuffle, isReshuffling } = useReshuffleMirror();
+  const { data: allChannels } = useChannels();
+  const isMirror = !!channel.mirrorOfChannelId;
+  const mirrorSource = channel.mirrorOfChannelId
+    ? allChannels.find((c) => c.id === channel.mirrorOfChannelId)
+    : undefined;
   const [confirmRemoveSchedule, setConfirmRemoveSchedule] = useState(false);
   const deleteSchedule = useDeleteChannelSchedule({
     onSuccess: () => {
@@ -59,16 +67,28 @@ export default function ChannelProgrammingPage() {
           {channel.name}
         </Typography>
         <Box>
-          <Button
-            variant="outlined"
-            size="small"
-            sx={{ mr: 1 }}
-            loading={isSyncing}
-            onClick={() => reconcile(channel.id)}
-          >
-            <Trans>Sync</Trans>
-          </Button>
-          {channel.adBreakConfig?.enabled && (
+          {isMirror ? (
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{ mr: 1 }}
+              loading={isReshuffling}
+              onClick={() => reshuffle(channel.id)}
+            >
+              <Trans>Reshuffle</Trans>
+            </Button>
+          ) : (
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{ mr: 1 }}
+              loading={isSyncing}
+              onClick={() => reconcile(channel.id)}
+            >
+              <Trans>Sync</Trans>
+            </Button>
+          )}
+          {!isMirror && channel.adBreakConfig?.enabled && (
             <Button
               variant="outlined"
               size="small"
@@ -85,6 +105,31 @@ export default function ChannelProgrammingPage() {
           />
         </Box>
       </Stack>
+      {isMirror && (
+        <Alert
+          sx={{ mb: 2 }}
+          severity="info"
+          component={Paper}
+          elevation={1}
+        >
+          <Trans>
+            This channel is a mirror of{' '}
+            {mirrorSource ? (
+              <RouterLink
+                to="/channels/$channelId/programming"
+                params={{ channelId: mirrorSource.id }}
+              >
+                {mirrorSource.name}
+              </RouterLink>
+            ) : (
+              'another channel'
+            )}
+            . It plays the same content in its own shuffled order, and updates
+            itself whenever that channel changes, so its programming can't be
+            edited here. Use Reshuffle for a fresh order.
+          </Trans>
+        </Alert>
+      )}
       {schedule && (
         <Alert
           sx={{ mb: 2 }}
@@ -127,14 +172,16 @@ export default function ChannelProgrammingPage() {
         onConfirm={() => deleteSchedule.mutate({ path: { id: channelId } })}
         onClose={() => setConfirmRemoveSchedule(false)}
       />
-      <Paper sx={{ p: 2 }}>
-        <ChannelProgrammingConfig />
-        <UnsavedNavigationAlert
-          isDirty={programsDirty}
-          exceptTargetPaths={['/channels/$channelId/programming/add']}
-          onProceed={() => resetLineup()}
-        />
-      </Paper>
+      {!isMirror && (
+        <Paper sx={{ p: 2 }}>
+          <ChannelProgrammingConfig />
+          <UnsavedNavigationAlert
+            isDirty={programsDirty}
+            exceptTargetPaths={['/channels/$channelId/programming/add']}
+            onProceed={() => resetLineup()}
+          />
+        </Paper>
+      )}
     </div>
   );
 }
