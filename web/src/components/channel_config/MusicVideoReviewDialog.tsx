@@ -25,6 +25,7 @@ import {
   type MusicFolders,
 } from '../../hooks/useMusicVideoMetadata.ts';
 import {
+  buildConfirm,
   buildCorrection,
   buildUndo,
   hasCorrection,
@@ -50,20 +51,26 @@ function YearExplanation({ item }: { item: Item }) {
     case 'override':
       return <Trans>Set by you.</Trans>;
     case 'agreed':
-      return <Trans>Both sources agree, so this year is used.</Trans>;
+      return <Trans>Confirmed: both sources agree.</Trans>;
     case 'disputed':
       return (
-        <Trans>The sources disagree, so no year is used until you set one.</Trans>
+        <Trans>
+          iTunes's year is used, but MusicBrainz disagrees. One of them is
+          wrong, so check it.
+        </Trans>
       );
     case 'unconfirmed':
       return (
         <Trans>
-          MusicBrainz had nothing to confirm iTunes's year, so none is used
-          until you set one.
+          iTunes's year is used. MusicBrainz had nothing to confirm it.
         </Trans>
       );
     case 'pending':
-      return <Trans>Waiting to be checked against MusicBrainz.</Trans>;
+      return (
+        <Trans>
+          iTunes's year is used. Not yet checked against MusicBrainz.
+        </Trans>
+      );
     default:
       return <Trans>No year was found.</Trans>;
   }
@@ -188,6 +195,23 @@ function ReviewRow({ item }: { item: Item }) {
           >
             <Trans>Save</Trans>
           </Button>
+          {buildConfirm(item) !== null &&
+            (item.yearBasis === 'disputed' ||
+              item.yearBasis === 'unconfirmed' ||
+              item.yearBasis === 'pending') && (
+              <Button
+                size="small"
+                disabled={isSaving}
+                onClick={() => {
+                  const confirm = buildConfirm(item);
+                  if (confirm) {
+                    correct(item.fileKey, confirm);
+                  }
+                }}
+              >
+                <Trans>This year is right</Trans>
+              </Button>
+            )}
           {hasCorrection(item) && (
             <Button
               size="small"
@@ -217,9 +241,9 @@ export function MusicVideoReviewDialog({
   const { t } = useLingui();
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'attention' | 'all' | 'overridden'>(
-    'attention',
-  );
+  const [filter, setFilter] = useState<
+    'unverified' | 'noyear' | 'overridden' | 'all'
+  >('unverified');
   const [offset, setOffset] = useState(0);
 
   // Search as the person pauses typing, not on every key.
@@ -252,10 +276,14 @@ export function MusicVideoReviewDialog({
       <DialogContent dividers>
         <Typography variant="body2" sx={{ mb: 2 }}>
           <Trans>
-            A year is only used when iTunes and MusicBrainz agree on it. Videos
-            where they don't, or where nothing was found, still appear on genre
-            channels and in a Mix, but not on decade channels, until you set a
-            year here. Corrections are kept through every future lookup.
+            Each video's year comes from iTunes, and is confirmed where
+            MusicBrainz independently agrees. "Unverified years" are the ones
+            that were used without that confirmation: iTunes is wrong about one
+            in five, so go through them and fix any that are off, or press
+            "This year is right" on the ones that are fine. Videos with no year
+            at all are on genre channels and in a Mix, but on no decade
+            channel, until you give them one. Whatever you set is kept through
+            every future lookup.
           </Trans>
         </Typography>
 
@@ -275,8 +303,9 @@ export function MusicVideoReviewDialog({
             aria-label={t`Which videos to show`}
             value={filter}
             options={[
-              { value: 'attention', label: t`Needs attention` },
-              { value: 'overridden', label: t`Corrected by me` },
+              { value: 'unverified', label: t`Unverified years` },
+              { value: 'noyear', label: t`No year found` },
+              { value: 'overridden', label: t`Checked or corrected by me` },
               { value: 'all', label: t`All` },
             ]}
             onChange={(value) => {

@@ -2781,7 +2781,7 @@ export const getApiMusicVideosMetadataQueryKey = (options?: Options<GetApiMusicV
 ]);
 
 /**
- * Music videos with what was looked up for each: the year each source gave, the year actually used and why, and the genre channels it is on. filter=attention (the default) lists the ones whose year or genres could not be trusted and have not been corrected, overridden lists corrected ones, all lists everything. Use search to find a particular video.
+ * Music videos with what was looked up for each: the year each source gave, the year actually used and why, and the genre channels it is on. filter=unverified lists videos whose year is iTunes's but was not confirmed by MusicBrainz (the ones to check), noyear lists those with no year at all, attention (the default) is either of those or anything unmatched, overridden lists corrected ones and all lists everything. Use search to find a particular video.
  */
 export const getApiMusicVideosMetadataOptions = (options?: Options<GetApiMusicVideosMetadataData>) => {
     return queryOptions({
@@ -2801,7 +2801,7 @@ export const getApiMusicVideosMetadataOptions = (options?: Options<GetApiMusicVi
 export const getApiMusicVideosMetadataInfiniteQueryKey = (options?: Options<GetApiMusicVideosMetadataData>): QueryKey<Options<GetApiMusicVideosMetadataData>> => createQueryKey('getApiMusicVideosMetadata', options, true);
 
 /**
- * Music videos with what was looked up for each: the year each source gave, the year actually used and why, and the genre channels it is on. filter=attention (the default) lists the ones whose year or genres could not be trusted and have not been corrected, overridden lists corrected ones, all lists everything. Use search to find a particular video.
+ * Music videos with what was looked up for each: the year each source gave, the year actually used and why, and the genre channels it is on. filter=unverified lists videos whose year is iTunes's but was not confirmed by MusicBrainz (the ones to check), noyear lists those with no year at all, attention (the default) is either of those or anything unmatched, overridden lists corrected ones and all lists everything. Use search to find a particular video.
  */
 export const getApiMusicVideosMetadataInfiniteOptions = (options?: Options<GetApiMusicVideosMetadataData>) => {
     return infiniteQueryOptions<GetApiMusicVideosMetadataResponse, AxiosError<DefaultError>, InfiniteData<GetApiMusicVideosMetadataResponse>, QueryKey<Options<GetApiMusicVideosMetadataData>>, number | Pick<QueryKey<Options<GetApiMusicVideosMetadataData>>[0], 'body' | 'headers' | 'path' | 'query'>>(

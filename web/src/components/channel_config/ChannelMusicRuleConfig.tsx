@@ -112,6 +112,8 @@ function LookupStatus({
   const done = report.files - report.pending;
   const years = report.years;
   const trusted = (years['agreed'] ?? 0) + (years['override'] ?? 0);
+  const unverified =
+    (years['disputed'] ?? 0) + (years['unconfirmed'] ?? 0) + (years['pending'] ?? 0);
   // Videos never looked up, plus matched ones still waiting for the second
   // source to check their year.
   const outstanding = report.pending + (years['pending'] ?? 0);
@@ -203,10 +205,11 @@ function LookupStatus({
               <Trans>Years:</Trans>
             </strong>{' '}
             <Trans>
-              {trusted} trusted (iTunes and MusicBrainz agree, or set by you) ·{' '}
-              {years['disputed'] ?? 0} where they disagree · {years['unconfirmed'] ?? 0}{' '}
-              MusicBrainz couldn't confirm · {years['pending'] ?? 0} waiting to be
-              checked. Only trusted years put a video on a decade channel.
+              {trusted} confirmed (both sources agree, or set by you) ·{' '}
+              {unverified} from iTunes alone, unconfirmed ({years['disputed'] ?? 0}{' '}
+              where MusicBrainz disagrees) · {years['none'] ?? 0} with no year.
+              Unconfirmed years are used, but are wrong about one time in five:
+              use Review and correct to go through them.
             </Trans>
           </Typography>
           {report.matched > 0 && (

@@ -8,6 +8,7 @@ import { loadMusicVideoFiles } from '../services/musicVideo/musicVideoLibrary.ts
 import { lineupPoolSignature } from './lineupUtil.ts';
 import { MusicVideoMetadata } from './schema/MusicVideoMetadata.ts';
 import { AdBreakApplicationService } from '../services/AdBreakApplicationService.ts';
+import { MusicLibraryRefreshService } from '../services/musicVideo/MusicLibraryRefreshService.ts';
 import { faker } from '@faker-js/faker';
 import { SaveableChannel } from '@tunarr/types';
 import tmp from 'tmp-promise';
@@ -761,12 +762,13 @@ describe('the second-source year check', () => {
     expect(loser.musicbrainzCheckedAt).not.toBeNull();
   });
 
-  test('a year the sources disagree on keeps the video off decade channels but on genre channels and the Mix', async ({
+  test('a year the sources disagree on still uses iTunes\'s year, so the video is on that decade, the genre channels and the Mix', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
     const loser = await addMusicVideo(kysely, 'Beck - Loser.mp4');
     const { service, recordings, rules } = setup(channelDb);
-    // iTunes says 1993, MusicBrainz says it's a 1984 song.
+    // iTunes says 1993, MusicBrainz says it's a 1984 song. The two disagree, so
+    // the year is unconfirmed, but iTunes's is the one used.
     recordings.responses['Beck - Loser'] = recordingResults('Beck', 'Loser', [1984, 1984, 1985]);
     service.start();
     await service.whenIdle();
@@ -780,8 +782,8 @@ describe('the second-source year check', () => {
     await rules.rebuildAll();
 
     const idsOf = async (id: string) => (await channelDb.loadLineup(id)).items.map((i) => (i.type === 'content' ? i.id : ''));
-    expect(await idsOf(nineties)).not.toContain(loser);
-    expect(await idsOf(eighties)).not.toContain(loser);
+    expect(await idsOf(nineties)).toContain(loser); // iTunes's 1993
+    expect(await idsOf(eighties)).not.toContain(loser); // MusicBrainz's 1984 is never used on its own
     expect(await idsOf(indie)).toContain(loser);
     expect(await idsOf(mix)).toContain(loser);
   });
@@ -965,7 +967,7 @@ describe('the second-source year check', () => {
     expect(await rowOf(kysely, 'beck - loser')).toMatchObject({ yearMusicbrainz: 1993 });
   });
 
-  test('the report counts what would be USED: years only where the sources agree', async ({
+  test('the report counts the years in use, and how many of them are confirmed', async ({
     db: _db, kysely, channelDb,
   }) => {
     await addMusicVideo(kysely, 'Beck - Loser.mp4');
@@ -977,8 +979,9 @@ describe('the second-source year check', () => {
 
     const report = service.report();
 
+    // One year confirmed by both sources, one not: but both are in use.
     expect(report.years).toMatchObject({ agreed: 1, disputed: 1 });
-    expect(report.decades).toEqual({ '1990': 1 });
+    expect(report.decades).toEqual({ '1990': 2 });
   });
 });
 
@@ -1033,11 +1036,38 @@ describe('MusicVideoReviewService', () => {
       title: 'Loser',
       yearItunes: 1993,
       yearMusicbrainz: 1984,
-      year: null,
+      year: 1993, // iTunes's, in use but unconfirmed
       yearBasis: 'disputed',
       buckets: ['indie_alt'],
       needsAttention: true,
     });
+  });
+
+  test('"unverified" is the years in use that nothing confirmed; "noyear" is those with none', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+
+    // Loser: iTunes 1993, MusicBrainz 1984 -> used but unconfirmed.
+    expect(keys(review.list({ filter: 'unverified' }))).toEqual(['beck - loser']);
+    // Nothing found / name can't be split: no year at all.
+    expect(keys(review.list({ filter: 'noyear' })).sort()).toEqual([
+      'nobody - unknown song',
+      'the great pretender (cover)',
+    ]);
+  });
+
+  test('confirming a year (setting it to what is shown) takes it off the unverified list', async ({
+    db: _db, kysely, channelDb,
+  }) => {
+    const { review } = await setup(channelDb, kysely);
+    const shown = review.list({ filter: 'unverified' }).items[0]!;
+    expect(shown.year).toBe(1993);
+
+    review.setOverride(shown.fileKey, { overrideYear: shown.year });
+
+    expect(keys(review.list({ filter: 'unverified' }))).toEqual([]);
+    expect(review.list({ filter: 'overridden' }).items[0]).toMatchObject({ yearBasis: 'override', year: 1993 });
   });
 
   test('"all" lists everything, searching narrows it, and paging works', async ({
@@ -1066,22 +1096,28 @@ describe('MusicVideoReviewService', () => {
     expect(keys(review.list({ filter: 'overridden' }))).toEqual(['beck - loser']);
   });
 
-  test('a correction takes effect on rule channels', async ({
+  test('a correction takes effect on rule channels, moving a video to the right decade', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
     const { review, rules, ids } = await setup(channelDb, kysely);
-    const nineties = (await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, {
-      name: 'N', number: 1610, musicRule: { decades: [1990], pathIncludes: ['/Normal/'] },
-    }))).channel.uuid;
-    await rules.rebuildChannel(nineties).catch(() => undefined);
-    const before = (await channelDb.loadLineup(nineties)).items.map((i) => (i.type === 'content' ? i.id : ''));
-    expect(before).not.toContain(ids.loser); // its year is disputed
+    const make = async (number: number, decade: number) =>
+      (await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, {
+        name: `D${decade}`, number, musicRule: { decades: [decade], pathIncludes: ['/Normal/'] },
+      }))).channel.uuid;
+    const nineties = await make(1610, 1990);
+    const eighties = await make(1611, 1980);
+    await rules.rebuildAll();
+    const idsOf = async (id: string) => (await channelDb.loadLineup(id)).items.map((i) => (i.type === 'content' ? i.id : ''));
+    // iTunes says 1993 and MusicBrainz disagrees: iTunes's year is used.
+    expect(await idsOf(nineties)).toContain(ids.loser);
+    expect(await idsOf(eighties)).not.toContain(ids.loser);
 
-    review.setOverride('beck - loser', { overrideYear: 1993 });
+    // The person decides it really is a 1984 song.
+    review.setOverride('beck - loser', { overrideYear: 1984 });
     await review.whenIdle();
 
-    const after = (await channelDb.loadLineup(nineties)).items.map((i) => (i.type === 'content' ? i.id : ''));
-    expect(after).toContain(ids.loser);
+    expect(await idsOf(nineties)).not.toContain(ids.loser);
+    expect(await idsOf(eighties)).toContain(ids.loser);
   });
 
   test('a video nothing was found for can be given a year and genres by hand', async ({
@@ -1243,5 +1279,165 @@ describe('AdBreakApplicationService', () => {
 
     expect(result.skipped).toBeDefined();
     expect(await linkedPrograms(kysely, channelId)).toEqual([...videos].sort());
+  });
+});
+
+
+describe('MusicLibraryRefreshService (keeping channels current as the video list changes)', () => {
+  const setup = async (channelDb: IChannelDB, kysely: Kysely<DB>, defaultTranscodeConfigId: string) => {
+    const drizzle = DBAccess.instance.drizzle!;
+    const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
+    const enrichment = new MusicVideoEnrichmentService(drizzle, rules);
+    const catalogue = new FakeCatalogue({ ...FIXED });
+    const recordings = new FakeRecordings({ ...RECORDINGS });
+    enrichment.client = catalogue;
+    enrichment.recordings = recordings;
+    const refresh = new MusicLibraryRefreshService(drizzle, enrichment, rules);
+
+    const loser = await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    const make = async (number: number, rule: import('@tunarr/types/schemas').MusicChannelRule) =>
+      (await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, { name: `R${number}`, number, musicRule: rule }))).channel.uuid;
+    const mix = await make(1900, { pathIncludes: ['/Normal/'] });
+    const nineties = await make(1901, { decades: [1990], pathIncludes: ['/Normal/'] });
+    // The first pass, as the person would have run it.
+    enrichment.start({ pathIncludes: ['/Normal/'] });
+    await enrichment.whenIdle();
+    const idsOf = async (id: string) => (await channelDb.loadLineup(id)).items.map((i) => (i.type === 'content' ? i.id : ''));
+    return { rules, enrichment, catalogue, recordings, refresh, loser, mix, nineties, make, idsOf };
+  };
+
+  test('a newly added video is looked up and joins the right channels, with nothing pressed', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment, mix, nineties, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const teen = await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4'); // added to the library
+
+    const result = await refresh.refresh();
+    await enrichment.whenIdle();
+
+    expect(result).toMatchObject({ lookupStarted: true, lookupTotal: 1 });
+    expect(await idsOf(mix)).toContain(teen);
+    expect(await idsOf(nineties)).toContain(teen); // 1991, confirmed
+  });
+
+  test('a video removed from the library leaves the channels', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment, mix, nineties, loser, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    // Another video stays: a rule that matches nothing at all leaves its
+    // channel alone rather than emptying it, which is a separate behaviour.
+    const teen = await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    await refresh.refresh();
+    await enrichment.whenIdle();
+    expect(await idsOf(mix)).toEqual(expect.arrayContaining([loser, teen]));
+
+    await kysely.updateTable('program').set({ state: 'missing' }).where('uuid', '=', loser).execute();
+    const result = await refresh.refresh();
+
+    expect(result.channelsRebuilt).toBeGreaterThan(0);
+    expect(await idsOf(mix)).not.toContain(loser);
+    expect(await idsOf(nineties)).not.toContain(loser);
+    expect(await idsOf(mix)).toContain(teen);
+  });
+
+  test('re-adding a removed video finds its earlier lookup, so it is not looked up again', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, catalogue, mix, loser, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    await kysely.updateTable('program').set({ state: 'missing' }).where('uuid', '=', loser).execute();
+    await refresh.refresh();
+    catalogue.calls.length = 0;
+
+    // The same file comes back (under a new program, as after a re-match).
+    const again = await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    const result = await refresh.refresh();
+
+    expect(result.lookupStarted).toBe(false);
+    expect(catalogue.calls).toEqual([]);
+    expect(await idsOf(mix)).toContain(again);
+  });
+
+  test('with nothing outstanding it starts no lookup and leaves the last run\'s report alone', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const before = enrichment.progress;
+
+    const result = await refresh.refresh();
+
+    expect(result).toMatchObject({ lookupStarted: false, lookupTotal: 0 });
+    expect(enrichment.progress).toEqual(before);
+  });
+
+  test('only looks in the folders the rule channels draw from', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment, catalogue } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    await addMusicVideo(kysely, 'MTV - Recording.mp4', { folder: CHANNELS });
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    catalogue.calls.length = 0;
+
+    await refresh.refresh();
+    await enrichment.whenIdle();
+
+    expect(catalogue.calls).toEqual(['Nirvana - Smells Like Teen Spirit']);
+  });
+
+  test('looks nothing up when no rule channel names a folder', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const drizzle = DBAccess.instance.drizzle!;
+    const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
+    const enrichment = new MusicVideoEnrichmentService(drizzle, rules);
+    const catalogue = new FakeCatalogue({ ...FIXED });
+    enrichment.client = catalogue;
+    enrichment.recordings = new FakeRecordings({ ...RECORDINGS });
+    await addMusicVideo(kysely, 'Beck - Loser.mp4');
+    // A rule with a decade but no folder would mean "every video", recordings included.
+    await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, { name: 'D', number: 1910, musicRule: { decades: [1990] } }));
+
+    const result = await new MusicLibraryRefreshService(drizzle, enrichment, rules).refresh();
+
+    expect(result.lookupStarted).toBe(false);
+    expect(catalogue.calls).toEqual([]);
+  });
+
+  test('does not start a second lookup while one is running', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    enrichment.start({ pathIncludes: ['/Normal/'] }); // already running
+
+    const result = await refresh.refresh();
+
+    expect(result.lookupStarted).toBe(false);
+    await enrichment.whenIdle();
+  });
+
+  test('backs off for an hour after a lookup had to postpone checks, then tries again', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { refresh, enrichment, recordings } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    // MusicBrainz is down for the next video.
+    recordings.responses['Nirvana - Smells Like Teen Spirit'] = new CatalogueUnavailableError('busy');
+    await addMusicVideo(kysely, 'Nirvana - Smells Like Teen Spirit.mp4');
+    await refresh.refresh();
+    await enrichment.whenIdle();
+    expect(enrichment.progress.deferred).toBe(1);
+
+    // Half an hour later: leave it alone.
+    const finished = enrichment.progress.finishedAt!;
+    refresh.now = () => finished + 30 * 60_000;
+    expect((await refresh.refresh()).lookupStarted).toBe(false);
+
+    // An hour and a bit later, with the service back: try again.
+    recordings.responses['Nirvana - Smells Like Teen Spirit'] = RECORDINGS['Nirvana - Smells Like Teen Spirit'];
+    refresh.now = () => finished + 61 * 60_000;
+    const retry = await refresh.refresh();
+    await enrichment.whenIdle();
+
+    expect(retry.lookupStarted).toBe(true);
+    expect(enrichment.progress.crossChecked).toBe(1);
   });
 });

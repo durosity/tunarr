@@ -199,14 +199,15 @@ describe('matchesMusicRule with the two-source year check and hand corrections',
   const song = (over: Partial<NonNullable<MusicVideoCandidate['meta']>>) =>
     video('Kool & The Gang - Cherish', over);
 
-  test('a year the two sources disagree on does not place a video in any decade', () => {
-    // iTunes had the 1984 original, MusicBrainz a 1993 reissue.
+  test('a year the two sources disagree on still places the video, by iTunes\'s year', () => {
+    // iTunes had the 1984 original, MusicBrainz a 1993 reissue: unconfirmed,
+    // but iTunes's year is the one used.
     const cherish = song({ year: 1984, yearMusicbrainz: 1993 });
-    expect(matchesMusicRule({ decades: [1980] }, cherish)).toBe(false);
+    expect(matchesMusicRule({ decades: [1980] }, cherish)).toBe(true);
     expect(matchesMusicRule({ decades: [1990] }, cherish)).toBe(false);
   });
 
-  test('but it is still on genre channels and in the Mix', () => {
+  test('and it is on genre channels and in the Mix too', () => {
     const cherish = song({
       year: 1984,
       yearMusicbrainz: 1993,
@@ -216,10 +217,23 @@ describe('matchesMusicRule with the two-source year check and hand corrections',
     expect(matchesMusicRule({ pathIncludes: [NORMALF] }, cherish)).toBe(true);
   });
 
-  test('a year not yet cross-checked is not used', () => {
+  test('a year not yet cross-checked is used', () => {
     expect(
       matchesMusicRule({ decades: [1990] }, song({ year: 1991, yearMusicbrainz: null, musicbrainzCheckedAt: null })),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  test('a year MusicBrainz could not confirm is used', () => {
+    expect(matchesMusicRule({ decades: [1990] }, song({ year: 1991, yearMusicbrainz: null }))).toBe(true);
+  });
+
+  test('a video with no iTunes year is on no decade channel', () => {
+    expect(matchesMusicRule({ decades: [1990] }, song({ year: null, yearMusicbrainz: 1991 }))).toBe(false);
+  });
+
+  test('MusicBrainz\'s year alone never places a video', () => {
+    // iTunes says 1984; MusicBrainz says 1993. The 1990s channel must not get it.
+    expect(matchesMusicRule({ decades: [1990] }, song({ year: 1984, yearMusicbrainz: 1993 }))).toBe(false);
   });
 
   test('a hand-set year puts a disputed video in its decade', () => {

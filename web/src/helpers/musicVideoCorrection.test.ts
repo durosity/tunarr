@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  buildConfirm,
   buildCorrection,
   buildUndo,
   hasCorrection,
@@ -132,5 +133,19 @@ describe('buildUndo / hasCorrection', () => {
     expect(hasCorrection(item({ overrideChristmas: false }))).toBe(true);
     expect(hasCorrection(item({ overrideGenres: [] }))).toBe(true);
     expect(hasCorrection(item())).toBe(false);
+  });
+});
+
+describe('buildConfirm', () => {
+  test('keeps the year in use as a correction, so it counts as checked', () => {
+    expect(buildConfirm(item({ year: 1984 }))).toEqual({ overrideYear: 1984 });
+  });
+
+  test('has nothing to confirm without a year', () => {
+    expect(buildConfirm(item({ year: null }))).toBeNull();
+  });
+
+  test('has nothing to confirm when the year was already set by hand', () => {
+    expect(buildConfirm(item({ year: 1984, overrideYear: 1984 }))).toBeNull();
   });
 });

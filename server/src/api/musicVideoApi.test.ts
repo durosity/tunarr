@@ -329,6 +329,16 @@ describe('music video routes', () => {
       });
     });
 
+    it('accepts the unverified and noyear filters', async () => {
+      services.review.list.mockReturnValue({ total: 0, items: [] });
+
+      for (const filter of ['unverified', 'noyear', 'attention', 'overridden', 'all']) {
+        const res = await app.inject({ method: 'GET', url: `/music-videos/metadata?filter=${filter}` });
+        expect(res.statusCode).toBe(200);
+        expect(services.review.list).toHaveBeenLastCalledWith(expect.objectContaining({ filter }));
+      }
+    });
+
     it('rejects a filter or page size it does not know', async () => {
       for (const url of [
         '/music-videos/metadata?filter=nonsense',

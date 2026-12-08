@@ -35,6 +35,7 @@ import { ChannelLineupLock } from './services/ChannelLineupLock.ts';
 import { ChannelReconciliationService } from './services/ChannelReconciliationService.ts';
 import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
 import { ChannelVisibilityService } from './services/ChannelVisibilityService.ts';
+import { MusicLibraryRefreshService } from './services/musicVideo/MusicLibraryRefreshService.ts';
 import { MusicChannelRuleService } from './services/musicVideo/MusicChannelRuleService.ts';
 import { MusicVideoEnrichmentService } from './services/musicVideo/MusicVideoEnrichmentService.ts';
 import { MusicVideoReviewService } from './services/musicVideo/MusicVideoReviewService.ts';
@@ -129,6 +130,7 @@ const RootModule = new ContainerModule(({ bind }) => {
 
   // Remembers which channels were hidden at the last check, so one instance.
   container.bind(ChannelVisibilityService).toSelf().inSingletonScope();
+  container.bind(MusicLibraryRefreshService).toSelf().inSingletonScope();
   container.bind(MusicChannelRuleService).toSelf().inSingletonScope();
   // Holds the state of the running lookup, so there must be only one.
   container.bind(MusicVideoEnrichmentService).toSelf().inSingletonScope();

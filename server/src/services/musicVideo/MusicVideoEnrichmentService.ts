@@ -155,6 +155,33 @@ export class MusicVideoEnrichmentService {
   }
 
   /**
+   * The videos that still need work: never looked up, matched ones still
+   * waiting for the second source to check their year, and (on request) ones
+   * that found nothing last time.
+   */
+  #outstanding(options: EnrichmentOptions) {
+    const files = loadMusicVideoFiles(this.db, options);
+    const known = loadMetadata(this.db);
+    const todo = [...files.values()].filter((f) => {
+      const existing = known.get(f.fileKey);
+      if (!existing) return true;
+      if (existing.status === 'matched') {
+        return existing.musicbrainzCheckedAt === null;
+      }
+      return !!options.retryUnmatched && existing.status === 'unmatched';
+    });
+    return { todo, known };
+  }
+
+  /**
+   * How many videos a run would look at, without starting one or touching the
+   * progress of the last. For deciding whether a routine check has any work.
+   */
+  outstandingCount(options: EnrichmentOptions = {}): number {
+    return this.#outstanding(options).todo.length;
+  }
+
+  /**
    * Starts a run in the background and returns at once. If one is already
    * going, that one carries on and nothing new is started.
    */
@@ -163,17 +190,7 @@ export class MusicVideoEnrichmentService {
       return { started: false, total: this.#progress.total };
     }
 
-    const files = loadMusicVideoFiles(this.db, options);
-    const known = loadMetadata(this.db);
-    // Outstanding work: videos never looked up, matched ones still waiting
-    // for the second source to check their year, and (on request) ones that
-    // found nothing last time.
-    const todo = [...files.values()].filter((f) => {
-      const existing = known.get(f.fileKey);
-      if (!existing) return true;
-      if (existing.status === 'matched') return existing.musicbrainzCheckedAt === null;
-      return !!options.retryUnmatched && existing.status === 'unmatched';
-    });
+    const { todo, known } = this.#outstanding(options);
 
     this.#abort = new AbortController();
     this.#progress = {

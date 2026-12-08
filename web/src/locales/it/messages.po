@@ -338,11 +338,14 @@ msgid "{shownCount, plural, one {Download last # line} other {Download last # li
 msgstr "{shownCount, plural, one {Scarica l'ultima riga} other {Scarica le ultime # righe}}"
 
 #. placeholder {0}: years['disputed'] ?? 0
-#. placeholder {1}: years['unconfirmed'] ?? 0
-#. placeholder {2}: years['pending'] ?? 0
+#. placeholder {1}: years['none'] ?? 0
 #: src/components/channel_config/ChannelMusicRuleConfig.tsx
-msgid "{trusted} trusted (iTunes and MusicBrainz agree, or set by you) · {0} where they disagree · {1} MusicBrainz couldn't confirm · {2} waiting to be checked. Only trusted years put a video on a decade channel."
+msgid "{trusted} confirmed (both sources agree, or set by you) · {unverified} from iTunes alone, unconfirmed ({0} where MusicBrainz disagrees) · {1} with no year. Unconfirmed years are used, but are wrong about one time in five: use Review and correct to go through them."
 msgstr ""
+
+#: src/components/channel_config/ChannelMusicRuleConfig.tsx
+#~ msgid "{trusted} trusted (iTunes and MusicBrainz agree, or set by you) · {0} where they disagree · {1} MusicBrainz couldn't confirm · {2} waiting to be checked. Only trusted years put a video on a decade channel."
+#~ msgstr ""
 
 #: src/pages/channels/RandomSlotEditorPage.tsx
 #: src/pages/channels/TimeSlotEditorPage.tsx
@@ -464,8 +467,8 @@ msgid "A stream selection profile chooses the audio and subtitle streams for pro
 msgstr "Un profilo di selezione dei flussi sceglie le tracce audio e i sottotitoli per i programmi di questo canale. Liste filler e playlist possono avere un proprio profilo, che ha la precedenza."
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "A year is only used when iTunes and MusicBrainz agree on it. Videos where they don't, or where nothing was found, still appear on genre channels and in a Mix, but not on decade channels, until you set a year here. Corrections are kept through every future lookup."
-msgstr ""
+#~ msgid "A year is only used when iTunes and MusicBrainz agree on it. Videos where they don't, or where nothing was found, still appear on genre channels and in a Mix, but not on decade channels, until you set a year here. Corrections are kept through every future lookup."
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelProgrammingSort.tsx
 #: src/components/custom-shows/CustomShowSortToolsMenu.tsx
@@ -1015,8 +1018,8 @@ msgid "Both days are included. A range can cross New Year, e.g. 20 December to 5
 msgstr ""
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "Both sources agree, so this year is used."
-msgstr ""
+#~ msgid "Both sources agree, so this year is used."
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelAdBreakConfig.tsx
 #: src/components/channel_config/ChannelAdBreakConfig.tsx
@@ -1287,6 +1290,10 @@ msgstr "Controlla"
 msgid "Check FFmpeg"
 msgstr "Controlla FFmpeg"
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Checked or corrected by me"
+msgstr ""
+
 #: src/components/settings/media_source/MediaSourceHealthPill.tsx
 msgid "Checking"
 msgstr "Verifica in corso"
@@ -1414,6 +1421,10 @@ msgstr "Imposta la transcodifica dei flussi di Tunarr. A ogni canale è assegnat
 msgid "Configure what appears on your channel when there is no suitable filler content available. Using channel fallbacks requires ffmpeg transcoding."
 msgstr "Scegli cosa mostra il canale quando non ci sono filler adatti. Il contenuto di riserva richiede la transcodifica con FFmpeg."
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Confirmed: both sources agree."
+msgstr ""
+
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Connect a media source"
 msgstr "Collega una sorgente multimediale"
@@ -1533,8 +1544,8 @@ msgid "Copy XMLTV URL"
 msgstr "Copia URL XMLTV"
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "Corrected by me"
-msgstr ""
+#~ msgid "Corrected by me"
+#~ msgstr ""
 
 #: src/hooks/useEmptyTrash.ts
 msgid "Could not cancel emptying the trash."
@@ -1999,6 +2010,10 @@ msgstr "Dinamico"
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Each next block comes from a random show. Shows with more episodes come up more often unless Loop Short Programs is on."
 msgstr "Ogni blocco successivo viene da una serie scelta a caso. Le serie con più episodi escono più spesso, a meno che non sia attivo “Ripeti i programmi brevi”."
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Each video's year comes from iTunes, and is confirmed where MusicBrainz independently agrees. \"Unverified years\" are the ones that were used without that confirmation: iTunes is wrong about one in five, so go through them and fix any that are off, or press \"This year is right\" on the ones that are fine. Videos with no year at all are on genre channels and in a Mix, but on no decade channel, until you give them one. Whatever you set is kept through every future lookup."
+msgstr ""
 
 #: src/components/slot_scheduler/MidRollConfigPanel.tsx
 msgid "Eager"
@@ -3028,6 +3043,18 @@ msgstr "Elementi che una scansione recente non ha trovato, perché il file manca
 msgid "Items from any filler list will not be chosen more frequently than this cooldown setting."
 msgstr "Gli elementi delle liste filler non verranno scelti più spesso di quanto consente questa pausa."
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "iTunes's year is used, but MusicBrainz disagrees. One of them is wrong, so check it."
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "iTunes's year is used. MusicBrainz had nothing to confirm it."
+msgstr ""
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "iTunes's year is used. Not yet checked against MusicBrainz."
+msgstr ""
+
 #: src/components/settings/media_source/AddMediaSourceButton.tsx
 msgid "Jellyfin"
 msgstr "Jellyfin"
@@ -3575,8 +3602,8 @@ msgid "Music Videos"
 msgstr "Video musicali"
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "MusicBrainz had nothing to confirm iTunes's year, so none is used until you set one."
-msgstr ""
+#~ msgid "MusicBrainz had nothing to confirm iTunes's year, so none is used until you set one."
+#~ msgstr ""
 
 #. placeholder {0}: new Date(progress.pausedUntil).toLocaleTimeString()
 #. placeholder {1}: progress.deferred
@@ -3623,8 +3650,8 @@ msgid "Need at least one path"
 msgstr "Serve almeno un percorso"
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "Needs attention"
-msgstr ""
+#~ msgid "Needs attention"
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelMusicRuleConfig.tsx
 msgid "Neither Plex nor the files know a music video's real release year or genre, so Tunarr looks them up by artist and title. It takes a few seconds per video, runs in the background, and only needs doing once per video."
@@ -3814,6 +3841,10 @@ msgstr "Nessuna attività registrata."
 #: src/components/channels/ChannelStatusPill.tsx
 msgid "No viewers"
 msgstr "Nessuno spettatore"
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "No year found"
+msgstr ""
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
 msgid "No year was found."
@@ -5648,8 +5679,8 @@ msgid "The rules, program, or channel changed since this test ran. Run it again.
 msgstr "Regole, programma o canale sono cambiati dall'ultima prova. Ripetila."
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "The sources disagree, so no year is used until you set one."
-msgstr ""
+#~ msgid "The sources disagree, so no year is used until you set one."
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "The streaming mode affects the type of underlying transcoding process used to create the channel's video stream.<0/>Learn more about Tunarr's stream modes <1>here</1>!"
@@ -5818,6 +5849,10 @@ msgstr "La playlist di questo slot non ha programmi, quindi lo slot non può ess
 #: src/components/slot_scheduler/SlotUnavailableCustomShowWarningDetails.tsx
 msgid "This slot's playlist was deleted, so the slot cannot be scheduled. Choose another playlist or remove the slot."
 msgstr "La playlist di questo slot è stata eliminata, quindi lo slot non può essere programmato. Scegli un'altra playlist o rimuovi lo slot."
+
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "This year is right"
+msgstr ""
 
 #: src/components/settings/ffmpeg/TranscodeConfigSettingsForm.tsx
 msgid "Threads"
@@ -6115,6 +6150,10 @@ msgstr "Non raggiungibile"
 msgid "Until"
 msgstr ""
 
+#: src/components/channel_config/MusicVideoReviewDialog.tsx
+msgid "Unverified years"
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
@@ -6267,8 +6306,8 @@ msgid "Waiting for the first scan to finish..."
 msgstr "In attesa che finisca la prima scansione..."
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
-msgid "Waiting to be checked against MusicBrainz."
-msgstr ""
+#~ msgid "Waiting to be checked against MusicBrainz."
+#~ msgstr ""
 
 #: src/components/channels/ChannelCard.tsx
 #: src/hooks/useRouteName.ts

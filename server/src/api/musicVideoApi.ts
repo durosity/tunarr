@@ -159,12 +159,16 @@ export const musicVideoApi: RouterPluginAsyncCallback = async (fastify) => {
         description:
           'Music videos with what was looked up for each: the year each source gave, ' +
           'the year actually used and why, and the genre channels it is on. ' +
-          'filter=attention (the default) lists the ones whose year or genres could ' +
-          'not be trusted and have not been corrected, overridden lists corrected ' +
-          'ones, all lists everything. Use search to find a particular video.',
+          'filter=unverified lists videos whose year is iTunes\'s but was not confirmed ' +
+          'by MusicBrainz (the ones to check), noyear lists those with no year at ' +
+          'all, attention (the default) is either of those or anything unmatched, ' +
+          'overridden lists corrected ones and all lists everything. Use search to ' +
+          'find a particular video.',
         querystring: z.object({
           search: z.string().optional(),
-          filter: z.enum(['attention', 'all', 'overridden']).optional(),
+          filter: z
+            .enum(['unverified', 'noyear', 'attention', 'overridden', 'all'])
+            .optional(),
           limit: z.coerce.number().int().min(1).max(200).optional(),
           offset: z.coerce.number().int().min(0).optional(),
           pathIncludes: stringList,

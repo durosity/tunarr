@@ -87,6 +87,17 @@ export function buildUndo(item: CorrectableItem): CorrectionPatch {
   };
 }
 
+/**
+ * "This year is right": keeps the year in use and records that someone has
+ * checked it, which takes it off the unverified list. Null if there is no year
+ * to confirm, or it was already set by hand.
+ */
+export function buildConfirm(item: CorrectableItem): CorrectionPatch | null {
+  return item.overrideYear === null && item.year !== null
+    ? { overrideYear: item.year }
+    : null;
+}
+
 export const hasCorrection = (item: CorrectableItem) =>
   item.overrideYear !== null ||
   item.overrideGenres !== null ||

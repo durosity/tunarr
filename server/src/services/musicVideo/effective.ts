@@ -20,14 +20,20 @@ export type MusicMetadataFields = Pick<
 >;
 
 /**
- * Why the year is, or isn't, being used.
+ * Where the year in use came from, and how far it is confirmed. The year used
+ * is always iTunes's unless it was set by hand, but only some are CONFIRMED:
  *  - override:    set by hand.
- *  - agreed:      iTunes and MusicBrainz independently gave the same year
- *                 (within a year), which is the only automatic year trusted.
- *  - disputed:    they gave different years, so neither is trusted.
- *  - unconfirmed: iTunes had a year but MusicBrainz had none to check it.
- *  - pending:     iTunes had a year; MusicBrainz hasn't been asked yet.
- *  - none:        no year was found at all.
+ *  - agreed:      confirmed: MusicBrainz independently gave the same year
+ *                 (within a year).
+ *  - disputed:    UNCONFIRMED: MusicBrainz gave a different year. iTunes's
+ *                 is used, but one of them is wrong and it may be iTunes's.
+ *  - unconfirmed: UNCONFIRMED: MusicBrainz had nothing to check it against.
+ *  - pending:     UNCONFIRMED: MusicBrainz hasn't been asked yet.
+ *  - none:        no year was found at all, so none is used.
+ *
+ * Unconfirmed years are used so decade channels aren't left nearly empty, and
+ * are listed for review. Measured on songs with known years iTunes alone is
+ * right about 80% of the time, so a share of them will be wrong.
  */
 export type YearBasis =
   | 'override'
@@ -38,7 +44,10 @@ export type YearBasis =
   | 'none';
 
 export interface EffectiveMetadata {
-  /** The year to place the video in a decade by, or null if there isn't a trustworthy one. */
+  /**
+   * The year to place the video in a decade by: set by hand, else iTunes's
+   * (see yearBasis for whether it was confirmed), else null if none was found.
+   */
   year: number | null;
   yearBasis: YearBasis;
   buckets: MusicGenreBucket[];
@@ -55,6 +64,11 @@ export interface EffectiveMetadata {
  * either source alone was wrong 1 time in 5.
  */
 export const YEARS_AGREE_WITHIN = 1;
+
+/** Whether a year in use has been confirmed, by hand or by a second source. */
+export function isYearConfirmed(basis: YearBasis): boolean {
+  return basis === 'override' || basis === 'agreed';
+}
 
 /**
  * The year when both sources agree. The earlier of the two is used, since
@@ -82,12 +96,14 @@ export function yearBasisOf(row: MusicMetadataFields): YearBasis {
 
 export function effectiveMetadata(row: MusicMetadataFields): EffectiveMetadata {
   const yearBasis = yearBasisOf(row);
+  // A confirmed year wins; otherwise iTunes's is used as it stands (and is
+  // flagged by yearBasis for review). Only 'none' has no year to use.
   const year =
     yearBasis === 'override'
       ? row.overrideYear
       : yearBasis === 'agreed'
         ? agreedYear(row.year, row.yearMusicbrainz)
-        : null;
+        : row.year;
 
   const bucketsFromOverride = row.overrideGenres !== null;
   const buckets = bucketsFromOverride

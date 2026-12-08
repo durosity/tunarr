@@ -11681,7 +11681,7 @@ export type GetApiMusicVideosMetadataData = {
     path?: never;
     query?: {
         search?: string;
-        filter?: 'attention' | 'all' | 'overridden';
+        filter?: 'unverified' | 'noyear' | 'attention' | 'overridden' | 'all';
         limit?: number;
         offset?: number;
         pathIncludes?: string | Array<string>;

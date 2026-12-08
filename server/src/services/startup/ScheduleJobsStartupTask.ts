@@ -1,4 +1,5 @@
 import { ChannelVisibilityTask } from '../../tasks/ChannelVisibilityTask.ts';
+import { MusicLibraryRefreshTask } from '../../tasks/MusicLibraryRefreshTask.ts';
 import { inject, injectable } from 'inversify';
 import { filter, flatten, forEach, values } from 'lodash-es';
 import { container } from '../../container.ts';
@@ -56,6 +57,19 @@ export class ScheduleJobsStartupTask extends SimpleStartupTask {
         ChannelVisibilityTask,
         minutesCrontab(5),
         container.get<() => ChannelVisibilityTask>(ChannelVisibilityTask.KEY),
+        undefined,
+        { runAtStartup: true },
+      ),
+    );
+
+    // As music videos are added or removed, look up the new ones and rebuild
+    // the rule-based channels, so nobody has to press anything.
+    GlobalScheduler.scheduleTask(
+      MusicLibraryRefreshTask.ID,
+      new ScheduledTask(
+        MusicLibraryRefreshTask,
+        minutesCrontab(30),
+        container.get<() => MusicLibraryRefreshTask>(MusicLibraryRefreshTask.KEY),
         undefined,
         { runAtStartup: true },
       ),

@@ -27,7 +27,19 @@ export class ReviewError extends Error {
   }
 }
 
-export type ReviewFilter = 'attention' | 'all' | 'overridden';
+/**
+ *  - unverified: a year is in use (iTunes's) but MusicBrainz didn't confirm it
+ *                and nobody has set one by hand. What to go through and correct.
+ *  - noyear:     no year was found at all (nothing matched, or an unparseable name).
+ *  - attention:  either of the above, or anything the lookup couldn't match.
+ *  - overridden: corrected by hand.
+ */
+export type ReviewFilter =
+  | 'unverified'
+  | 'noyear'
+  | 'attention'
+  | 'overridden'
+  | 'all';
 
 export interface ReviewQuery extends PathFilter {
   /** Matches anywhere in the file name, ignoring case. */
@@ -173,6 +185,15 @@ export class MusicVideoReviewService {
       const keep =
         filter === 'all' ||
         (filter === 'attention' && item.needsAttention) ||
+        (filter === 'unverified' &&
+          item.overrideYear === null &&
+          (item.yearBasis === 'disputed' ||
+            item.yearBasis === 'unconfirmed' ||
+            item.yearBasis === 'pending')) ||
+        (filter === 'noyear' &&
+          item.lookedUp &&
+          item.overrideYear === null &&
+          item.yearBasis === 'none') ||
         (filter === 'overridden' &&
           (item.overrideYear !== null ||
             item.overrideGenres !== null ||

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   agreedYear,
   effectiveMetadata,
+  isYearConfirmed,
   yearBasisOf,
   type MusicMetadataFields,
 } from './effective.ts';
@@ -65,10 +66,36 @@ describe('yearBasisOf', () => {
 });
 
 describe('effectiveMetadata', () => {
-  test('uses the year only when both sources agree', () => {
-    expect(effectiveMetadata(row({ year: 1991, yearMusicbrainz: 1992 })).year).toBe(1991);
-    expect(effectiveMetadata(row({ year: 1984, yearMusicbrainz: 1993 })).year).toBeNull();
-    expect(effectiveMetadata(row({ year: 1991, yearMusicbrainz: null })).year).toBeNull();
+  test('uses the iTunes year, confirmed or not, and says which', () => {
+    // Both sources agree: confirmed (the earlier of the two).
+    expect(effectiveMetadata(row({ year: 1992, yearMusicbrainz: 1991 }))).toMatchObject({
+      year: 1991,
+      yearBasis: 'agreed',
+    });
+    // MusicBrainz disagrees: iTunes's year is still used, but unconfirmed.
+    expect(effectiveMetadata(row({ year: 1984, yearMusicbrainz: 1993 }))).toMatchObject({
+      year: 1984,
+      yearBasis: 'disputed',
+    });
+    // MusicBrainz had nothing, or hasn't been asked: iTunes's year, unconfirmed.
+    expect(effectiveMetadata(row({ year: 1991, yearMusicbrainz: null }))).toMatchObject({
+      year: 1991,
+      yearBasis: 'unconfirmed',
+    });
+    expect(
+      effectiveMetadata(row({ year: 1991, yearMusicbrainz: null, musicbrainzCheckedAt: null })),
+    ).toMatchObject({ year: 1991, yearBasis: 'pending' });
+  });
+
+  test('no iTunes year means no year', () => {
+    expect(effectiveMetadata(row({ year: null, yearMusicbrainz: 1990 }))).toMatchObject({
+      year: null,
+      yearBasis: 'none',
+    });
+  });
+
+  test('MusicBrainz\'s year is never used on its own, only to confirm', () => {
+    expect(effectiveMetadata(row({ year: 1984, yearMusicbrainz: 1993 })).year).not.toBe(1993);
   });
 
   test('a hand-set year is used whatever the lookup said', () => {
@@ -117,5 +144,18 @@ describe('effectiveMetadata', () => {
     expect(effectiveMetadata(row({ christmas: true, overrideChristmas: false })).christmas).toBe(false);
     expect(effectiveMetadata(row({ christmas: false, overrideChristmas: true })).christmas).toBe(true);
     expect(effectiveMetadata(row({ christmas: true })).christmas).toBe(true);
+  });
+});
+
+describe('isYearConfirmed', () => {
+  test.each([
+    ['override', true],
+    ['agreed', true],
+    ['disputed', false],
+    ['unconfirmed', false],
+    ['pending', false],
+    ['none', false],
+  ] as const)('%s -> %s', (basis, expected) => {
+    expect(isYearConfirmed(basis)).toBe(expected);
   });
 });

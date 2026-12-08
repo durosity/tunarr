@@ -123,7 +123,7 @@ export const useRebuildMusicChannel = () => {
 
 export interface MusicVideoReviewQuery extends MusicFolders {
   search?: string;
-  filter: 'attention' | 'all' | 'overridden';
+  filter: 'unverified' | 'noyear' | 'attention' | 'overridden' | 'all';
   limit: number;
   offset: number;
 }
