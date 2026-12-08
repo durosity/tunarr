@@ -366,6 +366,113 @@ describe('ChannelReconciliationService', () => {
     expect(result.replaced[0].matchedVia).toBe('file_path');
   });
 
+  describe('file path matching must be exact', () => {
+    // The path columns hold what the media server says. Plex's own stream path
+    // is generic ('/library/parts/<id>/<ts>/file.mkv'), so it says nothing
+    // about which file this is.
+    const addPaths = async (
+      kysely: Kysely<DB>,
+      programUuid: string,
+      paths: { direct?: string | null; external?: string | null },
+    ) => {
+      await kysely
+        .insertInto('programExternalId')
+        .values({
+          uuid: v4(),
+          programUuid,
+          sourceType: 'plex',
+          externalKey: v4(),
+          directFilePath: paths.direct ?? null,
+          externalFilePath: paths.external ?? null,
+        })
+        .execute();
+    };
+
+    const reconcile = async (
+      channelDb: IChannelDB,
+      kysely: Kysely<DB>,
+      defaultTranscodeConfigId: string,
+      missingId: string,
+    ) => {
+      const { channel } = await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId));
+      await channelDb.saveLineup(channel.uuid, {
+        items: [{ type: 'content', id: missingId, durationMs: 60_000 }],
+      });
+      return new ChannelReconciliationService(kysely, channelDb as ChannelDB).reconcileChannel(channel.uuid);
+    };
+
+    test("does not treat Plex's generic stream path as a file name", async ({
+      channelDb, kysely, defaultTranscodeConfigId,
+    }) => {
+      // The missing program has no real path, only the generic stream one.
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'm1' });
+      await addPaths(kysely, missingId, { external: '/library/parts/111/222/file.mkv' });
+      // An unrelated program whose stream path ends the same way.
+      const unrelated = await insertProgram(kysely, { state: 'ok', externalKey: 'u1' });
+      await addPaths(kysely, unrelated, { external: '/library/parts/333/444/file.mkv', direct: '/media/Other Show/S01E01.mkv' });
+
+      const result = await reconcile(channelDb, kysely, defaultTranscodeConfigId, missingId);
+
+      expect(result.replaced).toHaveLength(0);
+      expect(result.unresolved).toHaveLength(1);
+    });
+
+    test('does not match a longer file name that merely ends the same way', async ({
+      channelDb, kysely, defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'm2' });
+      await addPaths(kysely, missingId, { direct: '/media/Song.mp4' });
+      const remix = await insertProgram(kysely, { state: 'ok', externalKey: 'u2' });
+      await addPaths(kysely, remix, { direct: '/media/Remix - Song.mp4' });
+
+      const result = await reconcile(channelDb, kysely, defaultTranscodeConfigId, missingId);
+
+      expect(result.replaced).toHaveLength(0);
+    });
+
+    test('treats % and _ in a file name as ordinary characters', async ({
+      channelDb, kysely, defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'm3' });
+      await addPaths(kysely, missingId, { direct: '/media/100%_Dance.mp4' });
+      const lookalike = await insertProgram(kysely, { state: 'ok', externalKey: 'u3' });
+      await addPaths(kysely, lookalike, { direct: '/media/100xxDance.mp4' }); // what the wildcards would match
+
+      const result = await reconcile(channelDb, kysely, defaultTranscodeConfigId, missingId);
+
+      expect(result.replaced).toHaveLength(0);
+    });
+
+    test('still finds the same file in a different folder', async ({
+      channelDb, kysely, defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'm4' });
+      await addPaths(kysely, missingId, { direct: '/old folder/100%_Dance.mp4' });
+      const moved = await insertProgram(kysely, { state: 'ok', externalKey: 'u4' });
+      await addPaths(kysely, moved, { direct: '/new folder/100%_Dance.mp4' });
+
+      const result = await reconcile(channelDb, kysely, defaultTranscodeConfigId, missingId);
+
+      expect(result.replaced).toHaveLength(1);
+      expect(result.replaced[0]!.replacedWithId).toBe(moved);
+      expect(result.replaced[0]!.matchedVia).toBe('file_path');
+    });
+
+    test('a real path on a non-Plex source (local files) is still matched', async ({
+      channelDb, kysely, defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'm5' });
+      await addPaths(kysely, missingId, { external: '/mnt/videos/old/clip.mp4' });
+      const found = await insertProgram(kysely, { state: 'ok', externalKey: 'u5' });
+      await addPaths(kysely, found, { external: '/mnt/videos/new/clip.mp4' });
+
+      const result = await reconcile(channelDb, kysely, defaultTranscodeConfigId, missingId);
+
+      expect(result.replaced).toHaveLength(1);
+      expect(result.replaced[0]!.replacedWithId).toBe(found);
+    });
+  });
+
   test('reports a missing program it cannot match, leaving the lineup alone', async ({
     channelDb,
     kysely,

@@ -34,7 +34,7 @@
  * rather than silently skipped or (worse) corrupted.
  */
 import { inject, injectable } from 'inversify';
-import type { Kysely } from 'kysely';
+import { sql, type ExpressionBuilder, type Kysely } from 'kysely';
 import { isNil } from 'lodash-es';
 import type { DB } from '../db/schema/db.ts';
 import { KEYS } from '../types/inject.ts';
@@ -67,6 +67,22 @@ export interface ReconciliationResult {
   replaced: ReconciledItem[];
   unresolved: UnresolvedItem[];
   duplicatesRemoved: number;
+}
+
+/** Plex's own stream path: the same for every file, so it identifies none. */
+const PLEX_STREAM_PATH = /^\/library\/parts\//;
+
+function isRealFilePath(path: string): boolean {
+  return path.length > 0 && !PLEX_STREAM_PATH.test(path);
+}
+
+/** Excludes Plex stream paths from a comparison on externalFilePath. */
+const isRealFilePathSql = (eb: ExpressionBuilder<DB, 'programExternalId' | 'program'>) =>
+  eb('programExternalId.externalFilePath', 'not like', '/library/parts/%');
+
+/** Makes a file name safe to use inside a LIKE pattern. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 @injectable()
@@ -242,15 +258,26 @@ export class ChannelReconciliationService {
     // the filename alone: a parent folder rename (seen on real data -- a
     // typo fixed in a show's directory name) changes the full path while
     // the file itself hasn't moved.
-    const filePaths = externalIds
-      .map((e) => e.directFilePath ?? e.externalFilePath)
-      .filter((p): p is string => !isNil(p) && p.length > 0);
+    //
+    // Only real file paths count. Plex's stream path
+    // ('/library/parts/<id>/<ts>/file.mkv') is the same for every file, so
+    // matching on it would pair a missing program with an unrelated one.
+    const filePaths = [
+      ...new Set(
+        externalIds
+          .flatMap((e) => [e.directFilePath, e.externalFilePath])
+          .filter((p): p is string => !isNil(p) && isRealFilePath(p)),
+      ),
+    ];
 
     for (const path of filePaths) {
       const basename = path.split('/').pop();
       if (!basename) {
         continue;
       }
+      // The whole file name, not just its ending: 'Song.mp4' must not match
+      // 'Remix - Song.mp4'. And '%' and '_' in a name are not wildcards.
+      const endsWithName = `%/${escapeLike(basename)}`;
       const match = await this.db
         .selectFrom('programExternalId')
         .innerJoin('program', 'program.uuid', 'programExternalId.programUuid')
@@ -259,8 +286,15 @@ export class ChannelReconciliationService {
         .where('program.state', '=', 'ok')
         .where((eb) =>
           eb.or([
-            eb('programExternalId.directFilePath', 'like', `%${basename}`),
-            eb('programExternalId.externalFilePath', 'like', `%${basename}`),
+            eb('programExternalId.directFilePath', '=', basename),
+            sql<boolean>`${sql.ref('programExternalId.directFilePath')} like ${endsWithName} escape '\\'`,
+            eb.and([
+              isRealFilePathSql(eb),
+              eb.or([
+                eb('programExternalId.externalFilePath', '=', basename),
+                sql<boolean>`${sql.ref('programExternalId.externalFilePath')} like ${endsWithName} escape '\\'`,
+              ]),
+            ]),
           ]),
         )
         .executeTakeFirst();
