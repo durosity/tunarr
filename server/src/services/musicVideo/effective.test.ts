@@ -147,6 +147,24 @@ describe('effectiveMetadata', () => {
   });
 });
 
+describe('implausible years', () => {
+  test('a placeholder year (iTunes gives 1900 for an undated song) is treated as no year', () => {
+    // Real data: Republica - Ready to Go, iTunes 1900, MusicBrainz 1996.
+    expect(effectiveMetadata(row({ year: 1900, yearMusicbrainz: 1996 }))).toMatchObject({
+      year: null,
+      yearBasis: 'none',
+    });
+  });
+
+  test('a year just inside the limit is used', () => {
+    expect(effectiveMetadata(row({ year: 1920, yearMusicbrainz: 1920 })).year).toBe(1920);
+  });
+
+  test('a year set by hand is never second-guessed', () => {
+    expect(effectiveMetadata(row({ year: 1900, overrideYear: 1996 })).year).toBe(1996);
+  });
+});
+
 describe('isYearConfirmed', () => {
   test.each([
     ['override', true],

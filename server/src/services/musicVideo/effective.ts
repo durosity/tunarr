@@ -86,9 +86,20 @@ export function agreedYear(
     : null;
 }
 
+/**
+ * The earliest year a music video could have. iTunes gives 1900 for a song it
+ * has no date for (seen on real data), and a placeholder is worse than no
+ * year: it would put the video on a decade channel it doesn't belong to.
+ */
+export const EARLIEST_PLAUSIBLE_YEAR = 1920;
+
+/** A year from a lookup, or null if it is a placeholder rather than a date. */
+const plausible = (year: number | null): number | null =>
+  year !== null && year >= EARLIEST_PLAUSIBLE_YEAR ? year : null;
+
 export function yearBasisOf(row: MusicMetadataFields): YearBasis {
   if (row.overrideYear !== null) return 'override';
-  if (row.year === null) return 'none';
+  if (plausible(row.year) === null) return 'none';
   if (row.musicbrainzCheckedAt === null) return 'pending';
   if (row.yearMusicbrainz === null) return 'unconfirmed';
   return agreedYear(row.year, row.yearMusicbrainz) === null ? 'disputed' : 'agreed';
@@ -103,7 +114,7 @@ export function effectiveMetadata(row: MusicMetadataFields): EffectiveMetadata {
       ? row.overrideYear
       : yearBasis === 'agreed'
         ? agreedYear(row.year, row.yearMusicbrainz)
-        : row.year;
+        : plausible(row.year);
 
   const bucketsFromOverride = row.overrideGenres !== null;
   const buckets = bucketsFromOverride
