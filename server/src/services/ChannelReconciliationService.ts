@@ -185,6 +185,14 @@ export class ChannelReconciliationService {
       );
     }
 
+    // Which programs belong to a channel is recorded apart from its lineup,
+    // and the guide and player read that record. Saving the lineup alone left
+    // every replacement program unlinked, so it dropped out of the guide.
+    // Done on every run, not only when something was swapped, so Sync also
+    // repairs a channel whose records had already fallen out of step. It
+    // unlinks programs the lineup no longer holds, too.
+    await this.channelDB.setChannelPrograms(channelId, dedupedItems);
+
     return { channelId, replaced, unresolved, duplicatesRemoved };
   }
 

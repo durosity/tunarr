@@ -242,6 +242,87 @@ describe('ChannelReconciliationService', () => {
     expect(lineup.items[0]).toMatchObject({ id: replacementId });
   });
 
+  describe('keeping the channel\'s program links in step', () => {
+    // Which programs belong to a channel is recorded apart from its lineup,
+    // and the guide reads that record. A swap that only edited the lineup left
+    // every replacement unlinked, which hid items from the guide.
+    const linked = async (kysely: Kysely<DB>, channelId: string) =>
+      (
+        await kysely
+          .selectFrom('channelPrograms')
+          .select('programUuid')
+          .where('channelUuid', '=', channelId)
+          .execute()
+      )
+        .map((r) => r.programUuid)
+        .sort();
+
+    test('links the replacement and unlinks the program it replaced', async ({
+      channelDb,
+      kysely,
+      defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'old-1', title: 'Ep' });
+      const replacementId = await insertProgram(kysely, { state: 'ok', externalKey: 'new-1', title: 'Ep' });
+      await addExternalId(kysely, missingId, 'tvdb', 'show-s1e1');
+      await addExternalId(kysely, replacementId, 'tvdb', 'show-s1e1');
+      const { channel } = await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId));
+      const items = [{ type: 'content' as const, id: missingId, durationMs: 60_000 }];
+      await channelDb.saveLineup(channel.uuid, { items });
+      await channelDb.setChannelPrograms(channel.uuid, items); // as a real channel has
+      expect(await linked(kysely, channel.uuid)).toEqual([missingId]);
+
+      await new ChannelReconciliationService(kysely, channelDb as ChannelDB).reconcileChannel(channel.uuid);
+
+      expect(await linked(kysely, channel.uuid)).toEqual([replacementId]);
+    });
+
+    test('repairs a channel whose links had already fallen out of step, even with nothing to replace', async ({
+      channelDb,
+      kysely,
+      defaultTranscodeConfigId,
+    }) => {
+      const a = await insertProgram(kysely, { externalKey: 'a' });
+      const b = await insertProgram(kysely, { externalKey: 'b' });
+      const { channel } = await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId));
+      const items = [
+        { type: 'content' as const, id: a, durationMs: 60_000 },
+        { type: 'content' as const, id: b, durationMs: 60_000 },
+      ];
+      await channelDb.saveLineup(channel.uuid, { items });
+      await channelDb.setChannelPrograms(channel.uuid, items.slice(0, 1)); // b was never linked
+      expect(await linked(kysely, channel.uuid)).toEqual([a]);
+
+      const result = await new ChannelReconciliationService(kysely, channelDb as ChannelDB).reconcileChannel(channel.uuid);
+
+      expect(result.replaced).toHaveLength(0);
+      expect(await linked(kysely, channel.uuid)).toEqual([a, b].sort());
+    });
+
+    test('links stay unique when the swap leaves a duplicate that is removed', async ({
+      channelDb,
+      kysely,
+      defaultTranscodeConfigId,
+    }) => {
+      const missingId = await insertProgram(kysely, { state: 'missing', externalKey: 'old-2', title: 'Ep' });
+      const replacementId = await insertProgram(kysely, { state: 'ok', externalKey: 'new-2', title: 'Ep' });
+      await addExternalId(kysely, missingId, 'tvdb', 'show-s1e2');
+      await addExternalId(kysely, replacementId, 'tvdb', 'show-s1e2');
+      const { channel } = await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId));
+      const items = [
+        { type: 'content' as const, id: missingId, durationMs: 60_000 },
+        { type: 'content' as const, id: replacementId, durationMs: 60_000 },
+      ];
+      await channelDb.saveLineup(channel.uuid, { items });
+      await channelDb.setChannelPrograms(channel.uuid, items);
+
+      const result = await new ChannelReconciliationService(kysely, channelDb as ChannelDB).reconcileChannel(channel.uuid);
+
+      expect(result.duplicatesRemoved).toBe(1);
+      expect(await linked(kysely, channel.uuid)).toEqual([replacementId]);
+    });
+  });
+
   test('falls back to file path when there is no cross-reference id', async ({
     channelDb,
     kysely,
