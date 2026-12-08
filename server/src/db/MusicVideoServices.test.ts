@@ -7,6 +7,7 @@ import type { CatalogueResult } from '../services/musicVideo/catalogue.ts';
 import { loadMusicVideoFiles } from '../services/musicVideo/musicVideoLibrary.ts';
 import { lineupPoolSignature } from './lineupUtil.ts';
 import { MusicVideoMetadata } from './schema/MusicVideoMetadata.ts';
+import { AdBreakApplicationService } from '../services/AdBreakApplicationService.ts';
 import { faker } from '@faker-js/faker';
 import { SaveableChannel } from '@tunarr/types';
 import tmp from 'tmp-promise';
@@ -1153,5 +1154,94 @@ describe('MusicVideoReviewService', () => {
 
     expect(() => review.setOverride('no such video', { overrideYear: 1990 })).toThrow(ReviewError);
     expect(() => review.setOverride('beck - loser', {})).toThrow(/nothing to change/);
+  });
+});
+
+
+describe('AdBreakApplicationService', () => {
+  const setupAds = async (
+    channelDb: IChannelDB,
+    kysely: Kysely<DB>,
+    defaultTranscodeConfigId: string,
+    config: object,
+  ) => {
+    const videos = [];
+    for (const n of ['One', 'Two', 'Three', 'Four']) {
+      videos.push(await addMusicVideo(kysely, `Artist - ${n}.mp4`));
+    }
+    // The ads live in a filler list, and are NOT already part of the channel.
+    const ads = [
+      await addMusicVideo(kysely, 'Ad - X.mp4', { folder: '/Volumes/Plex/Ads/' }),
+      await addMusicVideo(kysely, 'Ad - Y.mp4', { folder: '/Volumes/Plex/Ads/' }),
+    ];
+    const channelId = (
+      await channelDb.saveChannel(
+        createSaveableChannel(defaultTranscodeConfigId, {
+          name: 'Ads',
+          number: 1800,
+          adBreakConfig: { enabled: true, fillerListId: v4(), everyNItems: 2, ...config } as never,
+        }),
+      )
+    ).channel.uuid;
+    const items = videos.map((id) => ({ type: 'content' as const, id, durationMs: 200_000 }));
+    await channelDb.saveLineup(channelId, { items });
+    await channelDb.setChannelPrograms(channelId, items);
+    const service = new AdBreakApplicationService(
+      channelDb as ChannelDB,
+      { getFillerPrograms: async () => ads.map((uuid) => ({ uuid, duration: 30_000 })) } as never,
+    );
+    return { service, channelId, videos, ads };
+  };
+
+  const contentIds = async (channelDb: IChannelDB, channelId: string) =>
+    [
+      ...new Set(
+        (await channelDb.loadLineup(channelId)).items.flatMap((i) =>
+          i.type === 'content' ? [i.id] : [],
+        ),
+      ),
+    ].sort();
+
+  test("links the ads it inserts to the channel, so the guide and player can resolve them", async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, channelId, videos } = await setupAds(channelDb, kysely, defaultTranscodeConfigId, {
+      target: { mode: 'count', adCount: 1 },
+    });
+
+    const result = await service.applyToChannel(channelId);
+
+    expect(result.breaksInserted).toBe(2);
+    const inLineup = await contentIds(channelDb, channelId);
+    expect(inLineup.length).toBeGreaterThan(videos.length); // some ads went in
+    // Every program in the lineup, ads included, is linked to the channel.
+    expect(await linkedPrograms(kysely, channelId)).toEqual(inLineup);
+  });
+
+  test('re-applying keeps the links in step: an ad that is no longer used is unlinked', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, channelId } = await setupAds(channelDb, kysely, defaultTranscodeConfigId, {
+      target: { mode: 'count', adCount: 1 },
+    });
+
+    for (let i = 0; i < 4; i++) {
+      await service.applyToChannel(channelId);
+      expect(await linkedPrograms(kysely, channelId)).toEqual(await contentIds(channelDb, channelId));
+    }
+  });
+
+  test('leaves the links alone when it skips the channel', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, channelId, videos } = await setupAds(channelDb, kysely, defaultTranscodeConfigId, {
+      enabled: false,
+      target: { mode: 'count', adCount: 1 },
+    });
+
+    const result = await service.applyToChannel(channelId);
+
+    expect(result.skipped).toBeDefined();
+    expect(await linkedPrograms(kysely, channelId)).toEqual([...videos].sort());
   });
 });

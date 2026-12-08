@@ -74,59 +74,118 @@ function pickForCount(
   return picked;
 }
 
+/** How many different combinations to try for each break. Cheap: a break
+ * is a handful of ads. */
+const DURATION_ATTEMPTS = 40;
+
+interface DurationWindow {
+  /** The shortest break that is acceptable. */
+  lo: number;
+  /** The longest break allowed: a break never exceeds this. */
+  hi: number;
+  /** What to aim for within the window. */
+  target: number;
+}
+
+/**
+ * Picks ads for one break so its total length falls inside the window, or as
+ * near it as the available ads allow, and never beyond `hi`.
+ *
+ * Filling greedily, taking ads in shuffled order and skipping any that no
+ * longer fit, can stall well short of the minimum: asked for 8 to 12 minutes
+ * from ads of 2 to 4 minutes, it came out at 7. So several random
+ * combinations are built and the best kept: inside the window first, then the
+ * closest to the target. For a fixed length (lo = hi = target) that means the
+ * closest total at or under it.
+ */
 function pickForDuration(
-  supply: () => FillerCandidate | null,
-  targetDurationMs: number,
+  candidates: readonly FillerCandidate[],
+  { lo, hi, target }: DurationWindow,
   maxConsecutiveMisses = 10,
 ): FillerCandidate[] {
-  const picked: FillerCandidate[] = [];
-  let totalDuration = 0;
-  let consecutiveMisses = 0;
+  const usable = candidates.filter((c) => c.duration > 0 && c.duration <= hi);
+  if (usable.length === 0) {
+    return [];
+  }
 
-  while (
-    totalDuration < targetDurationMs &&
-    consecutiveMisses < maxConsecutiveMisses
-  ) {
-    const candidate = supply();
-    if (!candidate) break; // filler list is empty
+  let best: { picked: FillerCandidate[]; score: [number, number] } | undefined;
 
-    const remaining = targetDurationMs - totalDuration;
-    if (candidate.duration <= 0 || candidate.duration > remaining) {
-      consecutiveMisses++;
+  for (let attempt = 0; attempt < DURATION_ATTEMPTS; attempt++) {
+    const picked: FillerCandidate[] = [];
+    let total = 0;
+    let misses = 0;
+    let pool: FillerCandidate[] = [];
+
+    while (total < target && misses < maxConsecutiveMisses) {
+      if (pool.length === 0) {
+        pool = shuffle(usable);
+      }
+      const candidate = pool.shift()!;
+      if (total + candidate.duration > hi) {
+        misses++;
+        continue;
+      }
+      picked.push(candidate);
+      total += candidate.duration;
+      misses = 0;
+    }
+    if (picked.length === 0) {
       continue;
     }
 
-    picked.push(candidate);
-    totalDuration += candidate.duration;
-    consecutiveMisses = 0;
+    // Never above hi, so the only way to miss the window is to fall short.
+    const score: [number, number] = [
+      Math.max(0, lo - total),
+      Math.abs(total - target),
+    ];
+    if (
+      best === undefined ||
+      score[0] < best.score[0] ||
+      (score[0] === best.score[0] && score[1] < best.score[1])
+    ) {
+      best = { picked, score };
+    }
+    if (score[0] === 0 && score[1] === 0) {
+      break; // can't do better than exactly on target
+    }
   }
 
-  return picked;
+  return best?.picked ?? [];
 }
 
-function resolveBreakDuration(
+function resolveDurationWindow(
   config: Extract<AdBreakConfig['target'], { mode: 'duration' }>,
   randomInt: (min: number, max: number) => number,
-): number {
+): DurationWindow {
   if (
     config.breakDurationMinMs !== undefined &&
     config.breakDurationMaxMs !== undefined
   ) {
-    return randomInt(config.breakDurationMinMs, config.breakDurationMaxMs);
+    const target = randomInt(config.breakDurationMinMs, config.breakDurationMaxMs);
+    return {
+      lo: config.breakDurationMinMs,
+      hi: config.breakDurationMaxMs,
+      target,
+    };
   }
-  return config.breakDurationMs!;
+  // A fixed length: as close as possible, never over.
+  const fixed = config.breakDurationMs!;
+  return { lo: fixed, hi: fixed, target: fixed };
 }
 
 function pickBreak(
   supply: () => FillerCandidate | null,
+  candidates: readonly FillerCandidate[],
   config: AdBreakConfig,
   randomInt: (min: number, max: number) => number,
 ): FillerCandidate[] {
   if (config.target.mode === 'count') {
     return pickForCount(supply, config.target.adCount);
   }
-  const targetDurationMs = resolveBreakDuration(config.target, randomInt);
-  return pickForDuration(supply, targetDurationMs);
+  return pickForDuration(
+    candidates,
+    resolveDurationWindow(config.target, randomInt),
+  );
 }
 
 /**
@@ -170,7 +229,7 @@ export function applyAdBreaksToItems(
       continue;
     }
 
-    const picked = pickBreak(supply, config, randomInt);
+    const picked = pickBreak(supply, fillerCandidates, config, randomInt);
     if (picked.length === 0) {
       continue; // filler list is empty; nothing to insert
     }

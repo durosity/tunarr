@@ -72,6 +72,13 @@ export class AdBreakApplicationService {
         items: result.items,
         startTimeOffsets: result.startTimeOffsets,
       });
+      // The ads come from a filler list, so they aren't part of the channel's
+      // own programs. Which programs belong to a channel is recorded
+      // separately from its lineup, and the guide and player read that record:
+      // without this, they log "Failed to materialize program" for every ad,
+      // the guide comes out empty and now-playing names the wrong video. It
+      // also unlinks ads that a re-apply no longer uses.
+      await this.channelDB.setChannelPrograms(channelId, result.items);
     }
 
     return { channelId, ...result };
