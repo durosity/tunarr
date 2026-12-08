@@ -483,3 +483,85 @@ describe('ArtworkService serveArtwork', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 });
+
+describe('ArtworkService with a stale stored Plex address', () => {
+  // Real data: artwork scanned while Plex was reached through its relay name
+  // (10-0-1-10.<hash>.plex.direct). That hash changes when Plex reissues its
+  // certificate, after which every stored address of that form fails the TLS
+  // check (468 artwork requests returned 502 for exactly this reason).
+  const STALE = 'https://10-0-1-10.a01adc2a10d448e587397d2d568ee0b3.plex.direct:32400';
+
+  const artwork = (sourcePath: string, artworkType: 'poster' | 'banner' = 'poster') =>
+    ({ uuid: v4(), sourcePath, artworkType, cachePath: null }) as unknown as Artwork;
+
+  const serve = (
+    sourcePath: string,
+    mediaSource: { uri: string; type: string; accessToken: string },
+    withSource = true,
+  ) =>
+    makeService({
+      program: { artwork: [artwork(sourcePath)], type: 'episode', mediaSourceId: withSource ? mediaSourceId : null },
+      mediaSource,
+    }).resolveArtwork(v4(), 'program', 'poster');
+
+  const plex = { uri: 'http://10.0.1.10:32400', type: 'plex', accessToken: 'plex-token' };
+
+  test('re-bases a stale plex.direct address onto the media source\'s current one', async () => {
+    const result = await serve(`${STALE}/library/metadata/95475/thumb/1779233674`, plex);
+
+    expect(result.kind).toBe('url');
+    if (result.kind !== 'url') return;
+    expect(result.url).toBe('http://10.0.1.10:32400/library/metadata/95475/thumb/1779233674');
+    // Still authenticated the same way: token as a header, never in the URL.
+    expect(result.headers).toEqual({ 'X-Plex-Token': 'plex-token' });
+    expect(result.url).not.toContain('plex-token');
+  });
+
+  test('keeps the query string', async () => {
+    const result = await serve(`${STALE}/photo/:/transcode?width=300&height=450&url=%2Flibrary%2Fmetadata%2F1%2Fthumb`, plex);
+
+    expect(result.kind === 'url' && result.url).toBe(
+      'http://10.0.1.10:32400/photo/:/transcode?width=300&height=450&url=%2Flibrary%2Fmetadata%2F1%2Fthumb',
+    );
+  });
+
+  test('uses the https scheme and port of the current address when that is what it is', async () => {
+    const result = await serve(`${STALE}/library/metadata/1/art/2`, { ...plex, uri: 'https://plex.example.org:443' });
+
+    expect(result.kind === 'url' && result.url).toBe('https://plex.example.org/library/metadata/1/art/2');
+  });
+
+  test('leaves an address alone when it already matches the media source', async () => {
+    const same = 'http://10.0.1.10:32400/library/metadata/9/thumb/1';
+    const result = await serve(same, plex);
+
+    expect(result.kind === 'url' && result.url).toBe(same);
+  });
+
+  test('leaves a third-party image host alone: only Plex relay names go stale this way', async () => {
+    const tmdb = 'https://image.tmdb.org/t/p/original/abc.jpg';
+    const result = await serve(tmdb, plex);
+
+    expect(result.kind === 'url' && result.url).toBe(tmdb);
+  });
+
+  test('leaves a plain Plex address on another host alone', async () => {
+    const other = 'http://192.168.1.50:32400/library/metadata/9/thumb/1';
+    const result = await serve(other, plex);
+
+    expect(result.kind === 'url' && result.url).toBe(other);
+  });
+
+  test('does not touch a Jellyfin or Emby source', async () => {
+    const stored = `${STALE}/Items/9/Images/Primary`;
+    const result = await serve(stored, { uri: 'http://jf.local:8096', type: 'jellyfin', accessToken: 'jf-token' });
+
+    expect(result.kind === 'url' && result.url).toBe(stored);
+  });
+
+  test('does not touch artwork with no media source (credits)', async () => {
+    const result = await serve(`${STALE}/library/metadata/1/thumb`, plex, false);
+
+    expect(result.kind === 'url' && result.url).toBe(`${STALE}/library/metadata/1/thumb`);
+  });
+});

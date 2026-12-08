@@ -19,7 +19,10 @@ import { KEYS } from '../types/inject.ts';
 import { extractAxiosHeaders } from '../util/axios.ts';
 import { InjectLogger } from '../util/inject.ts';
 import type { Logger } from '../util/logging/LoggerFactory.ts';
-import { buildArtworkSourcePath } from './artworkSourcePath.ts';
+import {
+  buildArtworkSourcePath,
+  rebaseStalePlexUrl,
+} from './artworkSourcePath.ts';
 import { FeatureFlagService } from './FeatureFlagService.ts';
 import { ImageCache } from './ImageCache.ts';
 
@@ -370,7 +373,15 @@ export class ArtworkService {
           break;
       }
 
-      return { kind: 'url', url: url.toString(), headers };
+      // The stored URL may name Plex by a relay address that has since gone
+      // stale; fetch from where the media source is now.
+      const target = rebaseStalePlexUrl(
+        url,
+        mediaSource.uri,
+        mediaSource.type,
+      );
+
+      return { kind: 'url', url: target.toString(), headers };
     }
 
     return { kind: 'file', path: art.sourcePath, artworkType: art.artworkType };
