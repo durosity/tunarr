@@ -275,6 +275,9 @@ export class DirectMigrationProvider implements MigrationProvider {
         migration1796686154: makeMigrationFromSqlFile(
           './sql/0060_familiar_squadron_supreme.sql',
         ),
+        migration1798063051: makeMigrationFromSqlFile(
+          './sql/0061_loose_timeslip.sql',
+        ),
       } satisfies Record<string, TunarrDatabaseMigration>,
       wrapWithTransaction,
     );

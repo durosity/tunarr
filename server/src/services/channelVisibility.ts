@@ -13,6 +13,8 @@ import {
 export interface HasVisibility {
   stealth?: boolean | null;
   visibilityWindow?: VisibilityWindow | null;
+  /** An alternate (see ChannelAlternatesService) is never shown as a channel. */
+  alternateOfChannelId?: string | null;
 }
 
 /** Hidden only because today is outside the channel's date range. */
@@ -28,5 +30,9 @@ export function isChannelHidden(
   channel: HasVisibility,
   now: Date = new Date(),
 ): boolean {
-  return !!channel.stealth || isHiddenByDateRange(channel, now);
+  return (
+    !!channel.stealth ||
+    !!channel.alternateOfChannelId ||
+    isHiddenByDateRange(channel, now)
+  );
 }

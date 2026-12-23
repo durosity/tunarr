@@ -34,6 +34,7 @@ import type { IWorkerPool } from './interfaces/IWorkerPool.ts';
 import { ChannelLineupLock } from './services/ChannelLineupLock.ts';
 import { ChannelReconciliationService } from './services/ChannelReconciliationService.ts';
 import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
+import { ChannelAlternatesService } from './services/alternates/ChannelAlternatesService.ts';
 import { ChannelVisibilityService } from './services/ChannelVisibilityService.ts';
 import { MusicLibraryRefreshService } from './services/musicVideo/MusicLibraryRefreshService.ts';
 import { MusicChannelRuleService } from './services/musicVideo/MusicChannelRuleService.ts';
@@ -129,6 +130,8 @@ const RootModule = new ContainerModule(({ bind }) => {
     .inSingletonScope();
 
   // Remembers which channels were hidden at the last check, so one instance.
+  // Registers a listener on lineup saves, so exactly one instance.
+  container.bind(ChannelAlternatesService).toSelf().inSingletonScope();
   container.bind(ChannelVisibilityService).toSelf().inSingletonScope();
   container.bind(MusicLibraryRefreshService).toSelf().inSingletonScope();
   container.bind(MusicChannelRuleService).toSelf().inSingletonScope();

@@ -1530,6 +1530,8 @@ export class TVGuideService {
       duration: 0,
       stealth: false,
       visibilityWindow: null,
+      alternateOfChannelId: null,
+      alternateOrder: null,
       startTime: 0,
       offline: {
         picture: undefined,

@@ -35,12 +35,30 @@ vi.mock('@/util/logging/LoggerFactory.js', () => {
   };
 });
 
+// What the stand-in alternates service reports: null, or the alternate a
+// channel is showing. Set per test.
+const alternatesState = vi.hoisted(() => ({
+  showing: null as null | { alternateId: string; name: string },
+}));
+
 vi.mock('../container.ts', async () => {
   const { ChannelLineupLock } = await import(
     '../services/ChannelLineupLock.ts'
   );
   const lock = new ChannelLineupLock();
-  return { container: { get: () => lock } };
+  const alternates = {
+    activeFor: () => alternatesState.showing,
+    refresh: async () => [],
+    propagate: async () => {},
+    remove: async () => {},
+    removeAllFor: async () => {},
+  };
+  return {
+    container: {
+      get: (token: { name?: string }) =>
+        token?.name === 'ChannelAlternatesService' ? alternates : lock,
+    },
+  };
 });
 
 import { MirrorNotAllowedError } from '@/db/channel/BasicChannelRepository.js';
@@ -57,6 +75,7 @@ describe('mirror channel routes', () => {
   const reshuffleMirror = vi.fn();
 
   beforeEach(async () => {
+    alternatesState.showing = null;
     exists = true;
     copyChannel.mockReset();
     getChannel.mockReset();
@@ -154,6 +173,22 @@ describe('mirror channel routes', () => {
 
       expect(res.statusCode).toBe(400);
       expect(res.body).toContain('mirror');
+      expect(updateLineup).not.toHaveBeenCalled();
+    });
+
+    it('rejects an edit while an alternate is showing, and says where to edit instead', async () => {
+      alternatesState.showing = { alternateId: 'alt', name: 'Christmas Comedy' };
+      getChannel.mockResolvedValue({ uuid: channelId });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: `/channels/${channelId}/programming`,
+        payload: body,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toContain('Christmas Comedy');
+      expect(res.body).toContain('Alternates');
       expect(updateLineup).not.toHaveBeenCalled();
     });
 

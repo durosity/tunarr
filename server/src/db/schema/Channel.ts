@@ -65,6 +65,20 @@ export const Channel = sqliteTable(
     mirrorOfChannelId: text().references((): AnySQLiteColumn => Channel.uuid, {
       onDelete: 'set null',
     }),
+    // When set, this is not a channel in its own right but an ALTERNATE of that
+    // channel: a complete set of programming (a hand-built list, a schedule, a
+    // music rule, a mirror...) that replaces the parent's for part of the year,
+    // such as Christmas. It is a real channel row so that it is edited with the
+    // ordinary channel screens, but it is never advertised or listed. Its own
+    // visibilityWindow holds the dates it applies on. See
+    // ChannelAlternatesService.
+    alternateOfChannelId: text().references(
+      (): AnySQLiteColumn => Channel.uuid,
+      { onDelete: 'cascade' },
+    ),
+    // Priority among one channel's alternates; when dates overlap the lowest
+    // wins.
+    alternateOrder: integer(),
     subtitlesEnabled: integer({ mode: 'boolean' }).default(false),
     useEtvNext: integer({ mode: 'boolean' }).default(false),
     streamSelectionProfileId: text().references(

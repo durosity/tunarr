@@ -81,9 +81,16 @@ export class ChannelReadOpsRepository {
     });
   }
 
+  /**
+   * Every channel in its own right. Alternates (see ChannelAlternatesService)
+   * are not channels anyone tunes to or sees listed, so they are not here:
+   * this feeds the channel list, the guide, the playlist and the lineup Plex
+   * reads, none of which should ever contain one. Ask for an alternate by id.
+   */
   getAllChannels(): Promise<ChannelOrm[]> {
     return this.db.query.channels
       .findMany({
+        where: (fields, { isNull }) => isNull(fields.alternateOfChannelId),
         orderBy: (fields, { asc }) => asc(fields.number),
       })
       .execute();

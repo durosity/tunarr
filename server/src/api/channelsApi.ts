@@ -3,6 +3,7 @@ import {
   ormChannelToApiChannel,
 } from '@/db/converters/channelConverters.js';
 import { MirrorNotAllowedError } from '@/db/channel/BasicChannelRepository.js';
+import { ChannelAlternatesService } from '@/services/alternates/ChannelAlternatesService.js';
 import { globalOptions } from '@/globals.js';
 import type { ChannelLineupLock } from '@/services/ChannelLineupLock.js';
 import { GlobalScheduler } from '@/services/Scheduler.js';
@@ -359,6 +360,19 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
           return res.status(400).send({ error: profileError });
         }
 
+        // While a channel shows an alternate, its name is the alternate's. A
+        // rename here would be put back to what the channel was called before
+        // when the dates end, so say where to rename it instead. (Saving with
+        // the name unchanged, as the edit form does, is fine.)
+        const showingAlternate = container
+          .get(ChannelAlternatesService)
+          .activeFor(channel.uuid);
+        if (showingAlternate && req.body.name !== channel.name) {
+          return res.status(400).send({
+            error: `This channel is showing its alternate "${showingAlternate.name}" until the dates end, so its name comes from that alternate. Rename the alternate instead (the Alternates tab).`,
+          });
+        }
+
         const channelUpdate = {
           ...req.body,
         };
@@ -421,6 +435,19 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
           await buildMusicRuleChannel(channel.uuid);
         }
 
+        // Properties of an alternate (its name, icon, ad breaks) reach the
+        // channel that is showing it.
+        if (updatedChannel.channel.alternateOfChannelId) {
+          const alternates = container.get(ChannelAlternatesService);
+          const transitions = await alternates.refresh(
+            undefined,
+            updatedChannel.channel.alternateOfChannelId,
+          );
+          if (!transitions.some((t) => t.to === channel.uuid)) {
+            await alternates.propagate(channel.uuid);
+          }
+        }
+
         const subtitlePreferences =
           await req.serverCtx.channelDB.getChannelSubtitlePreferences(
             channel.uuid,
@@ -466,7 +493,16 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
         return res.status(404).send();
       }
 
-      await req.serverCtx.channelDB.deleteChannel(channel.uuid);
+      const alternates = container.get(ChannelAlternatesService);
+      if (channel.alternateOfChannelId) {
+        // Deleting an alternate goes through the service, which gives the
+        // channel its own programming back first if it is showing this one.
+        await alternates.remove(channel.alternateOfChannelId, channel.uuid);
+      } else {
+        // A channel's alternates go with it.
+        await alternates.removeAllFor(channel.uuid);
+        await req.serverCtx.channelDB.deleteChannel(channel.uuid);
+      }
       await req.serverCtx.m3uService.regenerateCache();
 
       try {
@@ -678,6 +714,20 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       );
       if (isNil(existingChannel)) {
         return res.status(404).send();
+      }
+
+      // While an alternate is on the channel its programming is that
+      // alternate's, and is put back to the channel's own when the dates end,
+      // so an edit here would be silently thrown away.
+      const showingAlternate = container
+        .get(ChannelAlternatesService)
+        .activeFor(existingChannel.uuid);
+      if (showingAlternate) {
+        return res
+          .status(400)
+          .send(
+            `This channel is showing its alternate "${showingAlternate.name}" until the dates end, so its programming can't be edited here. Edit the alternate instead (the Alternates tab), or wait until it ends.`,
+          );
       }
 
       // A mirror's lineup is rebuilt from its source whenever the source

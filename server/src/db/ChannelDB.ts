@@ -96,6 +96,10 @@ export class ChannelDB implements IChannelDB {
     return this.channelReadOps.getAllChannels();
   }
 
+  onLineupSaved(listener: (channelId: string) => Promise<void> | void): void {
+    this.lineup.onLineupSaved(listener);
+  }
+
   saveChannel(
     createReq: SaveableChannel,
   ): Promise<

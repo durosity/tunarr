@@ -306,7 +306,29 @@ export class LineupRepository {
       // wait, and a mirror failing to sync mustn't fail the source's save.
       void this.queueMirrorSync(channelId);
     }
+    this.notifyLineupSaved(channelId);
     return LineupRepository.snapshotLineup(db.data);
+  }
+
+  private lineupSavedListeners: Array<(channelId: string) => Promise<void> | void> = [];
+
+  /**
+   * Calls `listener` after any lineup is saved, in the background: it cannot
+   * make the save wait or fail it. Used to carry changes made to an alternate
+   * across to the channel that is showing it.
+   */
+  onLineupSaved(listener: (channelId: string) => Promise<void> | void) {
+    this.lineupSavedListeners.push(listener);
+  }
+
+  private notifyLineupSaved(channelId: string) {
+    for (const listener of this.lineupSavedListeners) {
+      void Promise.resolve()
+        .then(() => listener(channelId))
+        .catch((err) => {
+          this.logger.error(err, 'Lineup listener failed for channel %s', channelId);
+        });
+    }
   }
 
   private mirrorSyncChains = new Map<string, Promise<void>>();
@@ -673,8 +695,12 @@ export class LineupRepository {
   async loadAllLineups(): Promise<
     Record<string, { channel: ChannelOrm; lineup: Lineup }>
   > {
+    // Not alternates: this feeds the guide, which must only know real channels.
     const allChannels = await this.drizzleDB.query.channels
-      .findMany({ orderBy: (fields, { asc }) => asc(fields.number) })
+      .findMany({
+        where: (fields, { isNull }) => isNull(fields.alternateOfChannelId),
+        orderBy: (fields, { asc }) => asc(fields.number),
+      })
       .execute();
     return mapReduceAsyncSeq(
       allChannels,
@@ -693,8 +719,12 @@ export class LineupRepository {
   async loadAllLineupConfigs(
     forceRead: boolean = false,
   ): Promise<Record<string, ChannelAndLineup>> {
+    // Not alternates: schedules and on-demand state are for real channels.
     const allChannels = await this.drizzleDB.query.channels
-      .findMany({ orderBy: (fields, { asc }) => asc(fields.number) })
+      .findMany({
+        where: (fields, { isNull }) => isNull(fields.alternateOfChannelId),
+        orderBy: (fields, { asc }) => asc(fields.number),
+      })
       .execute();
     return asyncMapToRecord(
       allChannels,

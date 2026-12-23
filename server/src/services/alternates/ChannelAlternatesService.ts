@@ -1,0 +1,602 @@
+import { monthDayOf } from '@tunarr/shared/util';
+import type { VisibilityWindow } from '@tunarr/types/schemas';
+import { and, asc, eq, isNotNull, max, min } from 'drizzle-orm';
+import { inject, injectable } from 'inversify';
+import dayjs from 'dayjs';
+import { Channel } from '../../db/schema/Channel.ts';
+import {
+  ChannelAlternateStash,
+  type AlternateStash,
+} from '../../db/schema/ChannelAlternateStash.ts';
+import type { DrizzleDBAccess } from '../../db/schema/index.ts';
+import type { IChannelDB } from '../../db/interfaces/IChannelDB.ts';
+import { KEYS } from '../../types/inject.ts';
+import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
+import { M3uService } from '../M3UService.ts';
+import { MusicChannelRuleService } from '../musicVideo/MusicChannelRuleService.ts';
+import { pickAlternate } from './alternatePicking.ts';
+import { replaceLineupRequest } from './lineupReplace.ts';
+
+/** Something the person asked for that cannot be done, with a reason to show. */
+export class AlternateError extends Error {}
+
+/** How a new alternate's programming is started. */
+export type AlternateStart =
+  /** A copy of the channel's own programming, to adapt. */
+  | { type: 'copy' }
+  /** Nothing in it yet. */
+  | { type: 'blank' }
+  /** A shuffled mirror of another channel, kept in step with it. */
+  | { type: 'mirror'; channelId: string };
+
+export interface AlternateInfo {
+  /** The alternate's own channel id: edit it with the ordinary channel pages. */
+  id: string;
+  name: string;
+  window: VisibilityWindow;
+  order: number;
+  /** Whether it is on the channel right now. */
+  active: boolean;
+}
+
+export interface AlternateTransition {
+  channelId: string;
+  /** The alternate that was showing, if any. */
+  from: string | null;
+  /** The one showing now, if any. */
+  to: string | null;
+}
+
+const DEFAULT_WINDOW: VisibilityWindow = {
+  enabled: false,
+  startMonth: 12,
+  startDay: 1,
+  endMonth: 12,
+  endDay: 25,
+};
+
+/**
+ * Alternate programming: a channel can have any number of alternates, each a
+ * complete set of programming with its own dates, which replaces the channel's
+ * own for those dates and gives it back afterwards. Christmas, Easter, a
+ * promotion.
+ *
+ * An alternate is a real channel row, hidden and never listed (see
+ * getAllChannels), so that it is edited with the same screens as any channel.
+ * The channel it belongs to (the parent) keeps its id, number and place in
+ * Plex throughout; only what is in it changes.
+ *
+ * Switching to an alternate first stores what the parent has (its name, icon,
+ * lineup with any schedule, music rule, mirror link and ad breaks) and then
+ * makes the parent match the alternate. Switching back writes the stored copy
+ * back exactly. The stored copy is written before anything is changed and is
+ * only deleted once the parent is whole again, so a restart halfway through
+ * finishes the job instead of losing the original.
+ */
+@injectable()
+export class ChannelAlternatesService {
+  readonly #logger = LoggerFactory.child({
+    className: ChannelAlternatesService.name,
+  });
+
+  /**
+   * What to do after the channel's name or content changed: rebuild the
+   * playlist and the guide, and let Plex know. Replaceable for tests.
+   */
+  afterChange: (transitions: AlternateTransition[]) => Promise<void> = async () => {
+    await this.m3uService.regenerateCache();
+    try {
+      // Imported here to keep the scheduler out of this module's imports.
+      const [{ GlobalScheduler }, { UpdateXmlTvTask }] = await Promise.all([
+        import('../Scheduler.ts'),
+        import('../../tasks/UpdateXmlTvTask.ts'),
+      ]);
+      // Not awaited: it can take a while, and the switch is already done.
+      GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID)
+        .runNow(true, { force: true })
+        .catch((err: unknown) =>
+          this.#logger.error(err, 'Could not refresh the guide after a switch'),
+        );
+    } catch (err) {
+      this.#logger.error(err, 'Could not refresh the guide after a switch');
+    }
+  };
+
+  /** Where "today" comes from. Replaceable so tests can pick the date. */
+  clock: () => Date = () => new Date();
+
+  constructor(
+    @inject(KEYS.DrizzleDB) private db: DrizzleDBAccess,
+    @inject(KEYS.ChannelDB) private channelDB: IChannelDB,
+    @inject(M3uService) private m3uService: M3uService,
+    @inject(MusicChannelRuleService) private rules: MusicChannelRuleService,
+  ) {
+    // Saving an alternate's programming can start it (it now has content, and
+    // its dates are today) or must reach the channel that is showing it.
+    this.channelDB.onLineupSaved((channelId) => this.#onLineupSaved(channelId));
+  }
+
+  async #onLineupSaved(channelId: string): Promise<void> {
+    const row = this.db
+      .select({ parent: Channel.alternateOfChannelId })
+      .from(Channel)
+      .where(eq(Channel.uuid, channelId))
+      .get();
+    if (!row?.parent) return; // an ordinary channel: nothing to do
+    const transitions = await this.refresh(this.clock(), row.parent);
+    if (!transitions.some((t) => t.to === channelId)) {
+      await this.propagate(channelId);
+    }
+  }
+
+  // --- reading -----------------------------------------------------------
+
+  #alternateRows(parentId: string) {
+    return this.db
+      .select()
+      .from(Channel)
+      .where(eq(Channel.alternateOfChannelId, parentId))
+      .orderBy(asc(Channel.alternateOrder), asc(Channel.number))
+      .all();
+  }
+
+  #stashOf(channelId: string) {
+    return this.db
+      .select()
+      .from(ChannelAlternateStash)
+      .where(eq(ChannelAlternateStash.channelUuid, channelId))
+      .get();
+  }
+
+  list(parentId: string): AlternateInfo[] {
+    const activeId = this.#stashOf(parentId)?.alternateUuid;
+    return this.#alternateRows(parentId).map((row, index) => ({
+      id: row.uuid,
+      name: row.name,
+      window: row.visibilityWindow ?? DEFAULT_WINDOW,
+      order: row.alternateOrder ?? index,
+      active: row.uuid === activeId,
+    }));
+  }
+
+  /** The alternate a channel is showing right now, if it is showing one. */
+  activeFor(channelId: string): { alternateId: string; name: string } | null {
+    const stash = this.#stashOf(channelId);
+    if (!stash) return null;
+    const alt = this.db
+      .select({ name: Channel.name })
+      .from(Channel)
+      .where(eq(Channel.uuid, stash.alternateUuid))
+      .get();
+    return { alternateId: stash.alternateUuid, name: alt?.name ?? '' };
+  }
+
+  // --- creating, changing and removing ----------------------------------
+
+  async create(
+    parentId: string,
+    options: { name: string; window: VisibilityWindow; start: AlternateStart },
+  ): Promise<AlternateInfo> {
+    const parent = await this.channelDB.getChannel(parentId);
+    if (!parent) {
+      throw new AlternateError('That channel does not exist.');
+    }
+    if (parent.alternateOfChannelId) {
+      throw new AlternateError(
+        'This is itself an alternate, and an alternate cannot have alternates.',
+      );
+    }
+
+    let created;
+    switch (options.start.type) {
+      case 'copy': {
+        const showing = this.activeFor(parentId);
+        if (showing) {
+          throw new AlternateError(
+            `This channel is showing "${showing.name}" right now, so its own programming isn't there to copy. Start from blank or a mirror, or copy it once the dates end.`,
+          );
+        }
+        created = await this.#copy(() => this.channelDB.copyChannel(parentId));
+        break;
+      }
+      case 'blank':
+        created = await this.#copy(() => this.channelDB.copyChannel(parentId));
+        await this.#makeBlank(created.channel.uuid);
+        break;
+      case 'mirror': {
+        const sourceId = options.start.channelId;
+        if (sourceId === parentId) {
+          throw new AlternateError('A channel cannot mirror itself.');
+        }
+        const source = await this.channelDB.getChannel(sourceId);
+        if (!source || source.alternateOfChannelId) {
+          throw new AlternateError('Choose an ordinary channel to mirror.');
+        }
+        created = await this.#copy(() =>
+          this.channelDB.copyChannel(sourceId, true, true),
+        );
+        break;
+      }
+    }
+
+    const id = created.channel.uuid;
+    const lastOrder =
+      this.db
+        .select({ n: max(Channel.alternateOrder) })
+        .from(Channel)
+        .where(eq(Channel.alternateOfChannelId, parentId))
+        .get()?.n ?? -1;
+    // Alternates take negative numbers, so they never use up or disturb the
+    // numbering of real channels and can never clash with one.
+    const lowest =
+      this.db.select({ n: min(Channel.number) }).from(Channel).get()?.n ?? 0;
+
+    this.db
+      .update(Channel)
+      .set({
+        alternateOfChannelId: parentId,
+        alternateOrder: lastOrder + 1,
+        number: Math.min(-1, lowest - 1),
+        name: options.name,
+        visibilityWindow: options.window,
+        stealth: true,
+        updatedAt: +dayjs(),
+      })
+      .where(eq(Channel.uuid, id))
+      .run();
+
+    await this.refresh(this.clock(), parentId);
+    return this.list(parentId).find((a) => a.id === id)!;
+  }
+
+  async update(
+    parentId: string,
+    alternateId: string,
+    patch: { name?: string; window?: VisibilityWindow; order?: number },
+  ): Promise<AlternateInfo> {
+    this.#requireOwned(parentId, alternateId);
+    this.db
+      .update(Channel)
+      .set({
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.window !== undefined ? { visibilityWindow: patch.window } : {}),
+        ...(patch.order !== undefined ? { alternateOrder: patch.order } : {}),
+        updatedAt: +dayjs(),
+      })
+      .where(eq(Channel.uuid, alternateId))
+      .run();
+
+    // New dates or order may change which alternate applies; a new name
+    // reaches the channel if this alternate is on it.
+    const transitions = await this.refresh(this.clock(), parentId);
+    if (!transitions.some((t) => t.to === alternateId)) {
+      await this.propagate(alternateId);
+    }
+    return this.list(parentId).find((a) => a.id === alternateId)!;
+  }
+
+  async remove(parentId: string, alternateId: string): Promise<void> {
+    this.#requireOwned(parentId, alternateId);
+    // Give the channel its own programming back first if it is on this one.
+    if (this.#stashOf(parentId)?.alternateUuid === alternateId) {
+      await this.#restore(parentId);
+      await this.afterChange([
+        { channelId: parentId, from: alternateId, to: null },
+      ]);
+    }
+    await this.channelDB.deleteChannel(alternateId);
+    await this.refresh(this.clock(), parentId);
+  }
+
+  /** Removes every alternate of a channel that is about to be deleted. */
+  async removeAllFor(parentId: string): Promise<void> {
+    // The channel is going away, so there is nothing to restore.
+    this.db
+      .delete(ChannelAlternateStash)
+      .where(eq(ChannelAlternateStash.channelUuid, parentId))
+      .run();
+    for (const row of this.#alternateRows(parentId)) {
+      await this.channelDB.deleteChannel(row.uuid);
+    }
+  }
+
+  #requireOwned(parentId: string, alternateId: string) {
+    const row = this.db
+      .select({ parent: Channel.alternateOfChannelId })
+      .from(Channel)
+      .where(eq(Channel.uuid, alternateId))
+      .get();
+    if (!row || row.parent !== parentId) {
+      throw new AlternateError('That alternate does not belong to this channel.');
+    }
+  }
+
+  async #copy<T>(make: () => Promise<T>): Promise<T> {
+    try {
+      return await make();
+    } catch (err) {
+      const cause = (err as { cause?: unknown }).cause ?? err;
+      // The mirror rules (no mirror of a mirror, none of a scheduled channel)
+      // come back as a MirrorNotAllowedError: show its reason as it is.
+      if (
+        cause instanceof Error &&
+        cause.constructor.name === 'MirrorNotAllowedError'
+      ) {
+        throw new AlternateError(cause.message);
+      }
+      throw err;
+    }
+  }
+
+  async #makeBlank(channelId: string) {
+    this.db
+      .update(Channel)
+      .set({ musicRule: null, mirrorOfChannelId: null, adBreakConfig: null })
+      .where(eq(Channel.uuid, channelId))
+      .run();
+    await this.channelDB.saveLineup(channelId, {
+      items: [],
+      startTimeOffsets: [],
+      schedule: null,
+      scheduleSeed: null,
+      scheduleProgramIds: null,
+      rebuildEachCycle: null,
+      cycles: null,
+      nextCycleSnapshot: null,
+      onDemandConfig: null as never,
+    });
+    await this.channelDB.setChannelPrograms(channelId, []);
+  }
+
+  // --- the switching -----------------------------------------------------
+
+  /**
+   * Makes every channel show the right alternate for `now` (or its own
+   * programming, when none applies). Safe to run as often as you like: it only
+   * acts when something has to change, and finishes any switch a restart
+   * interrupted. Returns what changed.
+   */
+  async refresh(
+    now: Date = this.clock(),
+    onlyParentId?: string,
+  ): Promise<AlternateTransition[]> {
+    const parents = new Set<string>();
+    for (const r of this.db
+      .select({ id: Channel.alternateOfChannelId })
+      .from(Channel)
+      .where(isNotNull(Channel.alternateOfChannelId))
+      .all()) {
+      if (r.id) parents.add(r.id);
+    }
+    for (const r of this.db
+      .select({ id: ChannelAlternateStash.channelUuid })
+      .from(ChannelAlternateStash)
+      .all()) {
+      parents.add(r.id);
+    }
+
+    const transitions: AlternateTransition[] = [];
+    for (const parentId of parents) {
+      if (onlyParentId !== undefined && parentId !== onlyParentId) continue;
+      try {
+        const transition = await this.#reconcile(parentId, now);
+        if (transition) transitions.push(transition);
+      } catch (err) {
+        // One channel failing mustn't stop the others being switched.
+        this.#logger.error(
+          err,
+          'Could not switch alternates for channel %s',
+          parentId,
+        );
+      }
+    }
+
+    if (transitions.length > 0) {
+      await this.afterChange(transitions);
+    }
+    return transitions;
+  }
+
+  async #reconcile(
+    parentId: string,
+    now: Date,
+  ): Promise<AlternateTransition | null> {
+    const alternates = this.#alternateRows(parentId);
+    // An alternate with nothing in it yet (just created blank, or cleared)
+    // must not blank the channel on its dates: it doesn't apply until it has
+    // something to show.
+    const withContent = new Set<string>();
+    for (const row of alternates) {
+      if ((await this.channelDB.loadLineup(row.uuid, true)).items.length > 0) {
+        withContent.add(row.uuid);
+      }
+    }
+    const desired = pickAlternate(
+      alternates.flatMap((row, index) =>
+        row.visibilityWindow && withContent.has(row.uuid)
+          ? [
+              {
+                id: row.uuid,
+                order: row.alternateOrder ?? index,
+                window: row.visibilityWindow,
+              },
+            ]
+          : [],
+      ),
+      monthDayOf(now),
+    );
+
+    const stash = this.#stashOf(parentId);
+    const current = stash?.alternateUuid ?? null;
+
+    if (stash?.status === 'applying' && current && current === desired) {
+      // A restart interrupted this switch. Finish it.
+      await this.#apply(parentId, current);
+      return { channelId: parentId, from: null, to: current };
+    }
+    if (desired === current) {
+      return null;
+    }
+
+    if (desired === null) {
+      await this.#restore(parentId);
+    } else {
+      await this.#activate(parentId, desired);
+    }
+    this.#logger.info(
+      'Channel %s switched from %s to %s',
+      parentId,
+      current ?? 'its own programming',
+      desired ?? 'its own programming',
+    );
+    return { channelId: parentId, from: current, to: desired };
+  }
+
+  async #activate(parentId: string, alternateId: string) {
+    const existing = this.#stashOf(parentId);
+    if (existing) {
+      // Moving from one alternate straight to another: keep the stored
+      // original, which is still the parent's own.
+      this.db
+        .update(ChannelAlternateStash)
+        .set({ alternateUuid: alternateId, status: 'applying' })
+        .where(eq(ChannelAlternateStash.channelUuid, parentId))
+        .run();
+    } else {
+      const parent = await this.channelDB.getChannel(parentId);
+      if (!parent) {
+        throw new AlternateError(`Channel ${parentId} does not exist.`);
+      }
+      const stash: AlternateStash = {
+        name: parent.name,
+        icon: parent.icon,
+        musicRule: parent.musicRule ?? null,
+        mirrorOfChannelId: parent.mirrorOfChannelId ?? null,
+        adBreakConfig: parent.adBreakConfig ?? null,
+        lineup: await this.channelDB.loadLineup(parentId, true),
+      };
+      // Stored first, before the parent is touched.
+      this.db
+        .insert(ChannelAlternateStash)
+        .values({
+          channelUuid: parentId,
+          alternateUuid: alternateId,
+          status: 'applying',
+          stash,
+          appliedAt: +dayjs(),
+        })
+        .run();
+    }
+    await this.#apply(parentId, alternateId);
+  }
+
+  /** Makes the parent match the alternate, and marks the switch complete. */
+  async #apply(parentId: string, alternateId: string) {
+    const alt = this.db
+      .select()
+      .from(Channel)
+      .where(eq(Channel.uuid, alternateId))
+      .get();
+    if (!alt) {
+      throw new AlternateError(`Alternate ${alternateId} does not exist.`);
+    }
+    const lineup = await this.channelDB.loadLineup(alternateId, true);
+
+    this.db
+      .update(Channel)
+      .set({
+        name: alt.name,
+        icon: alt.icon,
+        musicRule: alt.musicRule,
+        mirrorOfChannelId: alt.mirrorOfChannelId,
+        adBreakConfig: alt.adBreakConfig,
+        updatedAt: +dayjs(),
+      })
+      .where(eq(Channel.uuid, parentId))
+      .run();
+    await this.channelDB.saveLineup(parentId, replaceLineupRequest(lineup));
+    // Which programs belong to a channel is recorded apart from its lineup,
+    // and the guide and player read that record.
+    await this.channelDB.setChannelPrograms(parentId, lineup.items);
+
+    this.db
+      .update(ChannelAlternateStash)
+      .set({ status: 'active' })
+      .where(eq(ChannelAlternateStash.channelUuid, parentId))
+      .run();
+  }
+
+  async #restore(parentId: string) {
+    const stash = this.#stashOf(parentId);
+    if (!stash) return;
+    const original = stash.stash;
+
+    // Marked while it is being put back, so an interrupted restore is retried.
+    this.db
+      .update(ChannelAlternateStash)
+      .set({ status: 'applying' })
+      .where(eq(ChannelAlternateStash.channelUuid, parentId))
+      .run();
+
+    this.db
+      .update(Channel)
+      .set({
+        name: original.name,
+        icon: original.icon,
+        musicRule: original.musicRule,
+        mirrorOfChannelId: original.mirrorOfChannelId,
+        adBreakConfig: original.adBreakConfig,
+        updatedAt: +dayjs(),
+      })
+      .where(eq(Channel.uuid, parentId))
+      .run();
+    await this.channelDB.saveLineup(
+      parentId,
+      replaceLineupRequest(original.lineup),
+    );
+    await this.channelDB.setChannelPrograms(parentId, original.lineup.items);
+
+    // Only now is the original safely back, so only now is the copy dropped.
+    this.db
+      .delete(ChannelAlternateStash)
+      .where(eq(ChannelAlternateStash.channelUuid, parentId))
+      .run();
+
+    // What the channel held may be out of date: a music rule's videos may have
+    // changed during the season.
+    if (original.musicRule) {
+      try {
+        await this.rules.rebuildChannel(parentId);
+      } catch (err) {
+        this.#logger.warn(
+          err,
+          'Could not rebuild %s after restoring it',
+          parentId,
+        );
+      }
+    }
+  }
+
+  /**
+   * A lineup was saved. If it belongs to an alternate that is on a channel
+   * right now, carry the change across to that channel.
+   */
+  async propagate(channelId: string): Promise<void> {
+    const showing = this.db
+      .select()
+      .from(ChannelAlternateStash)
+      .where(
+        and(
+          eq(ChannelAlternateStash.alternateUuid, channelId),
+          eq(ChannelAlternateStash.status, 'active'),
+        ),
+      )
+      .all();
+    for (const stash of showing) {
+      await this.#apply(stash.channelUuid, channelId);
+      await this.afterChange([
+        { channelId: stash.channelUuid, from: channelId, to: channelId },
+      ]);
+    }
+  }
+}

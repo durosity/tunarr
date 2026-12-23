@@ -33,6 +33,7 @@ import { RefreshMediaSourceLibraryTask } from './RefreshMediaSourceLibraryTask.t
 import { RemoveDanglingProgramsFromSearchTask } from './RemoveDanglingProgramsFromSearchTask.ts';
 import { RollLogFileTask } from './RollLogFileTask.ts';
 import { ScanLibrariesTask } from './ScanLibrariesTask.ts';
+import { ChannelAlternatesTask } from './ChannelAlternatesTask.ts';
 import { ChannelVisibilityTask } from './ChannelVisibilityTask.ts';
 import { MusicLibraryRefreshTask } from './MusicLibraryRefreshTask.ts';
 import { SlotCycleBoundaryTask } from './SlotCycleBoundaryTask.ts';
@@ -53,6 +54,8 @@ const TasksModule = new ContainerModule(({ bind }) => {
   bind(ScanLibrariesTask).toSelf();
   bindAutoFactory(bind, ScanLibrariesTask.KEY, ScanLibrariesTask);
 
+  bind(ChannelAlternatesTask).toSelf();
+  bindAutoFactory(bind, ChannelAlternatesTask.KEY, ChannelAlternatesTask);
   bind(ChannelVisibilityTask).toSelf();
   bindAutoFactory(bind, ChannelVisibilityTask.KEY, ChannelVisibilityTask);
   bind(MusicLibraryRefreshTask).toSelf();

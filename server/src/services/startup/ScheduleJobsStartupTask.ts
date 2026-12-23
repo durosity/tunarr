@@ -1,3 +1,4 @@
+import { ChannelAlternatesTask } from '../../tasks/ChannelAlternatesTask.ts';
 import { ChannelVisibilityTask } from '../../tasks/ChannelVisibilityTask.ts';
 import { MusicLibraryRefreshTask } from '../../tasks/MusicLibraryRefreshTask.ts';
 import { inject, injectable } from 'inversify';
@@ -46,6 +47,19 @@ export class ScheduleJobsStartupTask extends SimpleStartupTask {
         hoursCrontab(xmlTvSettings.refreshHours),
         container.get<() => UpdateXmlTvTask>(KEYS.UpdateXmlTvTaskFactory),
         {},
+      ),
+    );
+
+    // Channels switch to their alternate programming (Christmas, Easter...) on
+    // its dates and back afterwards: noticed within five minutes of midnight.
+    GlobalScheduler.scheduleTask(
+      ChannelAlternatesTask.ID,
+      new ScheduledTask(
+        ChannelAlternatesTask,
+        minutesCrontab(5),
+        container.get<() => ChannelAlternatesTask>(ChannelAlternatesTask.KEY),
+        undefined,
+        { runAtStartup: true },
       ),
     );
 

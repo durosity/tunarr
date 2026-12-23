@@ -12,6 +12,7 @@ import type { LocalMediaSourcePathTable } from './LocalMediaSourcePath.ts';
 import type { MediaSourceTable } from './MediaSource.ts';
 import type { MediaSourceLibraryTable } from './MediaSourceLibrary.ts';
 import type { MikroOrmMigrationsTable } from './MikroOrmMigrations.js';
+import type { ChannelAlternateStashTable } from './ChannelAlternateStash.ts';
 import type { MusicVideoMetadataTable } from './MusicVideoMetadata.ts';
 import type { ProgramTable } from './Program.ts';
 import type { ProgramChapterTable } from './ProgramChapter.ts';
@@ -44,6 +45,7 @@ export interface DB {
   mediaSource: MediaSourceTable;
   mediaSourceLibrary: MediaSourceLibraryTable;
   musicVideoMetadata: MusicVideoMetadataTable;
+  channelAlternateStash: ChannelAlternateStashTable;
   program: ProgramTable;
   programChapter: ProgramChapterTable;
   programExternalId: ProgramExternalIdTable;

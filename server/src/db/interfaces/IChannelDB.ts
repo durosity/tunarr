@@ -60,6 +60,11 @@ export interface IChannelDB {
   ): Promise<Maybe<ChannelOrmWithRelations>>;
 
   getAllChannels(): Promise<ChannelOrm[]>;
+  /**
+   * Called (in the background) after any lineup is saved. Cannot delay or fail
+   * the save.
+   */
+  onLineupSaved(listener: (channelId: string) => Promise<void> | void): void;
 
   getChannelAndPrograms(
     uuid: string,

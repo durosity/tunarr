@@ -420,6 +420,10 @@ export class BasicChannelRepository {
           // Set explicitly: channelFields carries every source column, so
           // a plain copy of a mirror would otherwise inherit its link.
           mirrorOfChannelId: mirror ? channel.uuid : null,
+          // A copy is an ordinary channel, even of an alternate: the caller
+          // that wants an alternate makes it one afterwards.
+          alternateOfChannelId: null,
+          alternateOrder: null,
           number: maxNumber + 1,
           icon: channel.icon,
           offline: channel.offline,

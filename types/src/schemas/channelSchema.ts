@@ -214,6 +214,9 @@ export const ChannelSchema = z.object({
   // Read-only: whether the channel is hidden right now because today is
   // outside its visibilityWindow. Stealth is NOT changed by it.
   hiddenByDateRange: z.boolean().optional(),
+  // Read-only: set on an ALTERNATE (alternate programming for another channel,
+  // see the alternates API); such a channel is never listed or advertised.
+  alternateOfChannelId: z.string().optional(),
   // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
   // Present when this channel's lineup is managed as a shuffled mirror of
   // another channel.
@@ -254,6 +257,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   sessions: true,
   mirrorOfChannelId: true, // Read-only; only mirror creation sets it
   hiddenByDateRange: true, // Read-only; computed from visibilityWindow
+  alternateOfChannelId: true, // Read-only; only the alternates API sets it
 })
   .partial({
     onDemand: true,
