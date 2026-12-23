@@ -978,15 +978,23 @@ msgstr "Automatico"
 msgid "Average program length: {0}"
 msgstr "Durata media dei programmi: {0}"
 
-#. placeholder {0}: parent?.name ?? 'the channel'
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "Back to {0}"
+#~ msgid "Back to {0}"
+#~ msgstr ""
+
+#. placeholder {0}: parent.number
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Back to channel {0}"
 msgstr ""
 
 #: src/pages/channels/RandomSlotEditorPage.tsx
 #: src/pages/channels/TimeSlotEditorPage.tsx
 msgid "Back to Programming"
 msgstr "Torna alla programmazione"
+
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Back to the channel"
+msgstr ""
 
 #: src/components/settings/general/GeneralSettingsForm.tsx
 msgid "Backups"
@@ -5929,10 +5937,17 @@ msgstr "Questa espressione non si può mostrare in modalità semplice. Modifical
 msgid "This filler list has no programs and will be ignored."
 msgstr "Questa lista filler non ha programmi e verrà ignorata."
 
-#. placeholder {0}: parent?.name ?? 'another channel'
-#. placeholder {1}: parent?.name ?? 'that channel'
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
+#~ msgid "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
+#~ msgstr ""
+
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This is alternate programming for another channel. It isn't a channel of its own: on its dates it takes over that channel, and gives it back afterwards."
+msgstr ""
+
+#. placeholder {0}: parent.number
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates it takes over that channel (its name and programmes), and gives it back afterwards."
 msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx

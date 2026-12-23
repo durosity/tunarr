@@ -1103,15 +1103,23 @@ msgstr "Average program length: {0}"
 #~ msgid "Back"
 #~ msgstr "Back"
 
-#. placeholder {0}: parent?.name ?? 'the channel'
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "Back to {0}"
-msgstr "Back to {0}"
+#~ msgid "Back to {0}"
+#~ msgstr "Back to {0}"
+
+#. placeholder {0}: parent.number
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Back to channel {0}"
+msgstr "Back to channel {0}"
 
 #: src/pages/channels/RandomSlotEditorPage.tsx
 #: src/pages/channels/TimeSlotEditorPage.tsx
 msgid "Back to Programming"
 msgstr "Back to Programming"
+
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Back to the channel"
+msgstr "Back to the channel"
 
 #: src/components/settings/general/GeneralSettingsForm.tsx
 msgid "Backups"
@@ -6446,11 +6454,18 @@ msgstr "This expression can't be represented in Basic mode. Edit it in CEL mode 
 msgid "This filler list has no programs and will be ignored."
 msgstr "This filler list has no programs and will be ignored."
 
-#. placeholder {0}: parent?.name ?? 'another channel'
-#. placeholder {1}: parent?.name ?? 'that channel'
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
-msgstr "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
+#~ msgid "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
+#~ msgstr "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
+
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This is alternate programming for another channel. It isn't a channel of its own: on its dates it takes over that channel, and gives it back afterwards."
+msgstr "This is alternate programming for another channel. It isn't a channel of its own: on its dates it takes over that channel, and gives it back afterwards."
+
+#. placeholder {0}: parent.number
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates it takes over that channel (its name and programmes), and gives it back afterwards."
+msgstr "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates it takes over that channel (its name and programmes), and gives it back afterwards."
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
 msgid "This is the default profile. The built-in profile will become the default."

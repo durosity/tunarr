@@ -34,16 +34,30 @@ export function ChannelAlternateBanner({ channel }: { channel: Channel }) {
             size="small"
             color="inherit"
           >
-            <Trans>Back to {parent?.name ?? 'the channel'}</Trans>
+            {parent ? (
+              <Trans>Back to channel {parent.number}</Trans>
+            ) : (
+              <Trans>Back to the channel</Trans>
+            )}
           </RouterButtonLink>
         }
       >
-        <Trans>
-          This is alternate programming for {parent?.name ?? 'another channel'}.
-          It isn't a channel of its own: on its dates it takes over{' '}
-          {parent?.name ?? 'that channel'}, which then keeps this name and these
-          programmes until the dates end.
-        </Trans>
+        {/* The channel is named by number, not name: while this is showing,
+            the channel has this alternate's name, so its name would only
+            confuse. */}
+        {parent ? (
+          <Trans>
+            This is alternate programming for channel {parent.number}. It isn't
+            a channel of its own: on its dates it takes over that channel (its
+            name and programmes), and gives it back afterwards.
+          </Trans>
+        ) : (
+          <Trans>
+            This is alternate programming for another channel. It isn't a
+            channel of its own: on its dates it takes over that channel, and
+            gives it back afterwards.
+          </Trans>
+        )}
       </Alert>
     );
   }

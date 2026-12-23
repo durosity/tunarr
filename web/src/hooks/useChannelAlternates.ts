@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '@/helpers/apiError.ts';
 import { invalidateTaggedQueries } from '@/helpers/queryUtil.ts';
 import { useLingui } from '@lingui/react/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useSnackbar } from 'notistack';
 
 export type NewAlternate = CreateChannelAlternateData['body'];
@@ -33,13 +34,17 @@ export const useChannelAlternateActions = (channelId: string) => {
   const { t } = useLingui();
   const snackbar = useSnackbar();
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   // Changing an alternate can change what the channel itself shows (its
-  // name, its programming), so every channel query is refreshed too.
-  const refresh = () =>
+  // name, its programming), so every channel query is refreshed too, and the
+  // page's own loaded data (the breadcrumb takes the channel's name from it).
+  const refresh = () => {
     queryClient
       .invalidateQueries({ predicate: invalidateTaggedQueries('Channels') })
       .catch(console.error);
+    router.invalidate().catch(console.error);
+  };
 
   const onError = (err: unknown) => {
     console.error(err);

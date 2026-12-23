@@ -153,7 +153,7 @@ export default function ChannelProgrammingPage() {
           </Trans>
         </Alert>
       )}
-      {isMirror && (
+      {isMirror && !isShowingAlternate && (
         <Alert
           sx={{ mb: 2 }}
           severity="info"

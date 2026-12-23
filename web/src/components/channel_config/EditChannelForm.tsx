@@ -415,7 +415,10 @@ export function EditChannelForm({
               <ChannelAlternatesConfig channelId={channel.id} />
             </EditChannelTabPanel>
           )}
-          <ChannelEditActions isNewChannel={isNew} />
+          {/* Alternates are changed straight away, so there is nothing to save. */}
+          {currentTab !== 'alternates' && (
+            <ChannelEditActions isNewChannel={isNew} />
+          )}
         </Box>
       </FormProvider>
       {!isNew && (
