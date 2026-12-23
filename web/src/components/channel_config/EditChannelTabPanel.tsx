@@ -43,7 +43,14 @@ interface EditChannelTabPanelProps {
   currentValue: EditChannelTabs;
   value: EditChannelTabs;
 }
-export type EditChannelTabs = 'properties' | 'flex' | 'epg' | 'ffmpeg' | 'adBreaks' | 'musicRule';
+export type EditChannelTabs =
+  | 'properties'
+  | 'flex'
+  | 'epg'
+  | 'ffmpeg'
+  | 'adBreaks'
+  | 'musicRule'
+  | 'alternates';
 
 export type EditChannelTabProps = {
   value: EditChannelTabs;

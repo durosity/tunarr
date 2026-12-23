@@ -482,6 +482,14 @@ msgstr ""
 msgid "24-hour"
 msgstr "24 小时制"
 
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "A copy of this channel's programming (not available while it is showing an alternate)"
+msgstr ""
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "A copy of this channel's programming, to change afterwards"
+msgstr ""
+
 #: src/components/fillers/FillerListsView.tsx
 msgid "A filler list holds videos that play during flex time, the parts of a channel with no program scheduled."
 msgstr ""
@@ -497,6 +505,10 @@ msgstr ""
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
 msgid "A root path to scan for media. Local sources can search many different paths."
 msgstr "要扫描媒体文件的根路径。本地媒体源可以配置多个路径。"
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "A shuffled mirror of another channel, kept in step with it"
+msgstr ""
 
 #: src/components/smart_collections/SmartCollectionsView.tsx
 msgid "A smart collection saves a library search. It picks up new items that match as your library grows, but it doesn't change programming already on a channel."
@@ -559,6 +571,7 @@ msgid "Ad Filler List"
 msgstr ""
 
 #: src/components/channel_config/AddProgrammingButton.tsx
+#: src/components/channel_config/AlternateDialog.tsx
 #: src/components/library/ProgramListItem.tsx
 #: src/components/settings/AddPlexServer.tsx
 #: src/components/settings/media_source/AddMediaSourceButton.tsx
@@ -591,6 +604,11 @@ msgstr "添加筛选表达式以微调搜索结果"
 #: src/components/channel_config/AddSelectedMediaButton.tsx
 #~ msgid "Add all selected programs to channel"
 #~ msgstr "Add all selected programs to channel"
+
+#: src/components/channel_config/AlternateDialog.tsx
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Add alternate programming"
+msgstr ""
 
 #: src/components/programming_controls/AddBreaksModal.tsx
 msgid "Add Breaks"
@@ -844,6 +862,10 @@ msgstr "按字母顺序"
 msgid "Alphabetically"
 msgstr "按字母顺序"
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Alternate programming replaces this channel's own on certain dates every year, then gives it back: Christmas, Easter, a promotion. Each one is a full set of programming with its own dates, set up in the same way as any channel, and it can be anything a channel can be. The channel keeps its number, so Plex and your clients see the same channel with a new name and new programmes."
+msgstr ""
+
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 #~ msgid "Alternate programs in blocks. You can pick the number of programs in each block, whether episodes play in order, and whether shows take turns or come up at random."
 #~ msgstr ""
@@ -1081,6 +1103,11 @@ msgstr "平均节目时长：{0}"
 #~ msgid "Back"
 #~ msgstr "返回"
 
+#. placeholder {0}: parent?.name ?? 'the channel'
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Back to {0}"
+msgstr ""
+
 #: src/pages/channels/RandomSlotEditorPage.tsx
 #: src/pages/channels/TimeSlotEditorPage.tsx
 msgid "Back to Programming"
@@ -1243,6 +1270,7 @@ msgstr "计算一种所有节目同时结束的排期，从而形成完美循环
 msgid "Calculating Slots..."
 msgstr "正在计算时段…"
 
+#: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channels/BulkAssignFillersDialog.tsx
 #: src/components/channels/BulkAssignFillersDialog.tsx
 #: src/components/channels/ChannelDeleteDialog.tsx
@@ -1318,6 +1346,10 @@ msgstr ""
 msgid "CEL expression. Use \"true\" to always match."
 msgstr ""
 
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Change name and dates"
+msgstr ""
+
 #: src/components/settings/general/GeneralSettingsForm.tsx
 msgid "Change the verbosity of specific categories of logs. Useful if debugging a specific feature."
 msgstr "调整特定日志分类的详细程度，便于调试具体功能。"
@@ -1375,6 +1407,11 @@ msgstr "频道设置已保存！"
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Channel Stream Mode"
 msgstr "频道流模式"
+
+#: src/components/channel_config/AlternateDialog.tsx
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Channel to mirror"
+msgstr ""
 
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
@@ -1449,6 +1486,10 @@ msgstr ""
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
 msgid "Christmas"
+msgstr ""
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Christmas Comedy"
 msgstr ""
 
 #: src/components/channel_config/SelectedProgrammingActions.tsx
@@ -1736,6 +1777,10 @@ msgstr ""
 msgid "Couldn't create a mirror of this channel."
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Couldn't load this channel's alternates."
+msgstr ""
+
 #: src/hooks/useMusicVideoMetadata.ts
 msgid "Couldn't rebuild this channel. Check the server logs for details."
 msgstr ""
@@ -1886,9 +1931,15 @@ msgstr "深色"
 msgid "Data Directory:"
 msgstr "数据目录："
 
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Dates"
+msgstr ""
+
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 msgid "Day"
@@ -1946,6 +1997,7 @@ msgstr ""
 msgid "Default profile"
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 #: src/components/channels/ChannelDeleteDialog.tsx
 #: src/components/channels/ChannelsDeleteDialog.tsx
@@ -1977,6 +2029,11 @@ msgstr "删除"
 #: src/components/smart_collections/SmartCollectionsView.tsx
 msgid "Delete \"{0}\""
 msgstr "删除「{0}」"
+
+#. placeholder {0}: deleting?.name ?? ''
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Delete \"{0}\"?"
+msgstr ""
 
 #. placeholder {0}: collection.name
 #. placeholder {0}: filler.name
@@ -2267,6 +2324,10 @@ msgstr ""
 msgid "Eager"
 msgstr "即时"
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Earlier wins when dates overlap"
+msgstr ""
+
 #: src/components/custom-shows/CustomShowCard.tsx
 #: src/components/custom-shows/CustomShowsView.tsx
 #: src/components/custom-shows/CustomShowsView.tsx
@@ -2316,6 +2377,10 @@ msgstr "编辑垫片列表"
 msgid "Edit Flex Time"
 msgstr "编辑弹性时间"
 
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "Edit it"
+msgstr ""
+
 #: src/components/settings/media_source/MediaSourceCard.tsx
 #: src/components/settings/media_source/MediaSourcesView.tsx
 #: src/components/settings/media_source/MediaSourcesView.tsx
@@ -2334,6 +2399,10 @@ msgstr "编辑媒体源"
 
 #: src/components/profiles/StreamSelectionProfileSelect.tsx
 msgid "Edit profile"
+msgstr ""
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Edit programming"
 msgstr ""
 
 #: src/components/slot_scheduler/RandomSlotTable.tsx
@@ -2669,6 +2738,10 @@ msgstr ""
 
 #: src/components/channel_config/ChannelAdBreakConfig.tsx
 msgid "every item"
+msgstr ""
+
+#: src/components/channel_config/MonthDayRangePicker.tsx
+msgid "Every year. Both days are included, and a range can cross New Year, e.g. 20 December to 5 January."
 msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
@@ -3055,6 +3128,7 @@ msgid "Frequency"
 msgstr "频率"
 
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
 msgid "From"
 msgstr ""
 
@@ -3444,6 +3518,10 @@ msgstr "上次同步"
 #: src/components/custom-shows/EditCustomShowForm.tsx
 msgid "Last synced {0}"
 msgstr "上次同步于 {0}"
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Later loses when dates overlap"
+msgstr ""
 
 #: src/components/slot_scheduler/MidRollConfigPanel.tsx
 msgid "Lazy"
@@ -3871,6 +3949,8 @@ msgstr "修改节目编排"
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
 msgid "Month"
 msgstr "月"
 
@@ -3894,11 +3974,13 @@ msgstr ""
 msgid "move"
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
 msgid "Move down"
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
 #: src/components/profiles/StreamSelectionRuleEditor.tsx
 msgid "Move up"
@@ -3995,12 +4077,20 @@ msgstr "必须填写有效的 URL，或留空。"
 msgid "Name"
 msgstr "名称"
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Name and dates"
+msgstr ""
+
 #: src/components/settings/media_source/EmbyServerEditDialog.tsx
 #: src/components/settings/media_source/JelllyfinServerEditDialog.tsx
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
 #: src/components/settings/media_source/PlexServerEditDialog.tsx
 msgid "Name can only contain alphanumeric characters, dashes, and underscores"
 msgstr "名称只能包含字母、数字、连字符和下划线"
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Name while it's showing"
+msgstr ""
 
 #: src/components/settings/media_source/LocalMediaEditDialog.tsx
 msgid "Need at least one path"
@@ -4103,6 +4193,10 @@ msgstr ""
 #: src/pages/channels/ChannelsPage.tsx
 #~ msgid "No active sessions"
 #~ msgstr "暂无活动会话"
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "No alternates yet."
+msgstr ""
 
 #: src/hooks/useApplyAdBreaks.ts
 msgid "No breaks were inserted -- check the ad break settings and filler list for this channel."
@@ -4283,6 +4377,10 @@ msgstr "未找到！"
 msgid "Not looked up yet."
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Not now"
+msgstr ""
+
 #: src/components/MediaSourceLibraryTable.tsx
 msgid "Not synced"
 msgstr ""
@@ -4297,6 +4395,10 @@ msgstr ""
 
 #: src/components/channel_config/MusicVideoReviewDialog.tsx
 msgid "Nothing was found for this video."
+msgstr ""
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Nothing: I'll add the programming next"
 msgstr ""
 
 #: src/components/channels/ChannelCard.tsx
@@ -4336,6 +4438,10 @@ msgstr ""
 
 #: src/pages/settings/ScannerSettingsPage.tsx
 msgid "Off"
+msgstr ""
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "On"
 msgstr ""
 
 #: src/pages/settings/ScannerSettingsPage.tsx
@@ -4810,6 +4916,7 @@ msgstr ""
 msgid "Programs Too Long"
 msgstr "节目过长"
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
 #: src/components/channel_config/EditChannelForm.tsx
 msgid "Properties"
 msgstr "属性"
@@ -5272,6 +5379,7 @@ msgstr "运行中…"
 msgid "Sample rate cannot be changed when copying input audio"
 msgstr "复制输入音频时无法修改采样率"
 
+#: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channel_config/ChannelEditActions.tsx
 #: src/components/channel_config/ChannelEditActions.tsx
 #: src/components/channel_config/ChannelProgrammingConfig.tsx
@@ -5643,6 +5751,15 @@ msgstr ""
 msgid "Show/Hide search"
 msgstr ""
 
+#. placeholder {0}: data.showing.name
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Showing \"{0}\" right now. It goes back to this channel's own programming when its dates end."
+msgstr ""
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Showing now"
+msgstr ""
+
 #: src/components/channels/ChannelPrograms.tsx
 #: src/hooks/programming_controls/useSlotProgramOptions.ts
 msgid "Shows"
@@ -5840,6 +5957,10 @@ msgstr "特别篇"
 msgid "Start"
 msgstr "开始"
 
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Start from"
+msgstr ""
+
 #: src/components/programming_controls/AddRestrictHoursModal.tsx
 #: src/components/slot_scheduler/EditTimeSlotDialogContent.tsx
 #: src/components/slot_scheduler/TimeSlotTable.tsx
@@ -6028,6 +6149,10 @@ msgstr ""
 msgid "Switch to light mode"
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "Switched off"
+msgstr ""
+
 #: src/components/MediaSourceLibraryTable.tsx
 #: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "Sync"
@@ -6121,6 +6246,19 @@ msgstr "测试播放"
 #: src/pages/system/TroubleshootPage.tsx
 msgid "Test Transcode"
 msgstr "测试转码"
+
+#: src/components/channel_config/AlternateDialog.tsx
+#: src/hooks/useChannelAlternates.ts
+msgid "That didn't work. Check the server logs for details."
+msgstr ""
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "The channel is showing this right now. It will go back to its own programming straight away."
+msgstr ""
+
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "The channel takes this name on these dates, and goes back to its own name afterwards."
+msgstr ""
 
 #: src/components/programming_controls/AddRestrictHoursModal.tsx
 msgid "The channel's regular programming between the specified hours. Flex time will fill up the remaining hours."
@@ -6237,6 +6375,10 @@ msgstr "此功能可将特定剧集安排在一天或一周中的特定时段播
 msgid "This allows you to pick the weights for each of the shows, so you can decide that some shows should be less frequent than other shows."
 msgstr "此功能可让你为每部剧设置权重，从而让某些剧集的播出频率低于其他剧集。"
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+msgid "This alternate and its programming will be deleted. The channel itself isn't affected."
+msgstr ""
+
 #: src/pages/channels/RandomSlotEditorPage.tsx
 msgid "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
 msgstr "此频道已有时段排期。一个频道同一时间只能使用一种排期方式，在此保存排期会移除现有的时段排期。"
@@ -6254,6 +6396,11 @@ msgstr ""
 #: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "This channel is set up to use <0>{0}Slots</0> for programming. Any manual changes on this page will likely make this channel stop adhering to that schedule."
 msgstr "此频道已配置为使用<0>{0}时段</0>编排节目。在此页面进行的任何手动修改都可能导致该频道不再遵循原排期。"
+
+#. placeholder {0}: showing.name
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This channel is showing its alternate \"{0}\" until the dates end, so its own name and programming can't be changed here. Edit the alternate instead, or wait until it ends."
+msgstr ""
 
 #: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "This channel keeps its current programs but will no longer use its slot schedule. You can then edit the programs by hand on this page."
@@ -6297,6 +6444,12 @@ msgstr ""
 
 #: src/components/slot_scheduler/SlotFillerDialogPanel.tsx
 msgid "This filler list has no programs and will be ignored."
+msgstr ""
+
+#. placeholder {0}: parent?.name ?? 'another channel'
+#. placeholder {1}: parent?.name ?? 'that channel'
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+msgid "This is alternate programming for {0}. It isn't a channel of its own: on its dates it takes over {1}, which then keeps this name and these programmes until the dates end."
 msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx
@@ -6700,6 +6853,7 @@ msgid "Unreachable"
 msgstr ""
 
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
+#: src/components/channel_config/MonthDayRangePicker.tsx
 msgid "Until"
 msgstr ""
 
@@ -6728,6 +6882,10 @@ msgstr "链接"
 #: src/pages/system/TroubleshootPage.tsx
 msgid "Use channel default"
 msgstr "使用频道默认设置"
+
+#: src/components/channel_config/MonthDayRangePicker.tsx
+msgid "Use Christmas dates (1 Dec to 25 Dec)"
+msgstr ""
 
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 msgid "Use Christmas dates (1 Dec to 26 Dec)"

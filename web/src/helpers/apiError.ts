@@ -20,5 +20,16 @@ export function getApiErrorMessage(error: unknown): string | undefined {
     return data.message;
   }
 
+  // Some routes report a refusal as { error: "..." }.
+  if (
+    typeof data === 'object' &&
+    data !== null &&
+    'error' in data &&
+    typeof data.error === 'string' &&
+    data.error.trim().length > 0
+  ) {
+    return data.error;
+  }
+
   return undefined;
 }

@@ -8,6 +8,8 @@ import { useDeleteChannelSchedule } from '@/hooks/useDeleteChannelSchedule.ts';
 import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
 import { useApplyAdBreaks } from '@/hooks/useApplyAdBreaks.ts';
 import { useChannels } from '@/hooks/useChannels.ts';
+import { ChannelAlternateBanner } from '@/components/channel_config/ChannelAlternateBanner.tsx';
+import { useChannelAlternates } from '@/hooks/useChannelAlternates.ts';
 import { useRebuildMusicChannel } from '@/hooks/useMusicVideoMetadata.ts';
 import { useReshuffleMirror } from '@/hooks/useReshuffleMirror.ts';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -37,10 +39,13 @@ export default function ChannelProgrammingPage() {
   const { reshuffle, isReshuffling } = useReshuffleMirror();
   const { data: allChannels } = useChannels();
   const { rebuild, isRebuilding } = useRebuildMusicChannel();
+  // While an alternate is on the channel, its programming is that alternate's.
+  const { data: alternates } = useChannelAlternates(channelId, !channel.alternateOfChannelId);
+  const isShowingAlternate = !!alternates?.showing;
   const isMirror = !!channel.mirrorOfChannelId;
   const isRuleChannel = !!channel.musicRule;
   // Both kinds have a lineup that is computed, not chosen by hand.
-  const isManaged = isMirror || isRuleChannel;
+  const isManaged = isMirror || isRuleChannel || isShowingAlternate;
   const mirrorSource = channel.mirrorOfChannelId
     ? allChannels.find((c) => c.id === channel.mirrorOfChannelId)
     : undefined;
@@ -72,7 +77,7 @@ export default function ChannelProgrammingPage() {
           {channel.name}
         </Typography>
         <Box>
-          {isRuleChannel ? (
+          {isShowingAlternate ? null : isRuleChannel ? (
             <>
               <Button
                 variant="outlined"
@@ -131,7 +136,8 @@ export default function ChannelProgrammingPage() {
           />
         </Box>
       </Stack>
-      {isRuleChannel && (
+      <ChannelAlternateBanner channel={channel} />
+      {isRuleChannel && !isShowingAlternate && (
         <Alert
           sx={{ mb: 2 }}
           severity="info"

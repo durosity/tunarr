@@ -32,6 +32,8 @@ import ChannelEditActions from './ChannelEditActions.tsx';
 import ChannelEpgConfig from './ChannelEpgConfig.tsx';
 import { ChannelFlexConfig } from './ChannelFlexConfig.tsx';
 import { ChannelAdBreakConfig } from './ChannelAdBreakConfig.tsx';
+import { ChannelAlternateBanner } from './ChannelAlternateBanner.tsx';
+import { ChannelAlternatesConfig } from './ChannelAlternatesConfig.tsx';
 import { ChannelMusicRuleConfig } from './ChannelMusicRuleConfig.tsx';
 import { ChannelPropertiesEditor } from './ChannelPropertiesEditor.tsx';
 import ChannelTranscodingConfig from './ChannelTranscodingConfig.tsx';
@@ -183,6 +185,13 @@ const EditChannelTabsProps: EditChannelTabProps[] = [
     value: 'musicRule',
     description: 'Music Rule',
     fields: ['musicRule'],
+  },
+  {
+    // Not part of the form: alternates are added, changed and deleted
+    // straight away, each being a channel of its own.
+    value: 'alternates',
+    description: 'Alternates',
+    fields: [],
   },
 ];
 
@@ -358,8 +367,16 @@ export function EditChannelForm({
     );
   };
 
+  // An alternate can't have alternates of its own, and a channel that hasn't
+  // been saved yet has nothing to attach them to.
+  const visibleTabs = EditChannelTabsProps.filter(
+    (tab) =>
+      tab.value !== 'alternates' || (!isNew && !channel.alternateOfChannelId),
+  );
+
   return (
     <Paper sx={{ p: 2 }}>
+      {!isNew && <ChannelAlternateBanner channel={channel} />}
       <Box sx={{ borderColor: 'primary', borderBottom: 1 }}>
         <Tabs
           value={currentTab}
@@ -367,7 +384,7 @@ export function EditChannelForm({
           variant="scrollable"
           allowScrollButtonsMobile
         >
-          {EditChannelTabsProps.map(renderTab)}
+          {visibleTabs.map(renderTab)}
         </Tabs>
       </Box>
       <FormProvider {...formMethods}>
@@ -393,6 +410,11 @@ export function EditChannelForm({
           <EditChannelTabPanel value="musicRule" currentValue={currentTab}>
             <ChannelMusicRuleConfig />
           </EditChannelTabPanel>
+          {!isNew && !channel.alternateOfChannelId && (
+            <EditChannelTabPanel value="alternates" currentValue={currentTab}>
+              <ChannelAlternatesConfig channelId={channel.id} />
+            </EditChannelTabPanel>
+          )}
           <ChannelEditActions isNewChannel={isNew} />
         </Box>
       </FormProvider>

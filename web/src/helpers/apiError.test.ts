@@ -20,6 +20,18 @@ const responseError = (data: unknown) =>
   );
 
 describe('getApiErrorMessage', () => {
+  test('returns the error field some routes use for a refusal', () => {
+    expect(
+      getApiErrorMessage(
+        responseError({ error: 'This channel is showing its alternate "Christmas"' }),
+      ),
+    ).toBe('This channel is showing its alternate "Christmas"');
+  });
+
+  test('ignores a blank error field', () => {
+    expect(getApiErrorMessage(responseError({ error: '  ' }))).toBeUndefined();
+  });
+
   test('returns a plain string body', () => {
     const message =
       'Slot 0 references playlist abc, which has no content to schedule';

@@ -3020,6 +3020,7 @@ export type GetChannelsResponses = {
             endDay: number;
         };
         hiddenByDateRange?: boolean;
+        alternateOfChannelId?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3288,6 +3289,7 @@ export type CreateChannelV2Responses = {
             endDay: number;
         };
         hiddenByDateRange?: boolean;
+        alternateOfChannelId?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3479,6 +3481,7 @@ export type GetChannelsByNumberV2Responses = {
             endDay: number;
         };
         hiddenByDateRange?: boolean;
+        alternateOfChannelId?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3745,6 +3748,7 @@ export type PutApiChannelsByIdResponses = {
             endDay: number;
         };
         hiddenByDateRange?: boolean;
+        alternateOfChannelId?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -5813,6 +5817,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                         endDay: number;
                     };
                     hiddenByDateRange?: boolean;
+                    alternateOfChannelId?: string;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6211,6 +6216,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                         endDay: number;
                     };
                     hiddenByDateRange?: boolean;
+                    alternateOfChannelId?: string;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -11581,6 +11587,243 @@ export type GetApiGuideChannelsByIdResponses = {
     200: unknown;
 };
 
+export type GetChannelAlternatesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/alternates';
+};
+
+export type GetChannelAlternatesErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type GetChannelAlternatesError = GetChannelAlternatesErrors[keyof GetChannelAlternatesErrors];
+
+export type GetChannelAlternatesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        alternates: Array<{
+            /**
+             * The alternate's own channel id. Edit its programming and properties with the ordinary channel pages.
+             */
+            id: string;
+            /**
+             * The name the channel has while this is showing.
+             */
+            name: string;
+            window: {
+                enabled: boolean;
+                startMonth: number;
+                startDay: number;
+                endMonth: number;
+                endDay: number;
+            };
+            /**
+             * Lower wins when dates overlap.
+             */
+            order: number;
+            /**
+             * Whether it is on the channel right now.
+             */
+            active: boolean;
+        }>;
+        /**
+         * The alternate the channel is showing right now, if any.
+         */
+        showing: {
+            alternateId: string;
+            name: string;
+        } | null;
+    };
+};
+
+export type GetChannelAlternatesResponse = GetChannelAlternatesResponses[keyof GetChannelAlternatesResponses];
+
+export type CreateChannelAlternateData = {
+    body: {
+        /**
+         * The name the channel has while this is showing.
+         */
+        name: string;
+        window: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        start: {
+            type: 'copy';
+        } | {
+            type: 'blank';
+        } | {
+            type: 'mirror';
+            channelId: string;
+        };
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/alternates';
+};
+
+export type CreateChannelAlternateErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type CreateChannelAlternateError = CreateChannelAlternateErrors[keyof CreateChannelAlternateErrors];
+
+export type CreateChannelAlternateResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        /**
+         * The alternate's own channel id. Edit its programming and properties with the ordinary channel pages.
+         */
+        id: string;
+        /**
+         * The name the channel has while this is showing.
+         */
+        name: string;
+        window: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        /**
+         * Lower wins when dates overlap.
+         */
+        order: number;
+        /**
+         * Whether it is on the channel right now.
+         */
+        active: boolean;
+    };
+};
+
+export type CreateChannelAlternateResponse = CreateChannelAlternateResponses[keyof CreateChannelAlternateResponses];
+
+export type DeleteChannelAlternateData = {
+    body?: never;
+    path: {
+        id: string;
+        alternateId: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/alternates/{alternateId}';
+};
+
+export type DeleteChannelAlternateErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+};
+
+export type DeleteChannelAlternateError = DeleteChannelAlternateErrors[keyof DeleteChannelAlternateErrors];
+
+export type DeleteChannelAlternateResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        deleted: true;
+    };
+};
+
+export type DeleteChannelAlternateResponse = DeleteChannelAlternateResponses[keyof DeleteChannelAlternateResponses];
+
+export type UpdateChannelAlternateData = {
+    body?: {
+        name?: string;
+        window?: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        order?: number;
+    };
+    path: {
+        id: string;
+        alternateId: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/alternates/{alternateId}';
+};
+
+export type UpdateChannelAlternateErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+};
+
+export type UpdateChannelAlternateError = UpdateChannelAlternateErrors[keyof UpdateChannelAlternateErrors];
+
+export type UpdateChannelAlternateResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        /**
+         * The alternate's own channel id. Edit its programming and properties with the ordinary channel pages.
+         */
+        id: string;
+        /**
+         * The name the channel has while this is showing.
+         */
+        name: string;
+        window: {
+            enabled: boolean;
+            startMonth: number;
+            startDay: number;
+            endMonth: number;
+            endDay: number;
+        };
+        /**
+         * Lower wins when dates overlap.
+         */
+        order: number;
+        /**
+         * Whether it is on the channel right now.
+         */
+        active: boolean;
+    };
+};
+
+export type UpdateChannelAlternateResponse = UpdateChannelAlternateResponses[keyof UpdateChannelAlternateResponses];
+
 export type DeleteApiMusicVideosEnrichmentData = {
     body?: never;
     path?: never;
@@ -14264,6 +14507,7 @@ export type PostApiTroubleshootResponses = {
                 endDay: number;
             };
             hiddenByDateRange?: boolean;
+            alternateOfChannelId?: string;
             mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
@@ -16596,6 +16840,7 @@ export type PostApiAutoChannelsCreateResponses = {
             endDay: number;
         };
         hiddenByDateRange?: boolean;
+        alternateOfChannelId?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;

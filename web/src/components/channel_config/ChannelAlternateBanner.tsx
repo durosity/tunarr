@@ -1,0 +1,78 @@
+import { useChannelAlternates } from '@/hooks/useChannelAlternates.ts';
+import { useChannel } from '@/hooks/useChannels.ts';
+import { Trans } from '@lingui/react/macro';
+import { Alert } from '@mui/material';
+import { RouterButtonLink } from '../base/RouterButtonLink.tsx';
+import type { Channel } from '@tunarr/types';
+
+/**
+ * Says what is going on when a page is about alternate programming.
+ *
+ *  - On an alternate (a hidden channel that belongs to another): what it is
+ *    and where it fits, with a way back to that channel.
+ *  - On a channel that is showing one of its alternates: that its own
+ *    programming isn't what's on air, and how to change what is.
+ *
+ * Nothing on any other channel.
+ */
+export function ChannelAlternateBanner({ channel }: { channel: Channel }) {
+  const parentId = channel.alternateOfChannelId ?? '';
+  const isAlternate = parentId.length > 0;
+  const { data: parent } = useChannel(parentId, isAlternate);
+  const { data: alternates } = useChannelAlternates(channel.id, !isAlternate);
+
+  if (isAlternate) {
+    return (
+      <Alert
+        severity="info"
+        sx={{ mb: 2 }}
+        action={
+          <RouterButtonLink
+            to="/channels/$channelId/edit"
+            params={{ channelId: parentId }}
+            search={{ tab: 'alternates' }}
+            size="small"
+            color="inherit"
+          >
+            <Trans>Back to {parent?.name ?? 'the channel'}</Trans>
+          </RouterButtonLink>
+        }
+      >
+        <Trans>
+          This is alternate programming for {parent?.name ?? 'another channel'}.
+          It isn't a channel of its own: on its dates it takes over{' '}
+          {parent?.name ?? 'that channel'}, which then keeps this name and these
+          programmes until the dates end.
+        </Trans>
+      </Alert>
+    );
+  }
+
+  const showing = alternates?.showing;
+  if (!showing) {
+    return null;
+  }
+
+  return (
+    <Alert
+      severity="info"
+      sx={{ mb: 2 }}
+      action={
+        <RouterButtonLink
+          to="/channels/$channelId/programming"
+          params={{ channelId: showing.alternateId }}
+          size="small"
+          color="inherit"
+        >
+          <Trans>Edit it</Trans>
+        </RouterButtonLink>
+      }
+    >
+      <Trans>
+        This channel is showing its alternate "{showing.name}" until the dates
+        end, so its own name and programming can't be changed here. Edit the
+        alternate instead, or wait until it ends.
+      </Trans>
+    </Alert>
+  );
+}
