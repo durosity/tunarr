@@ -14,6 +14,9 @@ import { useLingui } from '@lingui/react/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useSnackbar } from 'notistack';
+import { setCurrentChannel } from '../store/channelEditor/actions.ts';
+import useStore from '../store/index.ts';
+import { channelQuery } from './useChannels.ts';
 
 export type NewAlternate = CreateChannelAlternateData['body'];
 export type AlternateChanges = NonNullable<UpdateChannelAlternateData['body']>;
@@ -44,6 +47,18 @@ export const useChannelAlternateActions = (channelId: string) => {
       .invalidateQueries({ predicate: invalidateTaggedQueries('Channels') })
       .catch(console.error);
     router.invalidate().catch(console.error);
+    // The breadcrumb takes the channel's name from the editor's own copy of
+    // the channel, which is set once when the page loads and deliberately not
+    // overwritten after that (it would clobber edits in progress). Refresh
+    // that copy, but only if it is this channel's.
+    queryClient
+      .fetchQuery({ ...channelQuery(channelId), staleTime: 0 })
+      .then((fresh) => {
+        if (useStore.getState().channelEditor.currentEntity?.id === channelId) {
+          setCurrentChannel(fresh);
+        }
+      })
+      .catch(console.error);
   };
 
   const onError = (err: unknown) => {
