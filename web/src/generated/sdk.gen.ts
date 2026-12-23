@@ -1060,7 +1060,7 @@ export const getChannelAlternates = <ThrowOnError extends boolean = false>(optio
 
 /**
  * Add alternate programming to a channel
- * Creates a hidden channel holding the alternate programming, started as a copy of the channel's own, blank, or a shuffled mirror of another channel. Edit it with the ordinary channel pages. It takes over the channel on its dates (every year, both end days included, and a range may cross New Year) and gives the channel back afterwards.
+ * Creates a hidden channel holding the alternate programming, started as a copy of the channel's own, blank, a shuffled mirror of another channel, or an independent copy of another channel's programming (it keeps working if that channel is changed or deleted). Edit it with the ordinary channel pages. It takes over the channel on its dates (every year, both end days included, and a range may cross New Year) and gives the channel back afterwards.
  */
 export const createChannelAlternate = <ThrowOnError extends boolean = false>(options: Options<CreateChannelAlternateData, ThrowOnError>) => {
     return (options.client ?? _heyApiClient).post<CreateChannelAlternateResponses, CreateChannelAlternateErrors, ThrowOnError>({

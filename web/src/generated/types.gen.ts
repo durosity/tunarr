@@ -11669,6 +11669,9 @@ export type CreateChannelAlternateData = {
         } | {
             type: 'mirror';
             channelId: string;
+        } | {
+            type: 'copyOf';
+            channelId: string;
         };
     };
     path: {

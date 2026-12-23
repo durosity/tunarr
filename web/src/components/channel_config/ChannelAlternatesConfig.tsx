@@ -66,6 +66,12 @@ export function ChannelAlternatesConfig({ channelId }: Props) {
     .filter((c) => c.id !== channelId && !c.mirrorOfChannelId)
     .map((c) => ({ id: c.id, name: c.name, number: c.number }));
 
+  // A copy can be taken of any ordinary channel, mirrors included (it holds
+  // what the mirror holds now).
+  const copyChoices = (channels ?? [])
+    .filter((c) => c.id !== channelId)
+    .map((c) => ({ id: c.id, name: c.name, number: c.number }));
+
   const move = async (id: string, direction: 'up' | 'down') => {
     for (const change of moveAlternate(alternates, id, direction)) {
       await actions.update(change.id, { order: change.order });
@@ -229,6 +235,7 @@ export function ChannelAlternatesConfig({ channelId }: Props) {
           editing ? { name: editing.name, window: editing.window } : undefined
         }
         mirrorChoices={mirrorChoices}
+        copyChoices={copyChoices}
         canCopy={!data?.showing}
         onClose={() => setDialog(null)}
         onSubmit={async (values) => {
@@ -242,6 +249,7 @@ export function ChannelAlternatesConfig({ channelId }: Props) {
           // A blank or copied alternate has programming to add or adjust:
           // take the person straight to it.
           if (values.start.type !== 'mirror') {
+            // (a copy of another channel is edited the same way: it is a channel)
             await navigate({
               to: '/channels/$channelId/programming',
               params: { channelId: created.id },

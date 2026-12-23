@@ -717,6 +717,77 @@ describe('ChannelAlternatesService', () => {
     expect(await idsOf(parent)).toEqual(own);
   });
 
+  test('a copy of another channel is independent: the source can be deleted and the alternate carries on', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, row, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const own = await videos('own', 3);
+    const xmas = await videos('xmas', 4);
+    const parent = await makeChannel('Mix', 25, own);
+    const source = await makeChannel('Christmas Music Videos', 29, xmas);
+
+    const alt = await service.create(parent, {
+      name: 'Christmas Music Mix',
+      window: CHRISTMAS,
+      start: { type: 'copyOf', channelId: source },
+    });
+    await settle();
+    // Not a mirror, so nothing ties it to the source.
+    expect((await row(alt.id)).mirrorOfChannelId).toBeNull();
+    expect(await idsOf(alt.id)).toEqual(xmas);
+
+    await service.refresh(at(12, 10));
+    expect((await row(parent)).name).toBe('Christmas Music Mix');
+    expect(await idsOf(parent)).toEqual(xmas);
+
+    // The source is deleted while the alternate is showing.
+    await channelDb.deleteChannel(source);
+    expect(await service.refresh(at(12, 11))).toEqual([]);
+    expect(await idsOf(parent)).toEqual(xmas);
+    expect(await linkedPrograms(kysely, parent)).toEqual([...xmas].sort());
+
+    // And it still works for the next season, and the channel's own comes back.
+    await service.refresh(at(12, 26));
+    expect(await idsOf(parent)).toEqual(own);
+    await service.refresh(at(12, 5));
+    expect(await idsOf(parent)).toEqual(xmas);
+    expect(await linkedPrograms(kysely, parent)).toEqual([...xmas].sort());
+  });
+
+  test('a copy does not follow later changes to its source', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, idsOf, itemsFor } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const xmas = await videos('xmas', 3);
+    const parent = await makeChannel('Mix', 25, await videos('own', 2));
+    const source = await makeChannel('Christmas', 29, xmas);
+    const alt = await service.create(parent, { name: 'Christmas Mix', window: CHRISTMAS, start: { type: 'copyOf', channelId: source } });
+    await settle();
+
+    await channelDb.saveLineup(source, { items: itemsFor([...xmas, ...(await videos('later', 2))]) });
+    await settle();
+
+    expect(await idsOf(alt.id)).toEqual(xmas);
+  });
+
+  test('copying another channel refuses nonsense, with a reason', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Mix', 25, await videos('own', 2));
+    const alt = await makeAlternate(parent, 'Christmas', CHRISTMAS, await videos('x', 1));
+
+    await expect(
+      service.create(parent, { name: 'A', window: EASTER, start: { type: 'copyOf', channelId: parent } }),
+    ).rejects.toThrow(/itself/);
+    await expect(
+      service.create(parent, { name: 'B', window: EASTER, start: { type: 'copyOf', channelId: alt.id } }),
+    ).rejects.toThrow(/ordinary channel/);
+    await expect(
+      service.create(parent, { name: 'C', window: EASTER, start: { type: 'copyOf', channelId: 'no-such-channel' } }),
+    ).rejects.toThrow(/ordinary channel/);
+  });
+
   test('puts back the channel\'s own music rule and mirror link, and other settings are never touched', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {

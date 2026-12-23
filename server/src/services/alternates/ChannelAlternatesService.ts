@@ -27,7 +27,12 @@ export type AlternateStart =
   /** Nothing in it yet. */
   | { type: 'blank' }
   /** A shuffled mirror of another channel, kept in step with it. */
-  | { type: 'mirror'; channelId: string };
+  | { type: 'mirror'; channelId: string }
+  /**
+   * A copy of another channel's programming as it is now, then independent of
+   * it: the other channel can change or be deleted without affecting this.
+   */
+  | { type: 'copyOf'; channelId: string };
 
 export interface AlternateInfo {
   /** The alternate's own channel id: edit it with the ordinary channel pages. */
@@ -203,6 +208,20 @@ export class ChannelAlternatesService {
         created = await this.#copy(() => this.channelDB.copyChannel(parentId));
         await this.#makeBlank(created.channel.uuid);
         break;
+      case 'copyOf': {
+        const sourceId = options.start.channelId;
+        if (sourceId === parentId) {
+          throw new AlternateError(
+            "That's this channel itself: choose \"a copy of this channel's programming\" instead.",
+          );
+        }
+        const source = await this.channelDB.getChannel(sourceId);
+        if (!source || source.alternateOfChannelId) {
+          throw new AlternateError('Choose an ordinary channel to copy.');
+        }
+        created = await this.#copy(() => this.channelDB.copyChannel(sourceId));
+        break;
+      }
       case 'mirror': {
         const sourceId = options.start.channelId;
         if (sourceId === parentId) {

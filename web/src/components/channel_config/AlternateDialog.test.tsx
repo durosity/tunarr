@@ -22,6 +22,10 @@ const baseProps = {
     { id: 'src-1', name: 'Christmas Music Videos', number: 10 },
     { id: 'src-2', name: 'Movies', number: 17 },
   ],
+  copyChoices: [
+    { id: 'src-1', name: 'Christmas Music Videos', number: 29 },
+    { id: 'mir-1', name: 'Christmas Music Videos 2', number: 26 },
+  ],
   canCopy: true,
   onClose: vi.fn(),
 };
@@ -96,6 +100,28 @@ describe('AlternateDialog (adding)', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0]![0].start).toEqual({ type: 'mirror', channelId: 'src-1' });
+  });
+
+  test('a copy of another channel needs a channel chosen, and says it is independent', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { user } = renderWithProviders(
+      <AlternateDialog {...baseProps} onSubmit={onSubmit} />,
+    );
+
+    await user.type(screen.getByLabelText(/Name while it's showing/), 'Christmas Music Mix');
+    await user.click(screen.getByRole('radio', { name: /copy of another channel's programming, independent/ }));
+
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+
+    await user.click(screen.getByLabelText('Channel to copy'));
+    // Mirrors can be copied too (the list, unlike the mirror choice, includes them).
+    expect(await screen.findByRole('option', { name: /Christmas Music Videos 2/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: /29\. Christmas Music Videos/ }));
+    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0]![0].start).toEqual({ type: 'copyOf', channelId: 'src-1' });
   });
 
   test('a refusal from the server is shown and the dialog stays open', async () => {

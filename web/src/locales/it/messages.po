@@ -439,6 +439,10 @@ msgid "24-hour"
 msgstr "24 ore"
 
 #: src/components/channel_config/AlternateDialog.tsx
+msgid "A copy of another channel's programming, independent of it afterwards"
+msgstr ""
+
+#: src/components/channel_config/AlternateDialog.tsx
 msgid "A copy of this channel's programming (not available while it is showing an alternate)"
 msgstr ""
 
@@ -1286,6 +1290,11 @@ msgstr "Impostazioni del canale salvate!"
 #: src/components/channel_config/ChannelTranscodingConfig.tsx
 msgid "Channel Stream Mode"
 msgstr "Modalità di streaming del canale"
+
+#: src/components/channel_config/AlternateDialog.tsx
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "Channel to copy"
+msgstr ""
 
 #: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channel_config/AlternateDialog.tsx

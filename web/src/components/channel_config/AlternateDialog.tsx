@@ -39,6 +39,8 @@ type Props = {
   initial?: { name: string; window: AlternateWindow };
   /** Channels an alternate could mirror. */
   mirrorChoices: { id: string; name: string; number: number }[];
+  /** Channels whose programming could be copied. */
+  copyChoices: { id: string; name: string; number: number }[];
   /** False while the channel is showing an alternate: its own programming isn't there to copy. */
   canCopy: boolean;
   onClose: () => void;
@@ -58,16 +60,19 @@ export function AlternateDialog({
   mode,
   initial,
   mirrorChoices,
+  copyChoices,
   canCopy,
   onClose,
   onSubmit,
 }: Props) {
   const { t } = useLingui();
   const mirrorLabelId = useId();
+  const copyLabelId = useId();
   const [name, setName] = useState('');
   const [range, setRange] = useState<DateRange>(CHRISTMAS);
   const [startType, setStartType] = useState<StartType>('blank');
   const [mirrorId, setMirrorId] = useState('');
+  const [copyId, setCopyId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -87,12 +92,17 @@ export function AlternateDialog({
     );
     setStartType(canCopy ? 'copy' : 'blank');
     setMirrorId('');
+    setCopyId('');
     setError(undefined);
     setSubmitting(false);
   }, [open, initial, canCopy]);
 
   const valid =
-    name.trim().length > 0 && (mode === 'edit' || startType !== 'mirror' || mirrorId !== '');
+    name.trim().length > 0 &&
+    (mode === 'edit' ||
+      (startType !== 'mirror' && startType !== 'copyOf') ||
+      (startType === 'mirror' && mirrorId !== '') ||
+      (startType === 'copyOf' && copyId !== ''));
 
   const submit = async () => {
     setSubmitting(true);
@@ -104,7 +114,9 @@ export function AlternateDialog({
         start:
           startType === 'mirror'
             ? { type: 'mirror', channelId: mirrorId }
-            : { type: startType },
+            : startType === 'copyOf'
+              ? { type: 'copyOf', channelId: copyId }
+              : { type: startType },
       });
       onClose();
     } catch (err) {
@@ -168,6 +180,28 @@ export function AlternateDialog({
                       : t`A copy of this channel's programming (not available while it is showing an alternate)`
                   }
                 />
+                <FormControlLabel
+                  value="copyOf"
+                  control={<Radio />}
+                  label={t`A copy of another channel's programming, independent of it afterwards`}
+                />
+                {startType === 'copyOf' && (
+                  <FormControl sx={{ mb: 1, ml: 4 }} size="small">
+                    <InputLabel id={copyLabelId}>{t`Channel to copy`}</InputLabel>
+                    <Select
+                      labelId={copyLabelId}
+                      label={t`Channel to copy`}
+                      value={copyId}
+                      onChange={(e) => setCopyId(e.target.value)}
+                    >
+                      {copyChoices.map((c) => (
+                        <MenuItem key={c.id} value={c.id}>
+                          {c.number}. {c.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
                 <FormControlLabel
                   value="mirror"
                   control={<Radio />}
