@@ -217,6 +217,9 @@ export const ChannelSchema = z.object({
   // Read-only: set on an ALTERNATE (alternate programming for another channel,
   // see the alternates API); such a channel is never listed or advertised.
   alternateOfChannelId: z.string().optional(),
+  // Read-only: while an alternate is on this channel, the name it is shown
+  // under in the guide, Plex and the playlist. `name` stays the channel's own.
+  alternateName: z.string().optional(),
   // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
   // Present when this channel's lineup is managed as a shuffled mirror of
   // another channel.
@@ -258,6 +261,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   mirrorOfChannelId: true, // Read-only; only mirror creation sets it
   hiddenByDateRange: true, // Read-only; computed from visibilityWindow
   alternateOfChannelId: true, // Read-only; only the alternates API sets it
+  alternateName: true, // Read-only; set while an alternate is on the channel
 })
   .partial({
     onDemand: true,

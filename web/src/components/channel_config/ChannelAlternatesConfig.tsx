@@ -97,16 +97,18 @@ export function ChannelAlternatesConfig({ channelId }: Props) {
           every year, then gives it back: Christmas, Easter, a promotion. Each
           one is a full set of programming with its own dates, set up in the same
           way as any channel, and it can be anything a channel can be. The
-          channel keeps its number, so Plex and your clients see the same channel
-          with a new name and new programmes.
+          channel keeps its number and its own name, so Plex and your clients
+          see the same channel, showing the alternate's name and programmes
+          while it applies.
         </Trans>
       </Typography>
 
       {data?.showing && (
         <Alert severity="info">
           <Trans>
-            Showing "{data.showing.name}" right now. It goes back to this
-            channel's own programming when its dates end.
+            Showing as "{data.showing.name}" in the guide, Plex and the playlist
+            right now. This channel's own name and settings are unchanged, and
+            its own programming comes back when the dates end.
           </Trans>
         </Alert>
       )}

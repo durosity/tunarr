@@ -1,3 +1,4 @@
+import { channelDisplayName } from './channelDisplayName.ts';
 import { isChannelHidden } from './channelVisibility.ts';
 import { Mutex } from 'async-mutex';
 import type { ChannelDB } from '@/db/ChannelDB.js';
@@ -1299,7 +1300,7 @@ export class TVGuideService {
 
       return {
         icon: channel.icon,
-        name: channel.name,
+        name: channelDisplayName(channel),
         number: channel.number,
         id: channel.uuid,
         programs,
@@ -1336,7 +1337,7 @@ export class TVGuideService {
 
     const flexTitle = isNonEmptyString(channel.guideFlexTitle)
       ? channel.guideFlexTitle
-      : channel.name;
+      : channelDisplayName(channel);
 
     let program: TvGuideProgram;
     switch (materializedItem.type) {
@@ -1447,7 +1448,7 @@ export class TVGuideService {
           case 'flex':
             title = isNonEmptyString(channel.guideFlexTitle)
               ? channel.guideFlexTitle
-              : channel.name;
+              : channelDisplayName(channel);
             break;
           case 'program':
             title = programming.program.title;
@@ -1470,7 +1471,7 @@ export class TVGuideService {
         } else {
           title = isNonEmptyString(channel.guideFlexTitle)
             ? channel.guideFlexTitle
-            : channel.name;
+            : channelDisplayName(channel);
         }
         if (isPaused) {
           title += ' (paused)';
@@ -1493,7 +1494,7 @@ export class TVGuideService {
             ...baseItem,
             title: isNonEmptyString(channel.guideFlexTitle)
               ? channel.guideFlexTitle
-              : channel.name,
+              : channelDisplayName(channel),
             programming: {
               type: 'flex',
             },
@@ -1504,7 +1505,7 @@ export class TVGuideService {
           ...baseItem,
           programming: {
             channelId: backingChannel.uuid,
-            channelName: backingChannel.name,
+            channelName: channelDisplayName(backingChannel),
             channelNumber: backingChannel.number,
             type: 'redirect',
           },
@@ -1532,6 +1533,7 @@ export class TVGuideService {
       visibilityWindow: null,
       alternateOfChannelId: null,
       alternateOrder: null,
+      alternateName: null,
       startTime: 0,
       offline: {
         picture: undefined,

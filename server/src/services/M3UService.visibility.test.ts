@@ -6,7 +6,11 @@ const christmas = { enabled: true, startMonth: 12, startDay: 1, endMonth: 12, en
 const channel = (
   number: number,
   name: string,
-  over: { stealth?: boolean; visibilityWindow?: typeof christmas | null } = {},
+  over: {
+    stealth?: boolean;
+    visibilityWindow?: typeof christmas | null;
+    alternateName?: string | null;
+  } = {},
 ) => ({
   uuid: `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`,
   number,
@@ -15,6 +19,7 @@ const channel = (
   groupTitle: 'tunarr',
   stealth: false,
   visibilityWindow: null,
+  alternateName: null,
   streamMode: 'hls' as const,
   ...over,
 });
@@ -49,6 +54,18 @@ describe('buildChannelsM3U with date ranges', () => {
   test('an authorised request still sees channels hidden by their date range, as with Stealth', () => {
     const m3u = buildChannelsM3U(channels, { ...opts, includeStealth: true, now: new Date(2026, 6, 4) });
     expect(names(m3u)).toEqual(['Everyday', 'Christmas', 'Secret']);
+  });
+
+  test('a channel is listed under its alternate\'s name while one is on it, and its own otherwise', () => {
+    const on = [channel(7, 'Music Mix', { alternateName: 'Christmas Music Mix' })];
+    const off = [channel(7, 'Music Mix')];
+
+    const shown = buildChannelsM3U(on, { ...opts, now: new Date(2026, 11, 7) });
+    expect(names(shown)).toEqual(['Christmas Music Mix']);
+    expect(shown).toContain(',Christmas Music Mix\n'); // the title after the attributes too
+    expect(shown).not.toContain('tvg-name="Music Mix"'); // not under its own name
+
+    expect(names(buildChannelsM3U(off, { ...opts, now: new Date(2026, 11, 7) }))).toEqual(['Music Mix']);
   });
 
   test('a Stealth channel stays hidden inside its date range', () => {

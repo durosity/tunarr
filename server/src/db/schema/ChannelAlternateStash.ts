@@ -15,7 +15,18 @@ import type { KyselifyBetter } from './KyselifyBetter.ts';
  * (number, group, transcoding, the person's other settings) is never touched.
  */
 export interface AlternateStash {
+  /**
+   * The channel's own name. Kept for reference only: an alternate shows under
+   * its own name (the channel's `alternateName`) and never replaces the
+   * channel's, so there is nothing to put back. (Switches made before that was
+   * so replaced it, and are converted when next looked at; see nameOverlay.)
+   */
   name: string;
+  /**
+   * Set once this switch leaves the channel's own name alone. Missing on a
+   * stash from before that: it replaced the name, and still needs fixing.
+   */
+  nameOverlay?: boolean;
   icon: ChannelIcon;
   musicRule: MusicChannelRule | null;
   mirrorOfChannelId: string | null;

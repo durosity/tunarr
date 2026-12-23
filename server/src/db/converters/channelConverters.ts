@@ -61,6 +61,7 @@ export const dbChannelToApiChannel = ({
     visibilityWindow: nilToUndefined(channel.visibilityWindow),
     hiddenByDateRange: isHiddenByDateRange(channel),
     alternateOfChannelId: nilToUndefined(channel.alternateOfChannelId),
+    alternateName: nilToUndefined(channel.alternateName),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },
@@ -122,6 +123,7 @@ export const ormChannelToApiChannel = ({
     visibilityWindow: nilToUndefined(channel.visibilityWindow),
     hiddenByDateRange: isHiddenByDateRange(channel),
     alternateOfChannelId: nilToUndefined(channel.alternateOfChannelId),
+    alternateName: nilToUndefined(channel.alternateName),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },

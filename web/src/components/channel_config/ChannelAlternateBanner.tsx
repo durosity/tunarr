@@ -48,8 +48,8 @@ export function ChannelAlternateBanner({ channel }: { channel: Channel }) {
         {parent ? (
           <Trans>
             This is alternate programming for channel {parent.number}. It isn't
-            a channel of its own: on its dates it takes over that channel (its
-            name and programmes), and gives it back afterwards.
+            a channel of its own: on its dates that channel shows this name and
+            these programmes, then goes back to its own afterwards.
           </Trans>
         ) : (
           <Trans>
@@ -84,8 +84,10 @@ export function ChannelAlternateBanner({ channel }: { channel: Channel }) {
     >
       <Trans>
         This channel is showing its alternate "{showing.name}" until the dates
-        end, so its own name and programming can't be changed here. Edit the
-        alternate instead, or wait until it ends.
+        end, so its programming can't be changed here: edit the alternate
+        instead, or wait until it ends. The channel's own name and other
+        settings are unchanged and can be edited as usual; the alternate's name
+        is what shows in the guide, Plex and the playlist.
       </Trans>
     </Alert>
   );

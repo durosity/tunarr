@@ -79,6 +79,10 @@ export const Channel = sqliteTable(
     // Priority among one channel's alternates; when dates overlap the lowest
     // wins.
     alternateOrder: integer(),
+    // While an alternate is on this channel: the name it is shown under in the
+    // guide, Plex and the playlist. The channel's own `name` is never touched,
+    // so it stays editable all year. See channelDisplayName.
+    alternateName: text(),
     subtitlesEnabled: integer({ mode: 'boolean' }).default(false),
     useEtvNext: integer({ mode: 'boolean' }).default(false),
     streamSelectionProfileId: text().references(

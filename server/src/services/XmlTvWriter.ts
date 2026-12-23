@@ -1,3 +1,4 @@
+import { channelDisplayName } from './channelDisplayName.ts';
 import { defaultXmlTvSettings, type SettingsDB } from '@/db/SettingsDB.js';
 import type { GlobalOptions } from '@/globals.js';
 import { resolveXmlTvOutputPath } from '@/services/xmltvOutputPath.js';
@@ -236,13 +237,13 @@ export class XmlTvWriter {
       id: xmlChannelId,
       displayName: [
         {
-          _value: `${channel.number} ${escape(channel.name)}`,
+          _value: `${channel.number} ${escape(channelDisplayName(channel))}`,
         },
         {
           _value: `${channel.number}`,
         },
         {
-          _value: escape(channel.name),
+          _value: escape(channelDisplayName(channel)),
         },
       ],
     };

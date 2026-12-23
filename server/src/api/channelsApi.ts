@@ -360,19 +360,6 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
           return res.status(400).send({ error: profileError });
         }
 
-        // While a channel shows an alternate, its name is the alternate's. A
-        // rename here would be put back to what the channel was called before
-        // when the dates end, so say where to rename it instead. (Saving with
-        // the name unchanged, as the edit form does, is fine.)
-        const showingAlternate = container
-          .get(ChannelAlternatesService)
-          .activeFor(channel.uuid);
-        if (showingAlternate && req.body.name !== channel.name) {
-          return res.status(400).send({
-            error: `This channel is showing its alternate "${showingAlternate.name}" until the dates end, so its name comes from that alternate. Rename the alternate instead (the Alternates tab).`,
-          });
-        }
-
         const channelUpdate = {
           ...req.body,
         };

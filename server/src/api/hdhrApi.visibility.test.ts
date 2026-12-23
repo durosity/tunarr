@@ -73,6 +73,17 @@ describe('GET /lineup.json and date ranges', () => {
     expect((await lineup()).map((c) => c.GuideName)).toEqual(['Plain', 'All year']);
   });
 
+  it('lists a channel under its alternate\'s name while one is on it', async () => {
+    channels = [
+      ch(1, 'Music Mix', { alternateName: 'Christmas Music Mix' }),
+      ch(2, 'Plain'),
+    ];
+
+    const entries = (await lineup()).map((c) => c.GuideName);
+
+    expect(entries).toEqual(['Christmas Music Mix', 'Plain']);
+  });
+
   it('a disabled date range does not hide the channel', async () => {
     channels = [
       ch(1, 'Off', { visibilityWindow: { ...window(tomorrow.getMonth() + 1, tomorrow.getDate(), tomorrow.getMonth() + 1, tomorrow.getDate()), enabled: false } }),

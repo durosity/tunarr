@@ -1,0 +1,1 @@
+ALTER TABLE `channel` ADD `alternate_name` text;

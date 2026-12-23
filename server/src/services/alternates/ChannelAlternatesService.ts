@@ -7,6 +7,7 @@ import { Channel } from '../../db/schema/Channel.ts';
 import {
   ChannelAlternateStash,
   type AlternateStash,
+  type ChannelAlternateStashRow,
 } from '../../db/schema/ChannelAlternateStash.ts';
 import type { DrizzleDBAccess } from '../../db/schema/index.ts';
 import type { IChannelDB } from '../../db/interfaces/IChannelDB.ts';
@@ -445,7 +446,7 @@ export class ChannelAlternatesService {
       monthDayOf(now),
     );
 
-    const stash = this.#stashOf(parentId);
+    const stash = await this.#convertLegacyStash(parentId, this.#stashOf(parentId));
     const current = stash?.alternateUuid ?? null;
 
     if (stash?.status === 'applying' && current && current === desired) {
@@ -471,6 +472,45 @@ export class ChannelAlternatesService {
     return { channelId: parentId, from: current, to: desired };
   }
 
+  /**
+   * A switch made before alternates stopped replacing the channel's name left
+   * the channel with the alternate's name as its own, and the real one only in
+   * the stored copy. Put the real name back and show the alternate's name as
+   * the display name instead, as a switch made now would.
+   */
+  async #convertLegacyStash(
+    parentId: string,
+    stash: ChannelAlternateStashRow | undefined,
+  ) {
+    if (!stash || stash.stash.nameOverlay) {
+      return stash;
+    }
+    const alt = this.db
+      .select({ name: Channel.name })
+      .from(Channel)
+      .where(eq(Channel.uuid, stash.alternateUuid))
+      .get();
+    this.db
+      .update(Channel)
+      .set({
+        name: stash.stash.name,
+        alternateName: alt?.name ?? null,
+        updatedAt: +dayjs(),
+      })
+      .where(eq(Channel.uuid, parentId))
+      .run();
+    this.db
+      .update(ChannelAlternateStash)
+      .set({ stash: { ...stash.stash, nameOverlay: true } })
+      .where(eq(ChannelAlternateStash.channelUuid, parentId))
+      .run();
+    this.#logger.info(
+      'Converted channel %s to keep its own name while an alternate is showing',
+      parentId,
+    );
+    return this.#stashOf(parentId);
+  }
+
   async #activate(parentId: string, alternateId: string) {
     const existing = this.#stashOf(parentId);
     if (existing) {
@@ -488,6 +528,7 @@ export class ChannelAlternatesService {
       }
       const stash: AlternateStash = {
         name: parent.name,
+        nameOverlay: true,
         icon: parent.icon,
         musicRule: parent.musicRule ?? null,
         mirrorOfChannelId: parent.mirrorOfChannelId ?? null,
@@ -524,7 +565,8 @@ export class ChannelAlternatesService {
     this.db
       .update(Channel)
       .set({
-        name: alt.name,
+        // Shown under the alternate's name; the channel's own is left alone.
+        alternateName: alt.name,
         icon: alt.icon,
         musicRule: alt.musicRule,
         mirrorOfChannelId: alt.mirrorOfChannelId,
@@ -560,7 +602,11 @@ export class ChannelAlternatesService {
     this.db
       .update(Channel)
       .set({
-        name: original.name,
+        // A switch from before names were left alone replaced the name, so put
+        // that back; otherwise the channel's name is its own, possibly edited
+        // since, and is not touched.
+        ...(original.nameOverlay ? {} : { name: original.name }),
+        alternateName: null,
         icon: original.icon,
         musicRule: original.musicRule,
         mirrorOfChannelId: original.mirrorOfChannelId,

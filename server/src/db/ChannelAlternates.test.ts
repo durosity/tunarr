@@ -281,14 +281,21 @@ describe('ChannelAlternatesService', () => {
     const row = (id: string) =>
       kysely.selectFrom('channel').selectAll().where('uuid', '=', id).executeTakeFirstOrThrow();
     const stashRows = () => kysely.selectFrom('channelAlternateStash').selectAll().execute();
+    // What the guide, Plex and the playlist show: the alternate's name while one
+    // is on the channel, else the channel's own. (The channel's own `name` is
+    // never replaced, so `row(id).name` is not what is shown.)
+    const shown = async (id: string) => {
+      const r = await row(id);
+      return r.alternateName ?? r.name;
+    };
 
-    return { service, makeService, changes, videos, makeChannel, makeAlternate, idsOf, row, stashRows, itemsFor, drizzle };
+    return { service, makeService, changes, videos, makeChannel, makeAlternate, idsOf, row, shown, stashRows, itemsFor, drizzle };
   };
 
   test('a channel keeps its own programming on days when no alternate applies', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, changes } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, changes, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const xmas = await videos('xmas', 2);
     const parent = await makeChannel('Comedy', 7, own);
@@ -297,7 +304,7 @@ describe('ChannelAlternatesService', () => {
     expect(await service.refresh(at(7, 4))).toEqual([]);
 
     expect(await idsOf(parent)).toEqual(own);
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
     expect(service.list(parent).map((a) => [a.id, a.active])).toEqual([[alt.id, false]]);
     expect(changes).toEqual([]);
   });
@@ -305,7 +312,7 @@ describe('ChannelAlternatesService', () => {
   test('switches on its first day and back on the 26th, the channel keeping its identity throughout', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const xmas = await videos('xmas', 2);
     const parent = await makeChannel('Comedy', 7, own);
@@ -318,7 +325,7 @@ describe('ChannelAlternatesService', () => {
     // Just after midnight on 1 December.
     const on = await service.refresh(at(12, 1, 0, 5));
     expect(on).toEqual([{ channelId: parent, from: null, to: alt.id }]);
-    expect((await row(parent)).name).toBe('Christmas Comedy');
+    expect(await shown(parent)).toBe('Christmas Comedy');
     expect(await idsOf(parent)).toEqual(xmas);
     // The player and guide read the links, not the lineup file.
     expect(await linkedPrograms(kysely, parent)).toEqual([...xmas].sort());
@@ -329,12 +336,12 @@ describe('ChannelAlternatesService', () => {
 
     // The last day runs to its final minute.
     expect(await service.refresh(at(12, 25, 23, 59))).toEqual([]);
-    expect((await row(parent)).name).toBe('Christmas Comedy');
+    expect(await shown(parent)).toBe('Christmas Comedy');
 
     // And it is over at midnight.
     const off = await service.refresh(at(12, 26, 0, 1));
     expect(off).toEqual([{ channelId: parent, from: alt.id, to: null }]);
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
     expect(await idsOf(parent)).toEqual(own);
     expect(await linkedPrograms(kysely, parent)).toEqual([...own].sort());
     expect(service.activeFor(parent)).toBeNull();
@@ -367,7 +374,7 @@ describe('ChannelAlternatesService', () => {
   test('several alternates: each applies on its own dates, and the original returns exactly in between', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const xmas = await videos('xmas', 2);
     const egg = await videos('egg', 4);
@@ -376,14 +383,14 @@ describe('ChannelAlternatesService', () => {
     const easter = await makeAlternate(parent, 'Easter Comedy', EASTER, egg);
 
     await service.refresh(at(12, 10));
-    expect((await row(parent)).name).toBe('Christmas Comedy');
+    expect(await shown(parent)).toBe('Christmas Comedy');
 
     await service.refresh(at(4, 5));
-    expect((await row(parent)).name).toBe('Easter Comedy');
+    expect(await shown(parent)).toBe('Easter Comedy');
     expect(await idsOf(parent)).toEqual(egg);
 
     await service.refresh(at(7, 4));
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
     expect(await idsOf(parent)).toEqual(own); // its own, not either alternate's
 
     expect(service.list(parent).map((a) => a.id)).toEqual([christmas.id, easter.id]);
@@ -392,7 +399,7 @@ describe('ChannelAlternatesService', () => {
   test('moving straight from one alternate to the next keeps the original safe', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const a = await videos('a', 2);
     const b = await videos('b', 2);
@@ -403,60 +410,60 @@ describe('ChannelAlternatesService', () => {
     await service.refresh(at(12, 5));
     const moved = await service.refresh(at(12, 11)); // straight across, no gap
     expect(moved[0]).toMatchObject({ channelId: parent });
-    expect((await row(parent)).name).toBe('Late');
+    expect(await shown(parent)).toBe('Late');
     expect(await stashRows()).toHaveLength(1); // still just the one original
 
     await service.refresh(at(12, 26));
     expect(await idsOf(parent)).toEqual(own);
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
   });
 
   test('when dates overlap the earlier one in the order wins, and changing the order changes the winner', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const parent = await makeChannel('Comedy', 7, await videos('own', 2));
     const first = await makeAlternate(parent, 'Christmas', CHRISTMAS, await videos('x', 1));
     const second = await makeAlternate(parent, 'Promo', win(12, 10, 12, 31), await videos('p', 1));
 
     await service.refresh(at(12, 15));
-    expect((await row(parent)).name).toBe('Christmas');
+    expect(await shown(parent)).toBe('Christmas');
 
     await service.update(parent, second.id, { order: -1 }); // now ahead of Christmas
     await service.refresh(at(12, 15));
-    expect((await row(parent)).name).toBe('Promo');
+    expect(await shown(parent)).toBe('Promo');
     void first;
   });
 
   test('a range across New Year', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const parent = await makeChannel('Comedy', 7, await videos('own', 2));
     await makeAlternate(parent, 'Winter', win(12, 20, 1, 5), await videos('w', 1));
 
     await service.refresh(at(12, 31));
-    expect((await row(parent)).name).toBe('Winter');
+    expect(await shown(parent)).toBe('Winter');
     await service.refresh(at(1, 5, 23, 0));
-    expect((await row(parent)).name).toBe('Winter');
+    expect(await shown(parent)).toBe('Winter');
     await service.refresh(at(1, 6, 0, 1));
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
   });
 
   test('a switched-off alternate never applies', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const parent = await makeChannel('Comedy', 7, await videos('own', 2));
     const alt = await makeAlternate(parent, 'Christmas', CHRISTMAS, await videos('x', 1));
 
     await service.refresh(at(12, 10));
-    expect((await row(parent)).name).toBe('Christmas');
+    expect(await shown(parent)).toBe('Christmas');
 
     // Switching it off hands the channel back straight away.
     await service.update(parent, alt.id, { window: { ...CHRISTMAS, enabled: false } });
     await service.refresh(at(12, 10));
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
   });
 
   test('refreshing again changes nothing, and a fresh service after a restart agrees', async ({
@@ -477,7 +484,7 @@ describe('ChannelAlternatesService', () => {
   test('an alternate with nothing in it does not blank the channel, and applies once it has something', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, idsOf, row, itemsFor } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, idsOf, row, itemsFor, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const parent = await makeChannel('Comedy', 7, own);
     service.clock = () => at(12, 10); // inside its dates from the start
@@ -492,13 +499,13 @@ describe('ChannelAlternatesService', () => {
     await settle();
 
     expect(await idsOf(parent)).toEqual(xmas);
-    expect((await row(parent)).name).toBe('Christmas');
+    expect(await shown(parent)).toBe('Christmas');
   });
 
   test('edits to the alternate carry across to the channel while it is showing', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, itemsFor } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, itemsFor, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const parent = await makeChannel('Comedy', 7, await videos('own', 2));
     const xmas = await videos('xmas', 2);
     const alt = await makeAlternate(parent, 'Christmas', CHRISTMAS, xmas);
@@ -511,7 +518,7 @@ describe('ChannelAlternatesService', () => {
     expect(await idsOf(parent)).toEqual(more);
 
     await service.update(parent, alt.id, { name: 'Christmas Comedy 2026' });
-    expect((await row(parent)).name).toBe('Christmas Comedy 2026');
+    expect(await shown(parent)).toBe('Christmas Comedy 2026');
   });
 
   test('edits to an alternate that is not showing leave the channel alone', async ({
@@ -531,7 +538,7 @@ describe('ChannelAlternatesService', () => {
   test('a switch a restart interrupted is finished, not abandoned', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, drizzle, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const xmas = await videos('xmas', 2);
     const parent = await makeChannel('Comedy', 7, own);
@@ -554,7 +561,7 @@ describe('ChannelAlternatesService', () => {
     const result = await service.refresh(at(12, 10));
 
     expect(result).toHaveLength(1);
-    expect((await row(parent)).name).toBe('Christmas');
+    expect(await shown(parent)).toBe('Christmas');
     expect(await idsOf(parent)).toEqual(xmas);
     // ...and the original is still the one stored, so it can still come back.
     await service.refresh(at(7, 4));
@@ -564,7 +571,7 @@ describe('ChannelAlternatesService', () => {
   test('a restore a restart interrupted is finished too, and the original is not lost', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows, drizzle, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const parent = await makeChannel('Comedy', 7, own);
     const alt = await makeAlternate(parent, 'Christmas', CHRISTMAS, await videos('xmas', 2));
@@ -583,13 +590,13 @@ describe('ChannelAlternatesService', () => {
 
     expect(await stashRows()).toEqual([]);
     expect(await idsOf(parent)).toEqual(own);
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
   });
 
   test('deleting the alternate the channel is showing gives the channel its own programming back', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, idsOf, row, stashRows, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const parent = await makeChannel('Comedy', 7, own);
     const alt = await makeAlternate(parent, 'Christmas', CHRISTMAS, await videos('x', 2));
@@ -598,7 +605,7 @@ describe('ChannelAlternatesService', () => {
 
     await service.remove(parent, alt.id);
 
-    expect((await row(parent)).name).toBe('Comedy');
+    expect(await shown(parent)).toBe('Comedy');
     expect(await idsOf(parent)).toEqual(own);
     expect(await stashRows()).toEqual([]);
     expect(await channelDb.getChannel(alt.id)).toBeUndefined();
@@ -717,10 +724,111 @@ describe('ChannelAlternatesService', () => {
     expect(await idsOf(parent)).toEqual(own);
   });
 
+  test('the channel\'s own name is never replaced: it stays editable all year and the alternate only changes what is shown', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Music Mix', 25, await videos('own', 2));
+    await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('x', 1));
+
+    await service.refresh(at(12, 10));
+
+    // Shown as the alternate, but the channel's own name is untouched.
+    expect(await shown(parent)).toBe('Christmas Music Mix');
+    expect((await row(parent)).name).toBe('Music Mix');
+    expect((await row(parent)).alternateName).toBe('Christmas Music Mix');
+
+    await service.refresh(at(12, 26));
+    expect((await row(parent)).name).toBe('Music Mix');
+    expect((await row(parent)).alternateName).toBeNull();
+  });
+
+  test('renaming the channel during the season sticks: the new name is what it has afterwards', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Music Mix', 25, await videos('own', 2));
+    await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('x', 1));
+    await service.refresh(at(12, 10));
+
+    // The person edits the channel's own name (in Properties) mid-season.
+    await kysely.updateTable('channel').set({ name: 'All Music' }).where('uuid', '=', parent).execute();
+    expect(await shown(parent)).toBe('Christmas Music Mix'); // still the alternate's on air
+
+    await service.refresh(at(12, 26));
+
+    expect((await row(parent)).name).toBe('All Music'); // not put back to 'Music Mix'
+    expect(await shown(parent)).toBe('All Music');
+  });
+
+  test('renaming the alternate changes what is shown, and only that', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate, row, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Music Mix', 25, await videos('own', 2));
+    const alt = await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('x', 1));
+    await service.refresh(at(12, 10));
+    service.clock = () => at(12, 10);
+
+    await service.update(parent, alt.id, { name: 'Christmas Hits' });
+
+    expect(await shown(parent)).toBe('Christmas Hits');
+    expect((await row(parent)).name).toBe('Music Mix');
+  });
+
+  test('a switch made before names were left alone is converted: the real name comes back and the alternate\'s is shown', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId, 
+  }) => {
+    const { service, videos, makeChannel, makeAlternate, row, shown, idsOf, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const own = await videos('own', 3);
+    const xmas = await videos('xmas', 2);
+    const parent = await makeChannel('Music Mix', 25, own);
+    const alt = await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, xmas);
+
+    // The state the old behaviour left: the channel's name replaced by the
+    // alternate's, the real one only in the stored copy (which has no marker).
+    const original = await channelDb.loadLineup(parent, true);
+    drizzle
+      .insert(ChannelAlternateStash)
+      .values({
+        channelUuid: parent,
+        alternateUuid: alt.id,
+        status: 'active',
+        stash: { name: 'Music Mix', icon: (await row(parent)).icon as never, musicRule: null, mirrorOfChannelId: null, adBreakConfig: null, lineup: original },
+        appliedAt: 1,
+      })
+      .run();
+    await kysely.updateTable('channel').set({ name: 'Christmas Music Mix' }).where('uuid', '=', parent).execute();
+
+    await service.refresh(at(12, 10));
+
+    expect((await row(parent)).name).toBe('Music Mix');
+    expect(await shown(parent)).toBe('Christmas Music Mix');
+
+    // ...and the rest of the season and the end of it behave as normal.
+    await service.refresh(at(12, 26));
+    expect((await row(parent)).name).toBe('Music Mix');
+    expect(await shown(parent)).toBe('Music Mix');
+    expect(await idsOf(parent)).toEqual(own);
+  });
+
+  test('a copy of a channel that is showing an alternate does not inherit the display name', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Music Mix', 25, await videos('own', 2));
+    await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('x', 1));
+    await service.refresh(at(12, 10));
+
+    const copy = await channelDb.copyChannel(parent);
+
+    expect((await row(copy.channel.uuid)).alternateName).toBeNull();
+  });
+
   test('a copy of another channel is independent: the source can be deleted and the alternate carries on', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, row, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, row, idsOf, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const own = await videos('own', 3);
     const xmas = await videos('xmas', 4);
     const parent = await makeChannel('Mix', 25, own);
@@ -737,7 +845,7 @@ describe('ChannelAlternatesService', () => {
     expect(await idsOf(alt.id)).toEqual(xmas);
 
     await service.refresh(at(12, 10));
-    expect((await row(parent)).name).toBe('Christmas Music Mix');
+    expect(await shown(parent)).toBe('Christmas Music Mix');
     expect(await idsOf(parent)).toEqual(xmas);
 
     // The source is deleted while the alternate is showing.
@@ -834,7 +942,7 @@ describe('ChannelAlternatesService', () => {
   test('channels are independent: one channel\'s alternate does not touch another', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
-    const { service, videos, makeChannel, makeAlternate, row, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const { service, videos, makeChannel, makeAlternate, row, idsOf, shown } = await setup(channelDb, kysely, defaultTranscodeConfigId);
     const ownA = await videos('a', 2);
     const ownB = await videos('b', 2);
     const a = await makeChannel('A', 7, ownA);
@@ -844,8 +952,8 @@ describe('ChannelAlternatesService', () => {
 
     await service.refresh(at(12, 10));
 
-    expect((await row(a)).name).toBe('A Christmas');
-    expect((await row(b)).name).toBe('B');
+    expect(await shown(a)).toBe('A Christmas');
+    expect(await shown(b)).toBe('B');
     expect(await idsOf(b)).toEqual(ownB);
   });
 });

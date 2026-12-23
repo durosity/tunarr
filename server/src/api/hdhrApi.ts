@@ -1,3 +1,4 @@
+import { channelDisplayName } from '@/services/channelDisplayName.js';
 import { isChannelHidden } from '@/services/channelVisibility.js';
 import { LoggerFactory } from '@/util/logging/LoggerFactory.js';
 import type { FastifyPluginAsync } from 'fastify';
@@ -97,7 +98,7 @@ export class HdhrApiRouter {
 
           lineup.push({
             GuideNumber: channel.number.toString(),
-            GuideName: channel.name,
+            GuideName: channelDisplayName(channel),
             // Do not use query params here, because Plex doesn't handle them well (as they might append
             // query params themselves...)
             URL: `${req.protocol}://${req.host}/stream/channels/${channel.uuid}.ts`,

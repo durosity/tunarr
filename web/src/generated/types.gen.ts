@@ -3021,6 +3021,7 @@ export type GetChannelsResponses = {
         };
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
+        alternateName?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3290,6 +3291,7 @@ export type CreateChannelV2Responses = {
         };
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
+        alternateName?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3482,6 +3484,7 @@ export type GetChannelsByNumberV2Responses = {
         };
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
+        alternateName?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3749,6 +3752,7 @@ export type PutApiChannelsByIdResponses = {
         };
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
+        alternateName?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -5818,6 +5822,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     };
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
+                    alternateName?: string;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6217,6 +6222,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     };
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
+                    alternateName?: string;
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -14511,6 +14517,7 @@ export type PostApiTroubleshootResponses = {
             };
             hiddenByDateRange?: boolean;
             alternateOfChannelId?: string;
+            alternateName?: string;
             mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
@@ -16844,6 +16851,7 @@ export type PostApiAutoChannelsCreateResponses = {
         };
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
+        alternateName?: string;
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;

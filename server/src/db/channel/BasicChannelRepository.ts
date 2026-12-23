@@ -424,6 +424,7 @@ export class BasicChannelRepository {
           // that wants an alternate makes it one afterwards.
           alternateOfChannelId: null,
           alternateOrder: null,
+          alternateName: null,
           number: maxNumber + 1,
           icon: channel.icon,
           offline: channel.offline,

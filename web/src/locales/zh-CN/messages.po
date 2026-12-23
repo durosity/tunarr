@@ -867,8 +867,12 @@ msgid "Alphabetically"
 msgstr "按字母顺序"
 
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
-msgid "Alternate programming replaces this channel's own on certain dates every year, then gives it back: Christmas, Easter, a promotion. Each one is a full set of programming with its own dates, set up in the same way as any channel, and it can be anything a channel can be. The channel keeps its number, so Plex and your clients see the same channel with a new name and new programmes."
+msgid "Alternate programming replaces this channel's own on certain dates every year, then gives it back: Christmas, Easter, a promotion. Each one is a full set of programming with its own dates, set up in the same way as any channel, and it can be anything a channel can be. The channel keeps its number and its own name, so Plex and your clients see the same channel, showing the alternate's name and programmes while it applies."
 msgstr ""
+
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+#~ msgid "Alternate programming replaces this channel's own on certain dates every year, then gives it back: Christmas, Easter, a promotion. Each one is a full set of programming with its own dates, set up in the same way as any channel, and it can be anything a channel can be. The channel keeps its number, so Plex and your clients see the same channel with a new name and new programmes."
+#~ msgstr ""
 
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 #~ msgid "Alternate programs in blocks. You can pick the number of programs in each block, whether episodes play in order, and whether shows take turns or come up at random."
@@ -4465,6 +4469,10 @@ msgstr ""
 msgid "On selected days"
 msgstr ""
 
+#: src/components/channel_config/AlternateDialog.tsx
+msgid "On these dates the channel shows under this name in the guide, Plex and the playlist. Its own name (in Properties) isn't changed."
+msgstr ""
+
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 #: src/components/channels/ChannelCard.tsx
 #: src/components/channels/ChannelsView.tsx
@@ -5768,9 +5776,18 @@ msgstr ""
 msgid "Show/Hide search"
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternatesConfig.tsx
+#~ msgid "Showing \"{0}\" right now. It goes back to this channel's own programming when its dates end."
+#~ msgstr ""
+
 #. placeholder {0}: data.showing.name
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
-msgid "Showing \"{0}\" right now. It goes back to this channel's own programming when its dates end."
+msgid "Showing as \"{0}\" in the guide, Plex and the playlist right now. This channel's own name and settings are unchanged, and its own programming comes back when the dates end."
+msgstr ""
+
+#. placeholder {0}: channel.alternateName
+#: src/components/channels/ChannelCard.tsx
+msgid "Showing as: {0}"
 msgstr ""
 
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
@@ -6274,8 +6291,8 @@ msgid "The channel is showing this right now. It will go back to its own program
 msgstr ""
 
 #: src/components/channel_config/AlternateDialog.tsx
-msgid "The channel takes this name on these dates, and goes back to its own name afterwards."
-msgstr ""
+#~ msgid "The channel takes this name on these dates, and goes back to its own name afterwards."
+#~ msgstr ""
 
 #: src/components/programming_controls/AddRestrictHoursModal.tsx
 msgid "The channel's regular programming between the specified hours. Flex time will fill up the remaining hours."
@@ -6414,9 +6431,13 @@ msgstr ""
 msgid "This channel is set up to use <0>{0}Slots</0> for programming. Any manual changes on this page will likely make this channel stop adhering to that schedule."
 msgstr "此频道已配置为使用<0>{0}时段</0>编排节目。在此页面进行的任何手动修改都可能导致该频道不再遵循原排期。"
 
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+#~ msgid "This channel is showing its alternate \"{0}\" until the dates end, so its own name and programming can't be changed here. Edit the alternate instead, or wait until it ends."
+#~ msgstr ""
+
 #. placeholder {0}: showing.name
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "This channel is showing its alternate \"{0}\" until the dates end, so its own name and programming can't be changed here. Edit the alternate instead, or wait until it ends."
+msgid "This channel is showing its alternate \"{0}\" until the dates end, so its programming can't be changed here: edit the alternate instead, or wait until it ends. The channel's own name and other settings are unchanged and can be edited as usual; the alternate's name is what shows in the guide, Plex and the playlist."
 msgstr ""
 
 #: src/pages/channels/ChannelProgrammingPage.tsx
@@ -6471,9 +6492,13 @@ msgstr ""
 msgid "This is alternate programming for another channel. It isn't a channel of its own: on its dates it takes over that channel, and gives it back afterwards."
 msgstr ""
 
+#: src/components/channel_config/ChannelAlternateBanner.tsx
+#~ msgid "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates it takes over that channel (its name and programmes), and gives it back afterwards."
+#~ msgstr ""
+
 #. placeholder {0}: parent.number
 #: src/components/channel_config/ChannelAlternateBanner.tsx
-msgid "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates it takes over that channel (its name and programmes), and gives it back afterwards."
+msgid "This is alternate programming for channel {0}. It isn't a channel of its own: on its dates that channel shows this name and these programmes, then goes back to its own afterwards."
 msgstr ""
 
 #: src/components/profiles/StreamSelectionProfilesTable.tsx

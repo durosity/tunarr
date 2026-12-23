@@ -142,7 +142,7 @@ export function AlternateDialog({
           <TextField
             label={t`Name while it's showing`}
             placeholder={t`Christmas Comedy`}
-            helperText={t`The channel takes this name on these dates, and goes back to its own name afterwards.`}
+            helperText={t`On these dates the channel shows under this name in the guide, Plex and the playlist. Its own name (in Properties) isn't changed.`}
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
