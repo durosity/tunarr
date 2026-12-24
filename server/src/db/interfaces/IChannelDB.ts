@@ -123,6 +123,14 @@ export interface IChannelDB {
 
   loadLineup(channelId: string, forceRead?: boolean): Promise<Lineup>;
 
+  /**
+   * Points an existing mirror at a different source and gives it a fresh
+   * shuffle of that source's content. Refused (MirrorNotAllowedError) if the
+   * channel isn't a mirror, or the source is itself a mirror, an alternate, a
+   * scheduled channel, or the channel itself.
+   */
+  changeMirrorSource(mirrorId: string, sourceId: string): Promise<void>;
+
   /** Gives a mirror channel a fresh shuffle. False if it isn't a mirror. */
   reshuffleMirror(channelId: string): Promise<boolean>;
 

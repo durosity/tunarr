@@ -1383,6 +1383,50 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
     },
   );
 
+  fastify.put(
+    '/channels/:id/mirror-source',
+    {
+      schema: {
+        operationId: 'changeChannelMirrorSource',
+        tags: ['Channels'],
+        summary: "Change which channel a mirror follows",
+        description:
+          'Points an existing mirror channel at a different source and gives it a fresh shuffle of ' +
+          "that source's content. Its name, number and settings are left alone. The source must be an " +
+          'ordinary channel that is not itself a mirror and has no time/random schedule.',
+        params: BasicIdParamSchema,
+        body: z.object({ sourceChannelId: z.string() }),
+        response: {
+          200: z.object({ channelId: z.string(), mirrorOfChannelId: z.string() }),
+          400: z.object({ error: z.string() }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const { channelDB } = req.serverCtx;
+      if (!(await channelDB.channelExists(req.params.id))) {
+        return res.status(404).send({ error: 'Channel Not Found' });
+      }
+      if (!(await channelDB.channelExists(req.body.sourceChannelId))) {
+        return res.status(404).send({ error: 'The channel to follow was not found.' });
+      }
+      try {
+        await channelDB.changeMirrorSource(req.params.id, req.body.sourceChannelId);
+      } catch (err) {
+        if (err instanceof MirrorNotAllowedError) {
+          return res.status(400).send({ error: err.message });
+        }
+        throw err;
+      }
+      await req.serverCtx.m3uService.regenerateCache();
+      return res.send({
+        channelId: req.params.id,
+        mirrorOfChannelId: req.body.sourceChannelId,
+      });
+    },
+  );
+
   fastify.post(
     '/channels/:id/skip',
     {

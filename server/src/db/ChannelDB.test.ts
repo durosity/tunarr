@@ -16,6 +16,7 @@ import { LoggerFactory } from '../util/logging/LoggerFactory.ts';
 import { ChannelDB } from './ChannelDB.ts';
 import { ProgramConverter } from './converters/ProgramConverter.ts';
 import { DBAccess } from './DBAccess.ts';
+import { Channel as ChannelTable } from './schema/Channel.ts';
 import { ContentItem } from './derived_types/Lineup.ts';
 import type { IChannelDB } from './interfaces/IChannelDB.ts';
 import { ChannelPrograms } from './schema/ChannelPrograms.ts';
@@ -1219,6 +1220,134 @@ describe('ChannelDB', () => {
       await expect(
         channelDb.copyChannel(channel.uuid, false, true),
       ).rejects.toBeInstanceOf(MirrorNotAllowedError);
+    });
+
+    describe('changing a mirror\'s source', () => {
+      const poolOf = async (channelDb: IChannelDB, id: string) =>
+        lineupPoolSignature((await channelDb.loadLineup(id)).items);
+
+      test('points it at the new source: its content, shuffled, with everything else as it was', async ({
+        channelDb,
+        defaultTranscodeConfigId,
+      }) => {
+        const a = await makeSource(channelDb, defaultTranscodeConfigId, 1420);
+        const b = await makeSource(channelDb, defaultTranscodeConfigId, 1421, [
+          offline(50_000),
+          offline(60_000),
+          offline(70_000),
+        ]);
+        const mirror = await channelDb.copyChannel(a, false, true);
+        const before = await channelDb.getChannel(mirror.channel.uuid);
+
+        await channelDb.changeMirrorSource(mirror.channel.uuid, b);
+
+        const after = await channelDb.getChannel(mirror.channel.uuid);
+        expect(after?.mirrorOfChannelId).toBe(b);
+        expect(await poolOf(channelDb, mirror.channel.uuid)).toBe(await poolOf(channelDb, b));
+        expect((await channelDb.loadLineup(mirror.channel.uuid)).items).toHaveLength(3);
+        // Name, number and the channel's duration (now the new content's).
+        expect([after?.name, after?.number]).toEqual([before?.name, before?.number]);
+        expect(after?.duration).toBe(180_000);
+      });
+
+      test('gives it a fresh shuffle of the new source', async ({
+        channelDb,
+        defaultTranscodeConfigId,
+      }) => {
+        const a = await makeSource(channelDb, defaultTranscodeConfigId, 1422);
+        const b = await makeSource(channelDb, defaultTranscodeConfigId, 1423);
+        const mirror = await channelDb.copyChannel(a, false, true);
+
+        const spy = vi.spyOn(Math, 'random').mockReturnValue(0);
+        try {
+          await channelDb.changeMirrorSource(mirror.channel.uuid, b);
+        } finally {
+          spy.mockRestore();
+        }
+
+        // The known rotation of [10,20,30,40], as when a mirror is first made.
+        expect(
+          (await channelDb.loadLineup(mirror.channel.uuid)).items.map((i) => i.durationMs),
+        ).toEqual([20_000, 30_000, 40_000, 10_000]);
+        // ...and the new source's own order is untouched.
+        expect(
+          (await channelDb.loadLineup(b)).items.map((i) => i.durationMs),
+        ).toEqual([10_000, 20_000, 30_000, 40_000]);
+      });
+
+      test('follows the new source from then on, and no longer the old', async ({
+        channelDb,
+        defaultTranscodeConfigId,
+      }) => {
+        const a = await makeSource(channelDb, defaultTranscodeConfigId, 1424);
+        const b = await makeSource(channelDb, defaultTranscodeConfigId, 1425, [offline(50_000), offline(60_000)]);
+        const mirror = await channelDb.copyChannel(a, false, true);
+        await channelDb.changeMirrorSource(mirror.channel.uuid, b);
+
+        await channelDb.saveLineup(b, { items: [offline(50_000), offline(60_000), offline(70_000)] });
+        await channelDb.mirrorSyncIdle(b);
+        expect((await channelDb.loadLineup(mirror.channel.uuid)).items).toHaveLength(3);
+
+        await channelDb.saveLineup(a, { items: [offline(1_000)] });
+        await channelDb.mirrorSyncIdle(a);
+        expect((await channelDb.loadLineup(mirror.channel.uuid)).items).toHaveLength(3);
+        expect(await poolOf(channelDb, mirror.channel.uuid)).toBe(await poolOf(channelDb, b));
+      });
+
+      test('refuses what a new mirror would be refused, and leaves the mirror as it was', async ({
+        channelDb,
+        defaultTranscodeConfigId,
+        drizzle,
+      }) => {
+        const a = await makeSource(channelDb, defaultTranscodeConfigId, 1426);
+        const other = await makeSource(channelDb, defaultTranscodeConfigId, 1427);
+        const mirror = await channelDb.copyChannel(a, false, true);
+        const otherMirror = await channelDb.copyChannel(other, false, true);
+        const scheduled = await channelDb.saveChannel(
+          createSaveableChannel(defaultTranscodeConfigId, { name: 'Scheduled', number: 1450 }),
+        );
+        await channelDb.saveLineup(scheduled.channel.uuid, {
+          items: [offline(10_000)],
+          schedule: {
+            type: 'random', flexPreference: 'distribute', maxDays: 1, padMs: 0,
+            padStyle: 'slot', slots: [], randomDistribution: 'uniform', lockWeights: false,
+          } as any,
+        });
+        const alternate = await makeSource(channelDb, defaultTranscodeConfigId, 1451);
+        DBAccess.instance.drizzle!
+          .update(ChannelTable)
+          .set({ alternateOfChannelId: a })
+          .where(eq(ChannelTable.uuid, alternate))
+          .run();
+        void drizzle;
+        const before = await poolOf(channelDb, mirror.channel.uuid);
+
+        const refused = async (mirrorId: string, sourceId: string) =>
+          expect(channelDb.changeMirrorSource(mirrorId, sourceId)).rejects.toBeInstanceOf(MirrorNotAllowedError);
+
+        await refused(a, other); // not a mirror itself
+        await refused(mirror.channel.uuid, mirror.channel.uuid); // itself
+        await refused(mirror.channel.uuid, otherMirror.channel.uuid); // another mirror
+        await refused(mirror.channel.uuid, scheduled.channel.uuid); // scheduled
+        await refused(mirror.channel.uuid, alternate); // an alternate
+
+        // Nothing changed.
+        expect((await channelDb.getChannel(mirror.channel.uuid))?.mirrorOfChannelId).toBe(a);
+        expect(await poolOf(channelDb, mirror.channel.uuid)).toBe(before);
+      });
+
+      test('a channel that does not exist is a plain error, not a refusal', async ({
+        channelDb,
+        defaultTranscodeConfigId,
+      }) => {
+        const a = await makeSource(channelDb, defaultTranscodeConfigId, 1430);
+        const mirror = await channelDb.copyChannel(a, false, true);
+
+        const unknownSource = channelDb.changeMirrorSource(mirror.channel.uuid, 'no-such-channel');
+        await expect(unknownSource).rejects.toThrow(/not found/);
+        await expect(unknownSource).rejects.not.toBeInstanceOf(MirrorNotAllowedError);
+        await expect(channelDb.changeMirrorSource('no-such-channel', a)).rejects.toThrow(/not found/);
+      });
     });
 
     test('a plain copy of a mirror is an ordinary channel, not another mirror', async ({

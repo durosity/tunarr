@@ -7585,6 +7585,46 @@ export type PostApiChannelsByIdReshuffleResponses = {
 
 export type PostApiChannelsByIdReshuffleResponse = PostApiChannelsByIdReshuffleResponses[keyof PostApiChannelsByIdReshuffleResponses];
 
+export type ChangeChannelMirrorSourceData = {
+    body: {
+        sourceChannelId: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/channels/{id}/mirror-source';
+};
+
+export type ChangeChannelMirrorSourceErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type ChangeChannelMirrorSourceError = ChangeChannelMirrorSourceErrors[keyof ChangeChannelMirrorSourceErrors];
+
+export type ChangeChannelMirrorSourceResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        channelId: string;
+        mirrorOfChannelId: string;
+    };
+};
+
+export type ChangeChannelMirrorSourceResponse = ChangeChannelMirrorSourceResponses[keyof ChangeChannelMirrorSourceResponses];
+
 export type PostApiChannelsByIdSkipData = {
     body?: {
         count?: number;

@@ -139,6 +139,10 @@ export class ChannelDB implements IChannelDB {
     return this.basicChannel.copyChannel(id, shuffle, mirror);
   }
 
+  changeMirrorSource(mirrorId: string, sourceId: string): Promise<void> {
+    return this.basicChannel.changeMirrorSource(mirrorId, sourceId);
+  }
+
   deleteChannel(
     channelId: string,
     blockOnLineupUpdates?: boolean,

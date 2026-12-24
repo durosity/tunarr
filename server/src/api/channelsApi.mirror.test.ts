@@ -73,6 +73,9 @@ describe('mirror channel routes', () => {
   const getChannel = vi.fn();
   const updateLineup = vi.fn();
   const reshuffleMirror = vi.fn();
+  const changeMirrorSource = vi.fn();
+  const regenerateCache = vi.fn();
+  let existing: Set<string> | undefined;
 
   beforeEach(async () => {
     alternatesState.showing = null;
@@ -81,6 +84,9 @@ describe('mirror channel routes', () => {
     getChannel.mockReset();
     updateLineup.mockReset();
     reshuffleMirror.mockReset();
+    changeMirrorSource.mockReset();
+    regenerateCache.mockReset();
+    existing = undefined;
 
     app = Fastify()
       .setValidatorCompiler(validatorCompiler)
@@ -90,12 +96,15 @@ describe('mirror channel routes', () => {
     app.addHook('onRequest', (req, _res, done) => {
       (req as unknown as { serverCtx: unknown }).serverCtx = {
         channelDB: {
-          channelExists: async () => exists,
+          channelExists: async (id: string) =>
+            existing ? existing.has(id) : exists,
           copyChannel,
           getChannel,
           updateLineup,
           reshuffleMirror,
+          changeMirrorSource,
         },
+        m3uService: { regenerateCache },
       };
       done();
     });
@@ -153,6 +162,50 @@ describe('mirror channel routes', () => {
       });
 
       expect(res.statusCode).toBe(500);
+    });
+  });
+
+  describe('PUT /channels/:id/mirror-source', () => {
+    const sourceId = '22222222-2222-4222-8222-222222222222';
+    const put = (payload: object = { sourceChannelId: sourceId }, id = channelId) =>
+      app.inject({ method: 'PUT', url: `/channels/${id}/mirror-source`, payload });
+
+    it('points the mirror at the new source and rebuilds the playlist', async () => {
+      changeMirrorSource.mockResolvedValue(undefined);
+
+      const res = await put();
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ channelId, mirrorOfChannelId: sourceId });
+      expect(changeMirrorSource).toHaveBeenCalledExactlyOnceWith(channelId, sourceId);
+      expect(regenerateCache).toHaveBeenCalled();
+    });
+
+    it("shows the reason when it isn't allowed, and doesn't rebuild anything", async () => {
+      changeMirrorSource.mockRejectedValue(
+        new MirrorNotAllowedError('Cannot mirror a channel that is itself a mirror.'),
+      );
+
+      const res = await put();
+
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toContain('itself a mirror');
+      expect(regenerateCache).not.toHaveBeenCalled();
+    });
+
+    it('404s a channel that does not exist, and a source that does not', async () => {
+      existing = new Set([sourceId]); // the mirror is unknown
+      expect((await put()).statusCode).toBe(404);
+
+      existing = new Set([channelId]); // the source is unknown
+      const res = await put();
+      expect(res.statusCode).toBe(404);
+      expect(res.json().error).toContain('to follow');
+      expect(changeMirrorSource).not.toHaveBeenCalled();
+    });
+
+    it('needs a source in the request', async () => {
+      expect((await put({})).statusCode).toBe(400);
     });
   });
 

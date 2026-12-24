@@ -367,6 +367,64 @@ export class BasicChannelRepository {
     return false;
   }
 
+  /**
+   * What a mirror may follow. Shared by making a mirror and by pointing an
+   * existing one somewhere else, so the two cannot disagree.
+   */
+  private assertCanMirror(
+    source: { mirrorOfChannelId?: string | null; alternateOfChannelId?: string | null },
+    sourceLineup: { schedule?: unknown },
+  ) {
+    if (source.alternateOfChannelId) {
+      throw new MirrorNotAllowedError(
+        'An alternate is not a channel of its own, so it cannot be mirrored. Mirror the channel it belongs to instead.',
+      );
+    }
+    if (source.mirrorOfChannelId) {
+      throw new MirrorNotAllowedError(
+        'Cannot mirror a channel that is itself a mirror. Mirror its source channel instead.',
+      );
+    }
+    if (sourceLineup.schedule) {
+      throw new MirrorNotAllowedError(
+        'Cannot mirror a time/random schedule channel. Mirrors only work on hand-edited lineups.',
+      );
+    }
+  }
+
+  /**
+   * Points an existing mirror at a different source, and gives it a fresh
+   * shuffle of that source's content. Everything else about the mirror (name,
+   * number, settings) is left as it is.
+   */
+  async changeMirrorSource(mirrorId: string, sourceId: string): Promise<void> {
+    const mirror = await this.channelReadOpsRepo.getChannelOrm(mirrorId);
+    if (!mirror) {
+      throw new Error(`Cannot change mirror source: channel ID: ${mirrorId} not found`);
+    }
+    if (!mirror.mirrorOfChannelId) {
+      throw new MirrorNotAllowedError(
+        'This channel is not a mirror, so it has no source to change.',
+      );
+    }
+    if (sourceId === mirrorId) {
+      throw new MirrorNotAllowedError('A channel cannot mirror itself.');
+    }
+    const source = await this.channelReadOpsRepo.getChannelOrm(sourceId);
+    if (!source) {
+      throw new Error(`Cannot change mirror source: channel ID: ${sourceId} not found`);
+    }
+    this.assertCanMirror(source, await this.lineupRepository.loadLineup(sourceId));
+
+    this.drizzleDB
+      .update(Channel)
+      .set({ mirrorOfChannelId: sourceId, updatedAt: +dayjs() })
+      .where(eq(Channel.uuid, mirrorId))
+      .run();
+    // From the new source, and shuffled afresh.
+    await this.lineupRepository.reshuffleMirror(mirrorId);
+  }
+
   async copyChannel(
     id: string,
     shuffle?: boolean,
@@ -381,16 +439,7 @@ export class BasicChannelRepository {
 
     const lineup = await this.lineupRepository.loadLineup(id);
     if (mirror) {
-      if (channel.mirrorOfChannelId) {
-        throw new MirrorNotAllowedError(
-          'Cannot mirror a channel that is itself a mirror. Mirror its source channel instead.',
-        );
-      }
-      if (lineup.schedule) {
-        throw new MirrorNotAllowedError(
-          'Cannot mirror a time/random schedule channel. Mirrors only work on hand-edited lineups.',
-        );
-      }
+      this.assertCanMirror(channel, lineup);
       lineup.items = buildMirrorItems(lineup.items);
       lineup.startTimeOffsets = calculateStartTimeOffsets(lineup.items);
     } else if (shuffle) {
