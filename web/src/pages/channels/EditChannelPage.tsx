@@ -6,6 +6,7 @@ import { Box, LinearProgress, Stack } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import Breadcrumbs from '../../components/Breadcrumbs.tsx';
 import { EditChannelForm } from '../../components/channel_config/EditChannelForm.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Props = {
   initialTab?: EditChannelTabs;
@@ -24,7 +25,7 @@ export default function EditChannelPage({ initialTab }: Props) {
         <Box>
           <Stack direction="row">
             <Typography variant="h4" sx={{ mb: 2, flex: 1 }}>
-              {channel.name}
+              {channelDisplayName(channel)}
             </Typography>
             <Box>
               <ChannelOptionsButton

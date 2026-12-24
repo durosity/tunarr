@@ -57,6 +57,7 @@ import {
   matchesStatusFilter,
   type NowPlayingSummary,
 } from './channelSummary.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export type TranscodeConfigRef = { id: string; name: string };
 
@@ -135,7 +136,7 @@ export const ChannelsView = ({
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        selectColumn<Channel>({ getLabel: (channel) => channel.name }),
+        selectColumn<Channel>({ getLabel: (channel) => channelDisplayName(channel) }),
         columnHelper.accessor('number', {
           header: t`Number`,
           meta: { numeric: true, filterVariant: 'range', width: 96 },
@@ -155,7 +156,7 @@ export const ChannelsView = ({
                 />
               </Box>
               <Box component="span" sx={{ fontWeight: 600 }}>
-                {channel.name}
+                {channelDisplayName(channel)}
               </Box>
             </Stack>
           ),

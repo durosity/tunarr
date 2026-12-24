@@ -5,6 +5,7 @@ import { isNonEmptyString, uuidRegexPattern } from '../helpers/util';
 import type { State } from '../store/index.ts';
 import useStore from '../store/index.ts';
 import type { Maybe } from '../types/util.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type RouteCallback = (s: State, maybeEntityId?: string) => string | undefined;
 
@@ -42,7 +43,7 @@ const useNamedRoutes = () => {
         name: (store, maybeId) =>
           isNonEmptyString(maybeId) &&
           store.channelEditor.currentEntity?.id === maybeId
-            ? store.channelEditor.currentEntity.name
+            ? channelDisplayName(store.channelEditor.currentEntity)
             : undefined,
         // name: (store) => store.channelEditor.,
       },

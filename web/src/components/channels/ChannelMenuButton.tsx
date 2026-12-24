@@ -4,6 +4,7 @@ import { IconButton } from '@mui/material';
 import type { Channel } from '@tunarr/types';
 import { type ComponentProps, useId, useState } from 'react';
 import { ChannelOptionsMenu } from './ChannelOptionsMenu.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Props = {
   channel: Channel;
@@ -19,7 +20,7 @@ export const ChannelMenuButton = ({ channel, hideItems }: Props) => {
     <>
       <IconButton
         id={buttonId}
-        aria-label={t`More actions for ${channel.name}`}
+        aria-label={t`More actions for ${channelDisplayName(channel)}`}
         aria-haspopup="true"
         aria-expanded={anchorEl ? 'true' : undefined}
         onClick={(e) => {

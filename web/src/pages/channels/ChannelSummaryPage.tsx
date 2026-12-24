@@ -16,6 +16,7 @@ import { ChannelSummaryQuickStats } from '../../components/channels/ChannelSumma
 import { ChannelIconDisplay } from '../../components/channels/ChannelIconDisplay.tsx';
 import { useChannelAndProgramming } from '../../hooks/useChannelLineup.ts';
 import { Route } from '../../routes/channels_/$channelId/index.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export const ChannelSummaryPage = () => {
   const { channelId } = Route.useParams();
@@ -39,7 +40,7 @@ export const ChannelSummaryPage = () => {
             />
           </Box>
           <Typography variant={smallViewport ? 'h5' : 'h4'} noWrap>
-            {channel.name}
+            {channelDisplayName(channel)}
           </Typography>
           <Typography variant="subtitle1">
             <Trans>Channel #{channel.number}</Trans>

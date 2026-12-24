@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@mui/material';
 import type { Channel } from '@tunarr/types';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type DeletableChannel = Pick<Channel, 'id' | 'name'>;
 
@@ -50,7 +51,7 @@ const ChannelsDeleteDialogContent = ({
         </DialogContentText>
         <ul>
           {shown.map((channel) => (
-            <li key={channel.id}>{channel.name}</li>
+            <li key={channel.id}>{channelDisplayName(channel)}</li>
           ))}
           {more > 0 && (
             <li>

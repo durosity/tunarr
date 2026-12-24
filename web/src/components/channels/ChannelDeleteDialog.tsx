@@ -14,6 +14,7 @@ import {
   deleteApiChannelsByIdMutation,
   getChannelsQueryKey,
 } from '../../generated/@tanstack/react-query.gen.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type BaseProps = {
   onClose: (e: SyntheticEvent) => void;
@@ -33,6 +34,8 @@ type Props = BaseProps & (IsOpenProps | IsClosedProps);
 
 export const ChannelDeleteDialog = ({ open, onClose, channel }: Props) => {
   const queryClient = useQueryClient();
+  // The name it is listed under, so the dialog names what was clicked.
+  const channelName = channel ? channelDisplayName(channel) : '';
 
   const removeChannelMutation = useMutation({
     ...deleteApiChannelsByIdMutation(),
@@ -65,7 +68,7 @@ export const ChannelDeleteDialog = ({ open, onClose, channel }: Props) => {
       {open && (
         <>
           <DialogTitle id="delete-channel-title">
-            <Trans>Delete Channel "{channel.name}"?</Trans>
+            <Trans>Delete Channel "{channelName}"?</Trans>
           </DialogTitle>
           <DialogContent>
             <DialogContentText id="delete-channel-description">

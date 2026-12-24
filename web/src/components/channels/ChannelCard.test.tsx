@@ -58,4 +58,38 @@ describe('ChannelCard', () => {
     await user.click(screen.getByRole('button', { name: 'next program' }));
     expect(artwork(container, '/art/second.jpg')).not.toBeNull();
   });
+
+  describe('while an alternate is on the channel', () => {
+    const renderCard = async (overrides: Parameters<typeof makeStoryChannel>[0]) => {
+      const router = createRouter({
+        routeTree: createRootRoute({
+          component: () => (
+            <ChannelCard
+              channel={makeStoryChannel(overrides)}
+              status={{ status: 'idle', connections: 0, sessions: 0 }}
+              nowPlaying={{ kind: 'flex', progress: 0 } as NowPlayingSummary}
+            />
+          ),
+        }),
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      });
+      renderWithProviders(<RouterProvider router={router} />);
+    };
+
+    test('is titled by the alternate\'s name, and says what the channel normally is', async () => {
+      await renderCard({ name: 'Music Mix', alternateName: 'Christmas Music Mix' });
+
+      expect(await screen.findByText('Christmas Music Mix')).toBeInTheDocument();
+      expect(screen.getByText('Normally: Music Mix')).toBeInTheDocument();
+      // The channel's own name is not the title.
+      expect(screen.queryByText('Music Mix')).not.toBeInTheDocument();
+    });
+
+    test('a channel with no alternate is titled by its own name and has no such note', async () => {
+      await renderCard({ name: 'Music Mix' });
+
+      expect(await screen.findByText('Music Mix')).toBeInTheDocument();
+      expect(screen.queryByText(/Normally:/)).not.toBeInTheDocument();
+    });
+  });
 });

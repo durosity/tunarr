@@ -34,6 +34,7 @@ import { ChannelOptionsMenu } from '../channels/ChannelOptionsMenu.tsx';
 import ProgramDetailsDialog from '../programs/ProgramDetailsDialog.tsx';
 import { TvGuideGridChild } from './TvGuideGridChild.tsx';
 import { TvGuideItem } from './TvGuideItem.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 const GridParent = styled(Box)({
   borderStyle: 'solid',
@@ -502,7 +503,7 @@ export function TvGuide({ channelId, start, end, showStealth = true }: Props) {
                     lineHeight: '1.25',
                   }}
                 >
-                  <span>{smallViewport ? channel.number : channel.name}</span>
+                  <span>{smallViewport ? channel.number : channelDisplayName(channel)}</span>
                 </StyledButton>
                 {renderChannelMenu()}
               </Box>

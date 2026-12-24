@@ -8,6 +8,7 @@ import {
 import { Trans } from '@lingui/react/macro';
 import type { Channel } from '@tunarr/types';
 import type { Nullable } from '../../types/util.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Props = {
   open: boolean;
@@ -19,11 +20,12 @@ export const ChannelSessionsDialog = ({ open, onClose, channel }: Props) => {
   if (!channel) {
     return null;
   }
+  const channelName = channelDisplayName(channel);
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>
-        <Trans>"{channel.name}" Sessions</Trans>
+        <Trans>"{channelName}" Sessions</Trans>
       </DialogTitle>
       <DialogContent>
         <pre>{JSON.stringify(channel.sessions, undefined, 2)}</pre>

@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/patterns/AppShell';
 import type { NavigateOptions } from '@tanstack/react-router';
 import { search } from '@tunarr/shared/util';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export type PaletteEntry = {
   item: PaletteItem;
@@ -90,7 +91,7 @@ export function buildPaletteEntries(
     add(
       labels.channels,
       channel.id,
-      channel.name,
+      channelDisplayName(channel),
       labels.channel,
       { to: '/channels/$channelId', params: { channelId: channel.id } },
       false,

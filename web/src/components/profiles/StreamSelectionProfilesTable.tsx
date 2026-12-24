@@ -44,6 +44,7 @@ import {
   useTunarrTable,
 } from '../ui/table/tunarrTable.ts';
 import { useStoreBackedTableSettings } from '../ui/table/useStoreBackedTableSettings.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Profile = GetApiStreamSelectionProfilesResponse[number];
 
@@ -103,7 +104,7 @@ const ProfileUsage = ({ profile }: { profile: Profile }) => {
                   params={{ channelId: channel.uuid }}
                   display="block"
                 >
-                  {channel.number} - {channel.name}
+                  {channel.number} - {channelDisplayName(channel)}
                 </RouterLink>
               ))}
             </Box>

@@ -9,6 +9,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.tsx';
 import Video from '../../components/Video.tsx';
 import { TvGuide } from '../../components/guide/TvGuide.tsx';
 import { roundCurrentTime } from '../../helpers/util.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export default function ChannelWatchPage() {
   const { channelId } = Route.useParams();
@@ -19,13 +20,15 @@ export default function ChannelWatchPage() {
   const [start] = useState(roundCurrentTime(15));
   const [end] = useState(start.add(2, 'hours'));
 
+  const channelName = channel ? channelDisplayName(channel) : '';
+
   return (
     channel && (
       <div>
         <Breadcrumbs />
         <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
           <Typography variant="h4" sx={{ mb: 2, width: '100%' }}>
-            <Trans>"{channel.name}" Live</Trans>
+            <Trans>"{channelName}" Live</Trans>
           </Typography>
           <ChannelOptionsButton
             channel={channel}

@@ -21,15 +21,21 @@ msgstr " Strategia di programmazione"
 msgid " the following day."
 msgstr " del giorno dopo."
 
-#. placeholder {0}: channel.name
 #: src/pages/watch/ChannelWatchPage.tsx
-msgid "\"{0}\" Live"
-msgstr "“{0}” in diretta"
+#~ msgid "\"{0}\" Live"
+#~ msgstr "“{0}” in diretta"
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelSessionsDialog.tsx
-msgid "\"{0}\" Sessions"
-msgstr "Sessioni di “{0}”"
+#~ msgid "\"{0}\" Sessions"
+#~ msgstr "Sessioni di “{0}”"
+
+#: src/pages/watch/ChannelWatchPage.tsx
+msgid "\"{channelName}\" Live"
+msgstr ""
+
+#: src/components/channels/ChannelSessionsDialog.tsx
+msgid "\"{channelName}\" Sessions"
+msgstr ""
 
 #: src/components/channel_config/ChannelEpgConfig.tsx
 msgid "\"Stealth\" channels are hidden from TV guides, spoofed HDHR, the m3u playlist, etc. The channel can still be streamed directly, used as a redirect target, or exported from the Channels page."
@@ -1854,10 +1860,13 @@ msgstr "Elimina {0}"
 msgid "Delete Channel"
 msgstr "Elimina canale"
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelDeleteDialog.tsx
-msgid "Delete Channel \"{0}\"?"
-msgstr "Eliminare il canale “{0}”?"
+#~ msgid "Delete Channel \"{0}\"?"
+#~ msgstr "Eliminare il canale “{0}”?"
+
+#: src/components/channels/ChannelDeleteDialog.tsx
+msgid "Delete Channel \"{channelName}\"?"
+msgstr ""
 
 #. placeholder {0}: pendingDelete?.name
 #: src/components/fillers/FillerListsView.tsx
@@ -3628,7 +3637,7 @@ msgstr "Mese"
 msgid "More"
 msgstr "Altro"
 
-#. placeholder {0}: channel.name
+#. placeholder {0}: channelDisplayName(channel)
 #: src/components/channels/ChannelMenuButton.tsx
 msgid "More actions for {0}"
 msgstr "Altre azioni per {0}"
@@ -3992,6 +4001,11 @@ msgstr "Nessuno:"
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
 msgid "Normalize Frame Rate"
 msgstr "Normalizza il frame rate"
+
+#. placeholder {0}: channel.name
+#: src/components/channels/ChannelCard.tsx
+msgid "Normally: {0}"
+msgstr ""
 
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 msgid "Not a valid number"
@@ -5336,10 +5350,9 @@ msgstr "Mostra/nascondi ricerca"
 msgid "Showing as \"{0}\" in the guide, Plex and the playlist right now. This channel's own name and settings are unchanged, and its own programming comes back when the dates end."
 msgstr ""
 
-#. placeholder {0}: channel.alternateName
 #: src/components/channels/ChannelCard.tsx
-msgid "Showing as: {0}"
-msgstr ""
+#~ msgid "Showing as: {0}"
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
 msgid "Showing now"

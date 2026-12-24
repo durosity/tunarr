@@ -32,6 +32,7 @@ import {
 import useStore from '../../store/index.ts';
 import type { UIRedirectProgram } from '../../types/index.ts';
 import { NumericFormControllerText } from '../util/TypedController.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 dayjs.extend(duration);
 
@@ -135,7 +136,7 @@ const AddRedirectModal = (props: AddRedirectModalProps) => {
                 <Select label={t`Channel`} {...field}>
                   {channelOptions?.map((channel) => (
                     <MenuItem key={channel.number} value={channel.id}>
-                      {channel.name}
+                      {channelDisplayName(channel)}
                     </MenuItem>
                   ))}
                 </Select>

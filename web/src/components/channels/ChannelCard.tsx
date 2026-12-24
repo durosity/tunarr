@@ -25,6 +25,7 @@ import {
   type NowPlayingSummary,
   streamModeLabel,
 } from './channelSummary.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export type ChannelCardChannel = Pick<
   Channel,
@@ -83,7 +84,7 @@ export const ChannelCard = ({
   return (
     <Box
       component="article"
-      aria-label={channel.name}
+      aria-label={channelDisplayName(channel)}
       sx={{
         width: '100%',
         display: 'flex',
@@ -239,7 +240,7 @@ export const ChannelCard = ({
             color="inherit"
             underline="hover"
           >
-            {channel.name}
+            {channelDisplayName(channel)}
           </RouterLink>
         </Typography>
 
@@ -268,7 +269,7 @@ export const ChannelCard = ({
             <Chip
               size="small"
               color="info"
-              label={t`Showing as: ${channel.alternateName}`}
+              label={t`Normally: ${channel.name}`}
             />
           )}
           {channel.hiddenByDateRange && (

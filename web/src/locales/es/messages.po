@@ -21,14 +21,20 @@ msgstr ""
 msgid " the following day."
 msgstr ""
 
-#. placeholder {0}: channel.name
 #: src/pages/watch/ChannelWatchPage.tsx
-msgid "\"{0}\" Live"
+#~ msgid "\"{0}\" Live"
+#~ msgstr ""
+
+#: src/components/channels/ChannelSessionsDialog.tsx
+#~ msgid "\"{0}\" Sessions"
+#~ msgstr ""
+
+#: src/pages/watch/ChannelWatchPage.tsx
+msgid "\"{channelName}\" Live"
 msgstr ""
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelSessionsDialog.tsx
-msgid "\"{0}\" Sessions"
+msgid "\"{channelName}\" Sessions"
 msgstr ""
 
 #: src/components/channel_config/ChannelEpgConfig.tsx
@@ -2070,9 +2076,12 @@ msgstr ""
 msgid "Delete Channel"
 msgstr ""
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelDeleteDialog.tsx
-msgid "Delete Channel \"{0}\"?"
+#~ msgid "Delete Channel \"{0}\"?"
+#~ msgstr ""
+
+#: src/components/channels/ChannelDeleteDialog.tsx
+msgid "Delete Channel \"{channelName}\"?"
 msgstr ""
 
 #: src/pages/library/CustomShowsPage.tsx
@@ -3981,7 +3990,7 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#. placeholder {0}: channel.name
+#. placeholder {0}: channelDisplayName(channel)
 #: src/components/channels/ChannelMenuButton.tsx
 msgid "More actions for {0}"
 msgstr ""
@@ -4374,6 +4383,11 @@ msgstr ""
 
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
 msgid "Normalize Frame Rate"
+msgstr ""
+
+#. placeholder {0}: channel.name
+#: src/components/channels/ChannelCard.tsx
+msgid "Normally: {0}"
 msgstr ""
 
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
@@ -5783,10 +5797,9 @@ msgstr ""
 msgid "Showing as \"{0}\" in the guide, Plex and the playlist right now. This channel's own name and settings are unchanged, and its own programming comes back when the dates end."
 msgstr ""
 
-#. placeholder {0}: channel.alternateName
 #: src/components/channels/ChannelCard.tsx
-msgid "Showing as: {0}"
-msgstr ""
+#~ msgid "Showing as: {0}"
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
 msgid "Showing now"

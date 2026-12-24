@@ -27,6 +27,7 @@ import {
   DefaultBulkFillerWeight,
   useBulkAssignFillers,
 } from '../../hooks/useBulkAssignFillers.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Props = {
   open: boolean;
@@ -182,7 +183,7 @@ export function AssignFillerToChannelsDialog({
                       />
                     </ListItemIcon>
                     <ListItemText
-                      primary={`${channel.number}. ${channel.name}`}
+                      primary={`${channel.number}. ${channelDisplayName(channel)}`}
                     />
                   </ListItemButton>
                 </ListItem>

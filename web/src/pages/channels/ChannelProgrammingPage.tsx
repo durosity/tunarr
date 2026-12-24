@@ -21,6 +21,7 @@ import { ChannelProgrammingConfig } from '../../components/channel_config/Channe
 import UnsavedNavigationAlert from '../../components/settings/UnsavedNavigationAlert.tsx';
 import { resetLineup } from '../../store/channelEditor/actions.ts';
 import { useChannelEditor } from '../../store/selectors.ts';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 export default function ChannelProgrammingPage() {
   const { channelId } = Route.useParams();
@@ -74,7 +75,7 @@ export default function ChannelProgrammingPage() {
       <Breadcrumbs />
       <Stack direction="row" sx={{ mb: 2 }} alignItems="center">
         <Typography variant="h4" sx={{ flex: 1 }}>
-          {channel.name}
+          {channelDisplayName(channel)}
         </Typography>
         <Box>
           {isShowingAlternate ? null : isRuleChannel ? (

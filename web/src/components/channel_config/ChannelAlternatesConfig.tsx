@@ -29,6 +29,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { RouterButtonLink } from '../base/RouterButtonLink.tsx';
 import { useState } from 'react';
 import { AlternateDialog } from './AlternateDialog.tsx';
+import { channelDisplayName } from '@tunarr/shared/util';
 
 type Props = { channelId: string };
 
@@ -64,13 +65,13 @@ export function ChannelAlternatesConfig({ channelId }: Props) {
   // itself a mirror (a mirror of a mirror is refused).
   const mirrorChoices = (channels ?? [])
     .filter((c) => c.id !== channelId && !c.mirrorOfChannelId)
-    .map((c) => ({ id: c.id, name: c.name, number: c.number }));
+    .map((c) => ({ id: c.id, name: channelDisplayName(c), number: c.number }));
 
   // A copy can be taken of any ordinary channel, mirrors included (it holds
   // what the mirror holds now).
   const copyChoices = (channels ?? [])
     .filter((c) => c.id !== channelId)
-    .map((c) => ({ id: c.id, name: c.name, number: c.number }));
+    .map((c) => ({ id: c.id, name: channelDisplayName(c), number: c.number }));
 
   const move = async (id: string, direction: 'up' | 'down') => {
     for (const change of moveAlternate(alternates, id, direction)) {

@@ -21,15 +21,21 @@ msgstr "排期策略"
 msgid " the following day."
 msgstr "次日。"
 
-#. placeholder {0}: channel.name
 #: src/pages/watch/ChannelWatchPage.tsx
-msgid "\"{0}\" Live"
-msgstr "「{0}」直播中"
+#~ msgid "\"{0}\" Live"
+#~ msgstr "「{0}」直播中"
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelSessionsDialog.tsx
-msgid "\"{0}\" Sessions"
-msgstr "「{0}」会话"
+#~ msgid "\"{0}\" Sessions"
+#~ msgstr "「{0}」会话"
+
+#: src/pages/watch/ChannelWatchPage.tsx
+msgid "\"{channelName}\" Live"
+msgstr ""
+
+#: src/components/channels/ChannelSessionsDialog.tsx
+msgid "\"{channelName}\" Sessions"
+msgstr ""
 
 #: src/components/channel_config/ChannelEpgConfig.tsx
 #~ msgid "\"Stealth\" channels are hidden from TV guides, spoofed HDHR, m3u playlist, etc. The channel can still be streamed directly or be used as a redirect target."
@@ -2070,10 +2076,13 @@ msgstr ""
 msgid "Delete Channel"
 msgstr "删除频道"
 
-#. placeholder {0}: channel.name
 #: src/components/channels/ChannelDeleteDialog.tsx
-msgid "Delete Channel \"{0}\"?"
-msgstr "删除频道「{0}」？"
+#~ msgid "Delete Channel \"{0}\"?"
+#~ msgstr "删除频道「{0}」？"
+
+#: src/components/channels/ChannelDeleteDialog.tsx
+msgid "Delete Channel \"{channelName}\"?"
+msgstr ""
 
 #: src/pages/library/CustomShowsPage.tsx
 #~ msgid "Delete Custom Show \"{0}\"?"
@@ -3981,7 +3990,7 @@ msgstr "月"
 msgid "More"
 msgstr ""
 
-#. placeholder {0}: channel.name
+#. placeholder {0}: channelDisplayName(channel)
 #: src/components/channels/ChannelMenuButton.tsx
 msgid "More actions for {0}"
 msgstr ""
@@ -4375,6 +4384,11 @@ msgstr "无："
 #: src/components/settings/ffmpeg/TranscodeConfigVideoSettingsForm.tsx
 msgid "Normalize Frame Rate"
 msgstr "标准化帧率"
+
+#. placeholder {0}: channel.name
+#: src/components/channels/ChannelCard.tsx
+msgid "Normally: {0}"
+msgstr ""
 
 #: src/components/channel_config/ChannelPropertiesEditor.tsx
 msgid "Not a valid number"
@@ -5785,10 +5799,9 @@ msgstr ""
 msgid "Showing as \"{0}\" in the guide, Plex and the playlist right now. This channel's own name and settings are unchanged, and its own programming comes back when the dates end."
 msgstr ""
 
-#. placeholder {0}: channel.alternateName
 #: src/components/channels/ChannelCard.tsx
-msgid "Showing as: {0}"
-msgstr ""
+#~ msgid "Showing as: {0}"
+#~ msgstr ""
 
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
 msgid "Showing now"
