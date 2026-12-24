@@ -33,6 +33,7 @@ import ChannelEpgConfig from './ChannelEpgConfig.tsx';
 import { ChannelFlexConfig } from './ChannelFlexConfig.tsx';
 import { ChannelAdBreakConfig } from './ChannelAdBreakConfig.tsx';
 import { ChannelAlternateBanner } from './ChannelAlternateBanner.tsx';
+import { canHaveAlternates } from '../../helpers/alternates.ts';
 import { ChannelAlternatesConfig } from './ChannelAlternatesConfig.tsx';
 import { ChannelMusicRuleConfig } from './ChannelMusicRuleConfig.tsx';
 import { ChannelPropertiesEditor } from './ChannelPropertiesEditor.tsx';
@@ -204,8 +205,13 @@ export function EditChannelForm({
   const navigate = useNavigate({
     from: isNew ? '/channels/new' : '/channels/$channelId/edit',
   });
+  // A mirror has no alternates (it just follows its source), so a link
+  // straight to that tab opens Properties instead of a blank page.
+  const showAlternates = !isNew && canHaveAlternates(channel);
   const [currentTab, setCurrentTab] = useState<EditChannelTabs>(
-    initialTab ?? 'properties',
+    initialTab === 'alternates' && !showAlternates
+      ? 'properties'
+      : (initialTab ?? 'properties'),
   );
 
   const formMethods = useForm<SaveableChannel>({
@@ -367,11 +373,10 @@ export function EditChannelForm({
     );
   };
 
-  // An alternate can't have alternates of its own, and a channel that hasn't
-  // been saved yet has nothing to attach them to.
+  // An alternate can't have alternates of its own, nor can a mirror, and a
+  // channel that hasn't been saved yet has nothing to attach them to.
   const visibleTabs = EditChannelTabsProps.filter(
-    (tab) =>
-      tab.value !== 'alternates' || (!isNew && !channel.alternateOfChannelId),
+    (tab) => tab.value !== 'alternates' || showAlternates,
   );
 
   return (
@@ -410,7 +415,7 @@ export function EditChannelForm({
           <EditChannelTabPanel value="musicRule" currentValue={currentTab}>
             <ChannelMusicRuleConfig />
           </EditChannelTabPanel>
-          {!isNew && !channel.alternateOfChannelId && (
+          {showAlternates && (
             <EditChannelTabPanel value="alternates" currentValue={currentTab}>
               <ChannelAlternatesConfig channelId={channel.id} />
             </EditChannelTabPanel>

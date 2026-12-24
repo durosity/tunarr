@@ -1164,6 +1164,7 @@ msgid "Calculating Slots..."
 msgstr "Calcolo degli slot..."
 
 #: src/components/channel_config/AlternateDialog.tsx
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
 #: src/components/channels/BulkAssignFillersDialog.tsx
 #: src/components/channels/BulkAssignFillersDialog.tsx
 #: src/components/channels/ChannelDeleteDialog.tsx
@@ -1239,8 +1240,20 @@ msgstr "Espressione CEL"
 msgid "CEL expression. Use \"true\" to always match."
 msgstr "Espressione CEL. Usa “true” perché corrisponda sempre."
 
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
+msgid "Change"
+msgstr ""
+
 #: src/components/channel_config/AlternateDialog.tsx
 msgid "Change name and dates"
+msgstr ""
+
+#: src/pages/channels/ChannelProgrammingPage.tsx
+msgid "Change source"
+msgstr ""
+
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
+msgid "Change the channel this follows"
 msgstr ""
 
 #: src/components/settings/general/GeneralSettingsForm.tsx
@@ -1304,6 +1317,11 @@ msgstr "Modalità di streaming del canale"
 #: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channel_config/AlternateDialog.tsx
 msgid "Channel to copy"
+msgstr ""
+
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
+msgid "Channel to follow"
 msgstr ""
 
 #: src/components/channel_config/AlternateDialog.tsx
@@ -1629,6 +1647,10 @@ msgstr "Impossibile salvare i progressi della configurazione. {message}"
 
 #: src/hooks/useApplyAdBreaks.ts
 msgid "Couldn't apply ad breaks to this channel. Check the server logs for details."
+msgstr ""
+
+#: src/hooks/useChangeMirrorSource.ts
+msgid "Couldn't change the source. Check the server logs for details."
 msgstr ""
 
 #: src/components/channels/ChannelOptionsMenu.tsx
@@ -3131,6 +3153,10 @@ msgstr "è"
 msgid "is not"
 msgstr "non è"
 
+#: src/components/channel_config/ChangeMirrorSourceDialog.tsx
+msgid "It will play whatever the channel you choose is showing, in its own shuffled order, and keep following it. Its name, number and settings stay as they are."
+msgstr ""
+
 #: src/components/library/TrashView.tsx
 msgid "Item types"
 msgstr "Tipi di elemento"
@@ -4051,6 +4077,10 @@ msgstr ""
 
 #: src/components/channel_config/AlternateDialog.tsx
 msgid "Nothing: I'll add the programming next"
+msgstr ""
+
+#: src/hooks/useChangeMirrorSource.ts
+msgid "Now following the new channel, freshly shuffled."
 msgstr ""
 
 #: src/components/channels/ChannelCard.tsx
@@ -5929,7 +5959,7 @@ msgstr ""
 msgid "This channel has an existing time slot schedule. A channel can only use one scheduling type at a time. Saving a schedule here will remove the existing time slot schedule."
 msgstr "Questo canale ha già un palinsesto a fasce orarie. Un canale può usare un solo tipo di pianificazione alla volta: salvando qui un palinsesto, quello a fasce orarie verrà rimosso."
 
-#. placeholder {0}: mirrorSource ? ( <RouterLink to="/channels/$channelId/programming" params={{ channelId: mirrorSource.id }} > {mirrorSource.name} </RouterLink> ) : ( 'another channel' )
+#. placeholder {0}: mirrorSource ? ( <RouterLink to="/channels/$channelId/programming" params={{ channelId: mirrorSource.id }} > {channelDisplayName(mirrorSource)} </RouterLink> ) : ( 'another channel' )
 #: src/pages/channels/ChannelProgrammingPage.tsx
 msgid "This channel is a mirror of {0}. It plays the same content in its own shuffled order, and updates itself whenever that channel changes, so its programming can't be edited here. Use Reshuffle for a fresh order."
 msgstr ""

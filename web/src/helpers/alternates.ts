@@ -49,3 +49,29 @@ export function moveAlternate(
     .map((a, index) => ({ id: a.id, order: index }))
     .filter((next) => alternates.find((a) => a.id === next.id)?.order !== next.order);
 }
+
+/**
+ * Whether a channel can have alternate programming of its own.
+ *
+ * Not an alternate (an alternate can't have alternates), and not a mirror: a
+ * mirror shuffles whatever the channel it follows is showing, which already
+ * includes that channel's own alternates, so the only thing to change about a
+ * mirror is which channel it follows.
+ *
+ * A channel that is showing a MIRROR alternate looks like a mirror, but only
+ * for the time being: it has an alternate name set, which a genuine mirror
+ * never has, so it can still manage its alternates.
+ */
+export function canHaveAlternates(channel: {
+  alternateOfChannelId?: string | null;
+  mirrorOfChannelId?: string | null;
+  alternateName?: string | null;
+}): boolean {
+  if (channel.alternateOfChannelId) {
+    return false;
+  }
+  if (channel.mirrorOfChannelId && !channel.alternateName) {
+    return false;
+  }
+  return true;
+}

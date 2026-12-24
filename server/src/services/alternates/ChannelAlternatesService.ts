@@ -193,6 +193,21 @@ export class ChannelAlternatesService {
       );
     }
 
+    // A mirror shuffles whatever its source is doing, and that already includes
+    // the source's own alternates, so an alternate of its own has nothing to
+    // add: the way to change a mirror is to change which channel it follows.
+    // A channel showing a MIRROR alternate is only a mirror for the time being;
+    // what counts is what it is on its own, which is the stored original.
+    const showingNow = this.#stashOf(parentId);
+    const ownMirrorOf = showingNow
+      ? showingNow.stash.mirrorOfChannelId
+      : parent.mirrorOfChannelId;
+    if (ownMirrorOf) {
+      throw new AlternateError(
+        'This channel is a mirror: it shuffles whatever the channel it follows is showing, so it has no alternates of its own. Give that channel alternates instead, or change which channel this one follows.',
+      );
+    }
+
     let created;
     switch (options.start.type) {
       case 'copy': {

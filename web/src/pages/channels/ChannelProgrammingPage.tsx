@@ -9,6 +9,8 @@ import { useReconcileChannel } from '@/hooks/useReconcileChannel.ts';
 import { useApplyAdBreaks } from '@/hooks/useApplyAdBreaks.ts';
 import { useChannels } from '@/hooks/useChannels.ts';
 import { ChannelAlternateBanner } from '@/components/channel_config/ChannelAlternateBanner.tsx';
+import { ChangeMirrorSourceDialog } from '@/components/channel_config/ChangeMirrorSourceDialog.tsx';
+import { useChangeMirrorSource } from '@/hooks/useChangeMirrorSource.ts';
 import { useChannelAlternates } from '@/hooks/useChannelAlternates.ts';
 import { useRebuildMusicChannel } from '@/hooks/useMusicVideoMetadata.ts';
 import { useReshuffleMirror } from '@/hooks/useReshuffleMirror.ts';
@@ -47,6 +49,8 @@ export default function ChannelProgrammingPage() {
   const isRuleChannel = !!channel.musicRule;
   // Both kinds have a lineup that is computed, not chosen by hand.
   const isManaged = isMirror || isRuleChannel || isShowingAlternate;
+  const { changeSource, isChanging } = useChangeMirrorSource();
+  const [changingSource, setChangingSource] = useState(false);
   const mirrorSource = channel.mirrorOfChannelId
     ? allChannels.find((c) => c.id === channel.mirrorOfChannelId)
     : undefined;
@@ -138,6 +142,19 @@ export default function ChannelProgrammingPage() {
         </Box>
       </Stack>
       <ChannelAlternateBanner channel={channel} />
+      <ChangeMirrorSourceDialog
+        open={changingSource}
+        onClose={() => setChangingSource(false)}
+        currentSourceId={channel.mirrorOfChannelId}
+        choices={allChannels
+          .filter((c) => c.id !== channel.id && !c.mirrorOfChannelId)
+          .map((c) => ({
+            id: c.id,
+            name: channelDisplayName(c),
+            number: c.number,
+          }))}
+        onSubmit={(sourceChannelId) => changeSource(channel.id, sourceChannelId)}
+      />
       {isRuleChannel && !isShowingAlternate && (
         <Alert
           sx={{ mb: 2 }}
@@ -160,6 +177,16 @@ export default function ChannelProgrammingPage() {
           severity="info"
           component={Paper}
           elevation={1}
+          action={
+            <Button
+              size="small"
+              color="inherit"
+              disabled={isChanging}
+              onClick={() => setChangingSource(true)}
+            >
+              <Trans>Change source</Trans>
+            </Button>
+          }
         >
           <Trans>
             This channel is a mirror of{' '}
@@ -168,7 +195,7 @@ export default function ChannelProgrammingPage() {
                 to="/channels/$channelId/programming"
                 params={{ channelId: mirrorSource.id }}
               >
-                {mirrorSource.name}
+                {channelDisplayName(mirrorSource)}
               </RouterLink>
             ) : (
               'another channel'

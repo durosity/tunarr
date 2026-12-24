@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { describeWindow, moveAlternate } from './alternates.ts';
+import { canHaveAlternates, describeWindow, moveAlternate } from './alternates.ts';
 
 describe('describeWindow', () => {
   test('says the days, day first', () => {
@@ -61,5 +61,26 @@ describe('moveAlternate', () => {
     const result = moveAlternate(tied, 'y', 'up');
     const orderOf = (id: string) => result.find((r) => r.id === id)?.order;
     expect(orderOf('y')).toBeLessThan(orderOf('x')!);
+  });
+});
+
+describe('canHaveAlternates', () => {
+  test('an ordinary channel can', () => {
+    expect(canHaveAlternates({})).toBe(true);
+    expect(canHaveAlternates({ mirrorOfChannelId: null, alternateOfChannelId: null })).toBe(true);
+  });
+
+  test('a mirror cannot: it follows whatever its source is doing', () => {
+    expect(canHaveAlternates({ mirrorOfChannelId: 'source-1' })).toBe(false);
+  });
+
+  test('an alternate cannot have alternates', () => {
+    expect(canHaveAlternates({ alternateOfChannelId: 'parent-1' })).toBe(false);
+  });
+
+  test('a channel only looking like a mirror because it is showing a mirror alternate still can', () => {
+    expect(
+      canHaveAlternates({ mirrorOfChannelId: 'source-1', alternateName: 'Christmas Mix' }),
+    ).toBe(true);
   });
 });

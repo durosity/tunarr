@@ -686,6 +686,41 @@ describe('ChannelAlternatesService', () => {
     ).rejects.toThrow(/showing "Christmas"/);
   });
 
+  test('a mirror has no alternates: it shuffles whatever its source is doing, so there is nothing to add', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const source = await makeChannel('Music Mix', 25, await videos('own', 3));
+    const mirror = (await channelDb.copyChannel(source, false, true)).channel.uuid;
+
+    for (const start of [{ type: 'blank' }, { type: 'copy' }, { type: 'copyOf', channelId: source }] as const) {
+      await expect(
+        service.create(mirror, { name: 'Christmas', window: CHRISTMAS, start }),
+      ).rejects.toThrow(/is a mirror.*change which channel this one follows/);
+    }
+    expect(service.list(mirror)).toEqual([]);
+  });
+
+  test('a channel that is only a mirror for the time being, while showing a mirror alternate, can still have alternates', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const parent = await makeChannel('Mix', 25, await videos('own', 2));
+    const source = await makeChannel('Christmas', 29, await videos('xmas', 3));
+    await service.create(parent, { name: 'Christmas Mix', window: CHRISTMAS, start: { type: 'mirror', channelId: source } });
+    await settle();
+    await service.refresh(at(12, 10));
+    service.clock = () => at(12, 10);
+    // Showing a mirror alternate, so it looks like a mirror right now...
+    expect((await row(parent)).mirrorOfChannelId).toBe(source);
+
+    // ...but it is not one on its own, so more alternates can be added.
+    const easter = await service.create(parent, { name: 'Easter Mix', window: EASTER, start: { type: 'blank' } });
+
+    expect(easter.name).toBe('Easter Mix');
+    expect(service.list(parent)).toHaveLength(2);
+  });
+
   test('an alternate belongs to one channel: another cannot change or delete it', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {
@@ -860,6 +895,34 @@ describe('ChannelAlternatesService', () => {
     await service.refresh(at(12, 5));
     expect(await idsOf(parent)).toEqual(xmas);
     expect(await linkedPrograms(kysely, parent)).toEqual([...xmas].sort());
+  });
+
+  test('a mirror of the channel follows it into the alternate and back out again', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { service, videos, makeChannel, makeAlternate } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const own = await videos('own', 4);
+    const xmas = await videos('xmas', 3);
+    const parent = await makeChannel('Music Mix', 25, own);
+    await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, xmas);
+    // A mirror of the channel, shuffled independently, as channels 26-28 will be.
+    const mirror = (await channelDb.copyChannel(parent, false, true)).channel.uuid;
+    const pool = async (id: string) =>
+      [...(await channelDb.loadLineup(id, true)).items.map((i) => (i.type === 'content' ? i.id : ''))].sort();
+
+    expect(await pool(mirror)).toEqual([...own].sort());
+
+    // The season starts: the channel shows the alternate, and so does its mirror.
+    await service.refresh(at(12, 10));
+    await channelDb.mirrorSyncIdle(parent);
+    expect(await pool(mirror)).toEqual([...xmas].sort());
+    expect(await linkedPrograms(kysely, mirror)).toEqual([...xmas].sort());
+
+    // The season ends: the channel is back to its own, and so is its mirror.
+    await service.refresh(at(12, 26));
+    await channelDb.mirrorSyncIdle(parent);
+    expect(await pool(mirror)).toEqual([...own].sort());
+    expect(await linkedPrograms(kysely, mirror)).toEqual([...own].sort());
   });
 
   test('a copy does not follow later changes to its source', async ({
