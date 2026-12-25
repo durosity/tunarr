@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
+import { vi } from 'vitest';
 import duration from 'dayjs/plugin/duration.js';
-import { FileStreamSource } from '../../../stream/types.ts';
+import { FileStreamSource, HttpStreamSource } from '../../../stream/types.ts';
 import {
   EmptyFfmpegCapabilities,
   FfmpegCapabilities,
@@ -17,6 +18,8 @@ import {
   PixelFormatYuv420P10Le,
 } from '../format/PixelFormat.ts';
 import { AudioInputSource } from '../input/AudioInputSource.ts';
+import { ConcatInputSource } from '../input/ConcatInputSource.ts';
+import { KnownFfmpegOptions } from '../options/KnownFfmpegOptions.ts';
 import { SubtitlesInputSource } from '../input/SubtitlesInputSource.ts';
 import { VideoInputSource } from '../input/VideoInputSource.ts';
 import {
@@ -618,6 +621,65 @@ describe('BasePipelineBuilder', () => {
       );
 
       expect(decoderArg(buildAv1(capabilities))).toBe('av1');
+    });
+  });
+  describe('hlsWrap (the stream handed to clients such as Plex)', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    const capabilitiesWith = (...options: string[]) =>
+      new FfmpegCapabilities(new Set(options), new Map(), new Set(), new Set());
+    const modern = () =>
+      capabilitiesWith(
+        KnownFfmpegOptions.ReadrateInitialBurst,
+        KnownFfmpegOptions.ReadrateCatchup,
+      );
+    const argsFor = (capabilities: FfmpegCapabilities) => {
+      const input = new ConcatInputSource(
+        new HttpStreamSource(
+          'http://localhost:8000/stream/channels/abc/etv_next/live.m3u8',
+        ),
+        FrameSize.FHD,
+      );
+      return new NoopPipelineBuilder(null, null, null, null, null, capabilities)
+        .hlsWrap(input, state)
+        .getCommandArgs();
+    };
+
+    test('gives the client a head start, so it can fill its queue at once instead of in real time', () => {
+      const args = argsFor(modern());
+
+      const readrate = args.indexOf('-readrate');
+      expect(readrate).toBeGreaterThan(-1);
+      expect(args.slice(readrate, readrate + 6)).toEqual([
+        '-readrate',
+        '1',
+        '-readrate_initial_burst',
+        '8',
+        '-readrate_catchup',
+        '100',
+      ]);
+      // It is an input option: it comes before the stream it applies to.
+      expect(readrate).toBeLessThan(args.indexOf('-i'));
+    });
+
+    test('the head start can be changed or turned off', () => {
+      vi.stubEnv('TUNARR_HLS_WRAP_INITIAL_BURST_SECONDS', '12');
+      const args = argsFor(modern());
+      expect(args[args.indexOf('-readrate_initial_burst') + 1]).toBe('12');
+
+      vi.stubEnv('TUNARR_HLS_WRAP_INITIAL_BURST_SECONDS', '0');
+      expect(argsFor(modern())).not.toContain('-readrate_initial_burst');
+      // ...but it is still paced in real time after the start.
+      expect(argsFor(modern())).toContain('-readrate');
+    });
+
+    test('is left out when this ffmpeg is too old to know the option', () => {
+      const args = argsFor(capabilitiesWith(KnownFfmpegOptions.ReadrateCatchup));
+
+      expect(args).not.toContain('-readrate_initial_burst');
+      expect(args).toContain('-readrate');
     });
   });
 });

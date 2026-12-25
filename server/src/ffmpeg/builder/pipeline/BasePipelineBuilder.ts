@@ -41,7 +41,10 @@ import { ConcatHttpReconnectOptions } from '@/ffmpeg/builder/options/input/Conca
 import { ConcatInputFormatOption } from '@/ffmpeg/builder/options/input/ConcatInputFormatOption.js';
 import { HttpReconnectOptions } from '@/ffmpeg/builder/options/input/HttpReconnectOptions.js';
 import { InfiniteLoopInputOption } from '@/ffmpeg/builder/options/input/InfiniteLoopInputOption.js';
-import { ReadrateInputOption } from '@/ffmpeg/builder/options/input/ReadrateInputOption.js';
+import {
+  hlsWrapInitialBurstSeconds,
+  ReadrateInputOption,
+} from '@/ffmpeg/builder/options/input/ReadrateInputOption.js';
 import { SeekTimestampInputOption } from '@/ffmpeg/builder/options/input/SeekTimestampInputOption.js';
 import { StreamSeekInputOption } from '@/ffmpeg/builder/options/input/StreamSeekInputOption.js';
 import { UserAgentInputOption } from '@/ffmpeg/builder/options/input/UserAgentInputOption.js';
@@ -315,8 +318,12 @@ export abstract class BasePipelineBuilder implements PipelineBuilder {
     }
 
     input.addOption(new RealtimeBufferSizeInputOption('15M'));
+    // Give the client a head start (see hlsWrapInitialBurstSeconds).
     input.addOption(
-      new ReadrateInputOption(this.ffmpegCapabilities, 0 /*, 1.5*/),
+      new ReadrateInputOption(
+        this.ffmpegCapabilities,
+        hlsWrapInitialBurstSeconds(),
+      ),
     );
     if (state.metadataServiceName) {
       pipelineSteps.push(

@@ -1,6 +1,8 @@
 import { FfmpegCapabilities } from '../../capabilities/FfmpegCapabilities.ts';
 import { KnownFfmpegOptions } from '../KnownFfmpegOptions.ts';
 import {
+  DefaultHlsWrapInitialBurstSeconds,
+  hlsWrapInitialBurstSeconds,
   ReadrateCatchupSpeed,
   ReadrateInputOption,
 } from './ReadrateInputOption.ts';
@@ -63,5 +65,36 @@ describe('ReadrateInputOption', () => {
       '-readrate_catchup',
       `${ReadrateCatchupSpeed}`,
     ]);
+  });
+});
+
+describe('hlsWrapInitialBurstSeconds', () => {
+  test('is a few seconds by default, so a client can fill its queue straight away', () => {
+    expect(hlsWrapInitialBurstSeconds(undefined)).toBe(
+      DefaultHlsWrapInitialBurstSeconds,
+    );
+    expect(DefaultHlsWrapInitialBurstSeconds).toBeGreaterThan(0);
+    expect(hlsWrapInitialBurstSeconds('')).toBe(DefaultHlsWrapInitialBurstSeconds);
+    expect(hlsWrapInitialBurstSeconds('   ')).toBe(
+      DefaultHlsWrapInitialBurstSeconds,
+    );
+  });
+
+  test('can be set, including to 0 to turn the head start off', () => {
+    expect(hlsWrapInitialBurstSeconds('12')).toBe(12);
+    expect(hlsWrapInitialBurstSeconds('4.5')).toBe(4.5);
+    expect(hlsWrapInitialBurstSeconds('0')).toBe(0);
+  });
+
+  test('ignores nonsense rather than breaking streams', () => {
+    for (const bad of ['abc', '-3', 'NaN', 'Infinity', '1e999']) {
+      expect(hlsWrapInitialBurstSeconds(bad)).toBe(
+        DefaultHlsWrapInitialBurstSeconds,
+      );
+    }
+  });
+
+  test('never sends more than most of what a stream has prepared', () => {
+    expect(hlsWrapInitialBurstSeconds('999')).toBe(20);
   });
 });
