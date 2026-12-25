@@ -1,3 +1,4 @@
+import { search } from '@tunarr/shared/util';
 import type { ChannelDB } from '@/db/ChannelDB.js';
 import type { SmartCollectionsDB } from '@/db/SmartCollectionsDB.js';
 import type { TranscodeConfigDB } from '@/db/TranscodeConfigDB.js';
@@ -170,6 +171,40 @@ describe('AutoChannelService.createChannel', () => {
       expect.objectContaining({ programs: ['p1', 'p2'] }),
     );
     expect(smartCollectionsDB.delete).not.toHaveBeenCalled();
+  });
+
+  test('stores a filter that Tunarr can read back', async () => {
+    const { service, smartCollectionsDB } = makeService();
+
+    await service.createChannel({
+      presetId: '24-7-shuffle',
+      contentAssignments: {
+        all: {
+          query: {
+            filterString: 'genre = "Action"',
+            programTypes: ['movie'],
+          },
+        },
+      },
+    });
+
+    // The scheduler reads a collection back from this text each time it builds
+    // the channel. Text it cannot parse is dropped, and with no filter at all
+    // the collection matches the whole library (films, episodes, videos).
+    const [stored] = (
+      smartCollectionsDB.insert.mock.calls as unknown as [
+        { filterString?: string },
+      ][]
+    )[0]!;
+    const text = stored.filterString ?? '';
+    expect(text).toContain('type in ["movie"]');
+
+    const tokens = search.tokenizeSearchQuery(text);
+    expect(tokens.errors).toEqual([]);
+    const parser = new search.SearchParser();
+    parser.input = tokens.tokens;
+    parser.searchExpression();
+    expect(parser.errors).toEqual([]);
   });
 
   test('picks the lowest free channel number when none is given', async () => {

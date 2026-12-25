@@ -526,7 +526,11 @@ export class AutoChannelService {
         type: 'value',
         fieldSpec: {
           key: 'type',
-          name: 'Type',
+          // Lower case: this is the spelling the search parser reads. The
+          // collection is stored as text and parsed back every time the channel
+          // is built; "Type" cannot be parsed, and a collection whose filter
+          // cannot be parsed silently matches the whole library.
+          name: 'type',
           op: 'in',
           type: 'string',
           value: query.programTypes,
