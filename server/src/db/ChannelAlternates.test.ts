@@ -228,6 +228,8 @@ describe('ChannelAlternatesService', () => {
     const drizzle = DBAccess.instance.drizzle!;
     const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
     const changes: AlternateTransition[][] = [];
+    // Records the channels a self-rebuilding start was asked for.
+    const freshStarts: string[] = [];
     const makeService = () => {
       const s = new ChannelAlternatesService(
         drizzle,
@@ -235,6 +237,9 @@ describe('ChannelAlternatesService', () => {
         { regenerateCache: async () => {} } as never,
         rules,
       );
+      s.startCyclesFresh = async (channelId) => {
+        freshStarts.push(channelId);
+      };
       s.afterChange = async (t) => {
         changes.push(t);
       };
@@ -291,7 +296,7 @@ describe('ChannelAlternatesService', () => {
       return r.alternateName ?? r.name;
     };
 
-    return { service, makeService, changes, videos, makeChannel, makeAlternate, idsOf, row, shown, stashRows, itemsFor, drizzle };
+    return { service, makeService, changes, freshStarts, videos, makeChannel, makeAlternate, idsOf, row, shown, stashRows, itemsFor, drizzle };
   };
 
   test('a channel keeps its own programming on days when no alternate applies', async ({
@@ -909,6 +914,92 @@ describe('ChannelAlternatesService', () => {
       expect(showing.mirrorOfChannelId).toBe(source); // looks like a mirror, for now
       expect(showing.alternateName).toBe('Christmas Music Mix'); // shown as its alternate
       expect(showing.mirrorShownName).toBeNull(); // and not given a mirror's name
+    });
+  });
+
+  describe('a lineup that rebuilds itself is started afresh when it is switched in', () => {
+    // A schedule that draws on the library, rebuilt a stretch at a time as the
+    // guide moves on. It is built forward from when it was made, so one put in
+    // place long after that would have to catch up.
+    const rolling = {
+      type: 'random',
+      flexPreference: 'end',
+      maxDays: 1,
+      padMs: 0,
+      padStyle: 'episode',
+      slots: [
+        { id: 'slot-1', type: 'flex', cooldownMs: 0, weight: 1, durationSpec: { type: 'fixed', durationMs: 60_000 } },
+      ],
+      randomDistribution: 'uniform',
+      lockWeights: false,
+    } as const;
+    const makeRolling = async (channelDb: IChannelDB, channelId: string) => {
+      const lineup = await channelDb.loadLineup(channelId);
+      await channelDb.saveLineup(channelId, { items: lineup.items, schedule: rolling, rebuildEachCycle: true });
+    };
+
+    test("the alternate's, when it goes on, and the channel's own, when it comes back", async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, freshStarts, videos, makeChannel, makeAlternate } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Movie Mix', 51, await videos('own', 3));
+      const alt = await makeAlternate(parent, 'Movie Mix Christmas', CHRISTMAS, await videos('xmas', 2));
+      await makeRolling(channelDb, parent);
+      await makeRolling(channelDb, alt.id);
+      freshStarts.length = 0;
+
+      await service.refresh(at(12, 10));
+      expect(freshStarts).toEqual([parent]); // on: the alternate's schedule starts from now
+
+      await service.refresh(at(12, 27));
+      expect(freshStarts).toEqual([parent, parent]); // back: the channel's own starts from now
+    });
+
+    test('never for a fixed lineup, on or off', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, freshStarts, videos, makeChannel, makeAlternate } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('xmas', 2));
+      freshStarts.length = 0;
+
+      await service.refresh(at(12, 10));
+      await service.refresh(at(12, 27));
+
+      expect(freshStarts).toEqual([]);
+    });
+
+    test('a failure to start it afresh does not stop the switch', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Movie Mix', 51, await videos('own', 3));
+      const alt = await makeAlternate(parent, 'Movie Mix Christmas', CHRISTMAS, await videos('xmas', 2));
+      await makeRolling(channelDb, alt.id);
+      service.startCyclesFresh = async () => {
+        throw new Error('boom');
+      };
+
+      await service.refresh(at(12, 10));
+
+      expect((await row(parent)).alternateName).toBe('Movie Mix Christmas');
+      expect(service.activeFor(parent)?.alternateId).toBe(alt.id);
+    });
+
+    test('only for the side that rebuilds itself', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, freshStarts, videos, makeChannel, makeAlternate } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Movie Mix', 51, await videos('own', 3)); // fixed
+      const alt = await makeAlternate(parent, 'Movie Mix Christmas', CHRISTMAS, await videos('xmas', 2));
+      await makeRolling(channelDb, alt.id); // the alternate rebuilds itself
+      freshStarts.length = 0;
+
+      await service.refresh(at(12, 10));
+      expect(freshStarts).toEqual([parent]);
+
+      await service.refresh(at(12, 27));
+      expect(freshStarts).toEqual([parent]); // the channel's own is fixed: nothing more
     });
   });
 

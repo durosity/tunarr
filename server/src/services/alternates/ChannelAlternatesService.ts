@@ -11,6 +11,7 @@ import {
 } from '../../db/schema/ChannelAlternateStash.ts';
 import type { DrizzleDBAccess } from '../../db/schema/index.ts';
 import type { IChannelDB } from '../../db/interfaces/IChannelDB.ts';
+import type { Lineup } from '../../db/derived_types/Lineup.ts';
 import { KEYS } from '../../types/inject.ts';
 import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
 import { M3uService } from '../M3UService.ts';
@@ -112,6 +113,25 @@ export class ChannelAlternatesService {
 
   /** Where "today" comes from. Replaceable so tests can pick the date. */
   clock: () => Date = () => new Date();
+
+  /**
+   * Starts a channel that rebuilds itself afresh, from `now`. Replaceable so
+   * tests can see when it is asked for.
+   *
+   * The service that does it is fetched when needed, not injected: importing it
+   * here would make a circular import with the container, which registers this
+   * service while it is still loading.
+   */
+  startCyclesFresh: (channelId: string, now: number) => Promise<void> = async (
+    channelId,
+    now,
+  ) => {
+    const [{ container }, { SlotCycleBoundaryService }] = await Promise.all([
+      import('../../container.ts'),
+      import('../scheduling/SlotCycleBoundaryService.ts'),
+    ]);
+    await container.get(SlotCycleBoundaryService).initializeChannel(channelId, now);
+  };
 
   constructor(
     @inject(KEYS.DrizzleDB) private db: DrizzleDBAccess,
@@ -582,6 +602,32 @@ export class ChannelAlternatesService {
   }
 
   /** Makes the parent match the alternate, and marks the switch complete. */
+  /**
+   * A lineup that rebuilds itself (a schedule drawing from the library, with
+   * "rebuild each cycle" on) is built forward from the moment it was made, one
+   * stretch at a time as the guide moves on. One put in place weeks or months
+   * after it was made, an alternate switched on next season or a channel's own
+   * put back after the alternate's dates, would have to catch up from there, a
+   * pass at a time, and leave gaps in the guide meanwhile. So start it afresh
+   * from now. A fixed lineup is left as it is.
+   */
+  async #startFresh(channelId: string, lineup: Lineup): Promise<void> {
+    if (!lineup.schedule || !lineup.rebuildEachCycle) {
+      return;
+    }
+    try {
+      await this.startCyclesFresh(channelId, this.clock().getTime());
+    } catch (err) {
+      // The switch itself is done and must complete. The channel is left to
+      // catch up from where its lineup got to, as it would have anyway.
+      this.#logger.error(
+        err,
+        'Could not start channel %s afresh after switching its programming',
+        channelId,
+      );
+    }
+  }
+
   async #apply(parentId: string, alternateId: string) {
     const alt = this.db
       .select()
@@ -612,6 +658,7 @@ export class ChannelAlternatesService {
     // Which programs belong to a channel is recorded apart from its lineup,
     // and the guide and player read that record.
     await this.channelDB.setChannelPrograms(parentId, lineup.items);
+    await this.#startFresh(parentId, lineup);
 
     this.db
       .update(ChannelAlternateStash)
@@ -655,6 +702,7 @@ export class ChannelAlternatesService {
       replaceLineupRequest(original.lineup),
     );
     await this.channelDB.setChannelPrograms(parentId, original.lineup.items);
+    await this.#startFresh(parentId, original.lineup);
 
     // Only now is the original safely back, so only now is the copy dropped.
     this.db
