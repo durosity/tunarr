@@ -27,7 +27,18 @@ export interface AlternateStash {
    * stash from before that: it replaced the name, and still needs fixing.
    */
   nameOverlay?: boolean;
+  /**
+   * The channel's own thumbnail. Kept only for a stash from before alternates
+   * stopped replacing it: the alternate's thumbnail, watermark and guide blocks
+   * are now added on top (the channel's `alternateOverlay`) and the channel's
+   * own are never touched.
+   */
   icon: ChannelIcon;
+  /**
+   * Set once this switch leaves the channel's own thumbnail alone. Missing on a
+   * stash from before that: it replaced the thumbnail, and still needs fixing.
+   */
+  displayOverlay?: boolean;
   musicRule: MusicChannelRule | null;
   mirrorOfChannelId: string | null;
   adBreakConfig: AdBreakConfig | null;

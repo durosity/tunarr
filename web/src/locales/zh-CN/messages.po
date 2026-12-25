@@ -318,6 +318,10 @@ msgstr ""
 msgid "{from}–{to} of {count}"
 msgstr ""
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "{h} hours"
+msgstr ""
+
 #: src/components/channels/ChannelSummaryQuickStats.tsx
 msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr "{hours, plural, other {# 小时}}"
@@ -476,6 +480,10 @@ msgstr "<0>你可以在 Tunarr 数据目录下的 settings.json 中修改此位�
 msgid "0 mins"
 msgstr "0 分钟"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "1 hour"
+msgstr ""
+
 #: src/components/settings/general/WebSettings.tsx
 msgid "12-hour"
 msgstr "12 小时制"
@@ -618,6 +626,10 @@ msgstr "添加筛选表达式以微调搜索结果"
 #: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
 msgid "Add alternate programming"
+msgstr ""
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Add another"
 msgstr ""
 
 #: src/components/programming_controls/AddBreaksModal.tsx
@@ -1179,6 +1191,11 @@ msgstr "复制输入音频时无法修改码率"
 msgid "Block"
 msgstr "块"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Block length"
+msgstr ""
+
 #: src/components/channel_config/ChannelProgrammingSort.tsx
 #: src/components/channel_config/ChannelProgrammingSort.tsx
 #: src/components/custom-shows/CustomShowSortToolsMenu.tsx
@@ -1186,6 +1203,11 @@ msgstr "块"
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Block Shuffle"
 msgstr "分块随机"
+
+#. placeholder {0}: previewBlockTimes(hours).join(', ')
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Blocks run {0} and so on, starting from midnight."
+msgstr ""
 
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 msgid "Both days are included. A range can cross New Year, e.g. 20 December to 5 January."
@@ -2203,6 +2225,7 @@ msgstr "降序"
 msgid "Descending"
 msgstr "降序"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 #: src/components/system/tasks/TasksView.tsx
 msgid "Description"
 msgstr "描述"
@@ -2363,6 +2386,10 @@ msgstr "时长必须为数字"
 #: src/components/slot_scheduler/EditRandomSlotDialogContent.tsx
 msgid "Dynamic"
 msgstr "动态"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "e.g. The best of 90s music"
+msgstr ""
 
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Each next block comes from a random show. Shows with more episodes come up more often unless Loop Short Programs is on."
@@ -3143,6 +3170,10 @@ msgstr "弹性时间样式"
 
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Follow these steps to set up your first channel. Each step will update upon completion. You can skip setup at any time and do all of this from the menu later."
+msgstr ""
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "For channels of short items, like music videos, whose guide boxes are too small to read. The guide shows a few long blocks with your own title and description instead. Only the guide changes, not what plays. While an alternate with its own blocks switched on is showing, its blocks are used instead."
 msgstr ""
 
 #: src/components/settings/media_source/PlexServerEditDialog.tsx
@@ -5193,6 +5224,10 @@ msgstr ""
 msgid "Remove schedule?"
 msgstr ""
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Remove this text"
+msgstr ""
+
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Remove..."
 msgstr "移除…"
@@ -5775,6 +5810,10 @@ msgstr ""
 msgid "Show disabled libraries"
 msgstr ""
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Show long blocks in the TV guide instead of the real programmes"
+msgstr ""
+
 #: src/components/channel_config/ProgrammingSelector.tsx
 #~ msgid "Show only synced libraries"
 #~ msgstr "Show only synced libraries"
@@ -6337,6 +6376,10 @@ msgstr ""
 #~ msgid "The channel takes this name on these dates, and goes back to its own name afterwards."
 #~ msgstr ""
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "The channel's name"
+msgstr ""
+
 #: src/components/programming_controls/AddRestrictHoursModal.tsx
 msgid "The channel's regular programming between the specified hours. Flex time will fill up the remaining hours."
 msgstr "频道在指定时段内的常规节目安排，其余时间由弹性时间填充。"
@@ -6682,6 +6725,7 @@ msgstr "时段…"
 #~ msgid "Timestamp"
 #~ msgstr "时间戳"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 #: src/components/profiles/condition/ConditionClauseEditor.tsx
 #: src/pages/system/TroubleshootPage.tsx
 #: src/pages/system/TroubleshootPage.tsx
@@ -7192,6 +7236,10 @@ msgstr "欢迎"
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Welcome to Tunarr!"
 msgstr "欢迎使用 Tunarr！"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "What the blocks say (used in turn through the day, starting again when they run out)"
+msgstr ""
 
 #: src/pages/system/TroubleshootPage.tsx
 msgid "What the ErsatzTV next worker recorded the last few times this channel failed to play an item. Attach it to a bug report."

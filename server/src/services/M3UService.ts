@@ -1,3 +1,4 @@
+import { channelDisplayIcon } from '@tunarr/shared/util';
 import { channelDisplayName } from './channelDisplayName.ts';
 import { isChannelHidden } from './channelVisibility.ts';
 import { type IChannelDB } from '@/db/interfaces/IChannelDB.js';
@@ -134,6 +135,7 @@ type M3UChannel = Pick<
   | 'stealth'
   | 'visibilityWindow'
   | 'alternateName'
+  | 'alternateOverlay'
   | 'streamMode'
 >;
 
@@ -160,7 +162,10 @@ export function buildChannelsM3U(
       continue;
     }
     const channelId = getChannelId(channel.number);
-    const logoUrl = resolveIconUrl(channel.icon, '{{host}}/images/tunarr.png');
+    const logoUrl = resolveIconUrl(
+      channelDisplayIcon(channel),
+      '{{host}}/images/tunarr.png',
+    );
     const logoAttr = logoUrl != null ? ` tvg-logo="${logoUrl}"` : '';
     data += `#EXTINF:-1 tvg-id="${channelId}" channel-id="${channelId}" CUID="${channelId}" tvg-chno="${channel.number}" tvg-name="${channelDisplayName(channel)}"${logoAttr} group-title="${channel.groupTitle}",${channelDisplayName(channel)}\n`;
 

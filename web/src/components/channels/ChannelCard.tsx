@@ -25,7 +25,7 @@ import {
   type NowPlayingSummary,
   streamModeLabel,
 } from './channelSummary.ts';
-import { channelDisplayName } from '@tunarr/shared/util';
+import { channelDisplayIcon, channelDisplayName } from '@tunarr/shared/util';
 
 export type ChannelCardChannel = Pick<
   Channel,
@@ -135,7 +135,7 @@ export const ChannelCard = ({
             }}
           >
             <ChannelIconDisplay
-              icon={channel.icon}
+              icon={channelDisplayIcon(channel)}
               imgStyle={{ maxHeight: heroHeight / 2, maxWidth: '50%' }}
               style={{ height: heroHeight / 2 }}
             />

@@ -95,6 +95,9 @@ const ChannelLineupQuery = z.object({
   from: z.iso.datetime().pipe(z.coerce.date()).optional(),
   to: z.iso.datetime().pipe(z.coerce.date()).optional(),
   includePrograms: TruthyQueryParam.default(false),
+  // Show a channel's guide blocks, where it has them on, in place of its real
+  // programmes: for a guide shown to a person, not for what is playing now.
+  blocks: TruthyQueryParam.default(false),
 });
 
 // eslint-disable-next-line @typescript-eslint/require-await
@@ -1006,7 +1009,11 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
 
       return res
         .status(200)
-        .send(await req.serverCtx.guideService.getAllChannelGuides(dateRange));
+        .send(
+          await req.serverCtx.guideService.getAllChannelGuides(dateRange, {
+            blocks: req.query.blocks,
+          }),
+        );
     },
   );
 
@@ -1035,6 +1042,7 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
       const guide = await req.serverCtx.guideService.getChannelGuide(
         req.params.id,
         dateRange,
+        { blocks: req.query.blocks },
       );
 
       if (isUndefined(guide)) {

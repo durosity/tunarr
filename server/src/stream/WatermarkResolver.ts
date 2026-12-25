@@ -1,3 +1,4 @@
+import { channelDisplayIcon, channelDisplayWatermark } from '@tunarr/shared/util';
 import type { StreamLineupItem } from '@/db/derived_types/StreamLineup.js';
 import type { ChannelOrm } from '@/db/schema/Channel.js';
 import type { TranscodeConfigOrm } from '@/db/schema/TranscodeConfig.js';
@@ -32,7 +33,10 @@ export class WatermarkResolver {
     transcodeConfig,
     lineupItem,
   }: {
-    channel: Pick<ChannelOrm, 'watermark' | 'icon' | 'disableFillerOverlay'>;
+    // While an alternate is on the channel, its watermark (and thumbnail, which
+    // a watermark without an image of its own falls back to) are in force.
+    channel: Pick<ChannelOrm, 'watermark' | 'icon' | 'disableFillerOverlay'> &
+      Partial<Pick<ChannelOrm, 'alternateOverlay'>>;
     transcodeConfig: Pick<TranscodeConfigOrm, 'disableChannelOverlay'>;
     lineupItem: Pick<StreamLineupItem, 'type'>;
   }): Promise<Maybe<Watermark>> {
@@ -44,11 +48,12 @@ export class WatermarkResolver {
       return;
     }
 
-    if (!channel.watermark?.enabled) {
+    const channelWatermark = channelDisplayWatermark(channel);
+    if (!channelWatermark?.enabled) {
       return;
     }
 
-    const watermark = { ...channel.watermark };
+    const watermark = { ...channelWatermark };
     const watermarkUrl = watermark.url;
     let icon: string;
 
@@ -68,7 +73,7 @@ export class WatermarkResolver {
       }
     } else {
       const resolvedIcon = resolveIconUrl(
-        channel.icon,
+        channelDisplayIcon(channel),
         makeLocalUrl('/images/tunarr.png'),
       );
       if (!resolvedIcon) {

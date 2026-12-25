@@ -1,4 +1,6 @@
 import { eq } from 'drizzle-orm';
+import { channelDisplayIcon, channelDisplayWatermark } from '@tunarr/shared/util';
+import { Channel as ChannelTable } from './schema/Channel.ts';
 import type { VisibilityWindow } from '@tunarr/types/schemas';
 import {
   ChannelAlternatesService,
@@ -719,6 +721,116 @@ describe('ChannelAlternatesService', () => {
 
     expect(easter.name).toBe('Easter Mix');
     expect(service.list(parent)).toHaveLength(2);
+  });
+
+  describe("an alternate's thumbnail, watermark and guide blocks", () => {
+    const icon = (path: string) => ({ path, width: 100, duration: 0, position: 'bottom-right' as const });
+    const watermark = (url: string, enabled = true) => ({
+      enabled, url, width: 10, verticalMargin: 1, horizontalMargin: 1, duration: 0, position: 'bottom-right' as const, opacity: 100,
+    });
+    const blocks = (title: string, enabled = true) => ({
+      enabled, hours: 3, entries: [{ title, description: `${title} description` }],
+    });
+    const set = (drizzle: ReturnType<typeof DBAccess.instance.drizzle & object>, id: string, values: Record<string, unknown>) =>
+      (drizzle as never as { update: (t: unknown) => { set: (v: unknown) => { where: (w: unknown) => { run: () => void } } } })
+        .update(ChannelTable).set(values).where(eq(ChannelTable.uuid, id)).run();
+
+    test('are shown while it is on, without replacing the channel\'s own, and the channel\'s own can still be edited', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      set(drizzle as never, parent, { icon: icon('https://x/mix.png'), watermark: watermark('https://x/mix-wm.png'), guideBlocks: blocks('Mix') });
+      const alt = await makeAlternate(parent, 'Christmas Mix', CHRISTMAS, await videos('xmas', 2));
+      set(drizzle as never, alt.id, { icon: icon('https://x/xmas.png'), watermark: watermark('https://x/xmas-wm.png'), guideBlocks: blocks('Christmas') });
+
+      await service.refresh(at(12, 10));
+
+      const showing = await row(parent);
+      // What is shown is the alternate's...
+      expect(channelDisplayIcon(showing as never)?.path).toBe('https://x/xmas.png');
+      expect(channelDisplayWatermark(showing as never)?.url).toBe('https://x/xmas-wm.png');
+      expect(showing.alternateOverlay?.guideBlocks?.entries[0]?.title).toBe('Christmas');
+      // ...and the channel's own is exactly as it was.
+      expect(showing.icon.path).toBe('https://x/mix.png');
+      expect(showing.watermark?.url).toBe('https://x/mix-wm.png');
+      expect(showing.guideBlocks?.entries[0]?.title).toBe('Mix');
+
+      // It can be edited all season...
+      set(drizzle as never, parent, { icon: icon('https://x/mix2.png') });
+      await service.refresh(at(12, 26));
+
+      // ...and what was edited is what is there afterwards.
+      const after = await row(parent);
+      expect(after.alternateOverlay).toBeNull();
+      expect(after.icon.path).toBe('https://x/mix2.png');
+      expect(channelDisplayIcon(after as never)?.path).toBe('https://x/mix2.png');
+      expect(channelDisplayWatermark(after as never)?.url).toBe('https://x/mix-wm.png');
+    });
+
+    test('an alternate with none of its own changes nothing about how the channel looks', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      set(drizzle as never, parent, { icon: icon('https://x/mix.png'), watermark: watermark('https://x/mix-wm.png'), guideBlocks: blocks('Mix') });
+      const alt = await makeAlternate(parent, 'Christmas Mix', CHRISTMAS, await videos('xmas', 2));
+      // No thumbnail, a watermark that is switched off, guide blocks switched off.
+      set(drizzle as never, alt.id, { icon: icon(''), watermark: watermark('https://x/unused.png', false), guideBlocks: blocks('Unused', false) });
+
+      await service.refresh(at(12, 10));
+
+      const showing = await row(parent);
+      expect(showing.alternateOverlay).toBeNull();
+      expect(channelDisplayIcon(showing as never)?.path).toBe('https://x/mix.png');
+      expect(channelDisplayWatermark(showing as never)?.url).toBe('https://x/mix-wm.png');
+    });
+
+    test('an edit to the showing alternate reaches the channel at once', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      const alt = await makeAlternate(parent, 'Christmas Mix', CHRISTMAS, await videos('xmas', 2));
+      await service.refresh(at(12, 10));
+      expect((await row(parent)).alternateOverlay).toBeNull();
+
+      set(drizzle as never, alt.id, { icon: icon('https://x/xmas.png') });
+      await service.propagate(alt.id);
+
+      expect(channelDisplayIcon((await row(parent)) as never)?.path).toBe('https://x/xmas.png');
+    });
+
+    test('a switch made before thumbnails were left alone is converted: the channel\'s own is put back and the alternate\'s shown on top', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      set(drizzle as never, parent, { icon: icon('https://x/mix.png') });
+      const alt = await makeAlternate(parent, 'Christmas Mix', CHRISTMAS, await videos('xmas', 2));
+      set(drizzle as never, alt.id, { icon: icon('https://x/xmas.png') });
+      await service.refresh(at(12, 10));
+
+      // Make it look like the old scheme: the channel's icon was replaced, and
+      // the stored copy has the original and no marker.
+      const d = drizzle as unknown as {
+        select: () => { from: (t: unknown) => { where: (w: unknown) => { get: () => { stash: Record<string, unknown> } } } };
+        update: (t: unknown) => { set: (v: unknown) => { where: (w: unknown) => { run: () => void } } };
+      };
+      const stash = d.select().from(ChannelAlternateStash).where(eq(ChannelAlternateStash.channelUuid, parent)).get().stash;
+      const { displayOverlay: _drop, ...legacy } = stash;
+      d.update(ChannelAlternateStash).set({ stash: legacy }).where(eq(ChannelAlternateStash.channelUuid, parent)).run();
+      set(drizzle as never, parent, { icon: icon('https://x/xmas.png'), alternateOverlay: null });
+
+      await service.refresh(at(12, 12));
+
+      const converted = await row(parent);
+      expect(converted.icon.path).toBe('https://x/mix.png');
+      expect(converted.alternateOverlay?.icon?.path).toBe('https://x/xmas.png');
+
+      await service.refresh(at(12, 26));
+      expect((await row(parent)).icon.path).toBe('https://x/mix.png');
+    });
   });
 
   test('an alternate belongs to one channel: another cannot change or delete it', async ({

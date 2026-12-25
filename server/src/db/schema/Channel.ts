@@ -10,10 +10,12 @@ import {
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core';
 import type { Insertable, Selectable, Updateable } from 'kysely';
+import type { ChannelAlternateOverlay } from '@tunarr/types';
 import type {
   AdBreakConfig,
   MusicChannelRule,
   VisibilityWindow,
+  GuideBlocks,
 } from '@tunarr/types/schemas';
 import {
   ChannelStreamModes,
@@ -83,6 +85,15 @@ export const Channel = sqliteTable(
     // guide, Plex and the playlist. The channel's own `name` is never touched,
     // so it stays editable all year. See channelDisplayName.
     alternateName: text(),
+    // While an alternate is on this channel: what it adds on top of the
+    // channel's own settings (its thumbnail, watermark and guide blocks, each
+    // only where the alternate has one of its own). The channel's own `icon`,
+    // `watermark` and `guideBlocks` are never touched, so they stay editable all
+    // year. See channelDisplayIcon and friends.
+    alternateOverlay: text({ mode: 'json' }).$type<ChannelAlternateOverlay>(),
+    // When set and enabled, the guide (Plex and Tunarr's own) shows long blocks of
+    // text instead of one box per programme. See guideBlocks.
+    guideBlocks: text({ mode: 'json' }).$type<GuideBlocks>(),
     subtitlesEnabled: integer({ mode: 'boolean' }).default(false),
     useEtvNext: integer({ mode: 'boolean' }).default(false),
     streamSelectionProfileId: text().references(

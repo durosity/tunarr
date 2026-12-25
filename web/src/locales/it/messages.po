@@ -297,6 +297,10 @@ msgstr ""
 msgid "{from}–{to} of {count}"
 msgstr "{from}–{to} di {count}"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "{h} hours"
+msgstr ""
+
 #: src/components/channels/ChannelSummaryQuickStats.tsx
 msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr "{hours, plural, one {# ora} other {# ore}}"
@@ -432,6 +436,10 @@ msgstr "<0>Puoi cambiare questo percorso nel file settings.json, dentro la carte
 msgid "0 mins"
 msgstr "0 min"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "1 hour"
+msgstr ""
+
 #: src/components/settings/general/WebSettings.tsx
 msgid "12-hour"
 msgstr "12 ore"
@@ -562,6 +570,10 @@ msgstr "Aggiungi un'espressione di filtro per affinare i risultati della ricerca
 #: src/components/channel_config/AlternateDialog.tsx
 #: src/components/channel_config/ChannelAlternatesConfig.tsx
 msgid "Add alternate programming"
+msgstr ""
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Add another"
 msgstr ""
 
 #: src/components/programming_controls/AddBreaksModal.tsx
@@ -1054,6 +1066,11 @@ msgstr "Il bitrate non si può cambiare se l'audio viene copiato senza modifiche
 msgid "Block"
 msgstr "Blocco"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Block length"
+msgstr ""
+
 #: src/components/channel_config/ChannelProgrammingSort.tsx
 #: src/components/channel_config/ChannelProgrammingSort.tsx
 #: src/components/custom-shows/CustomShowSortToolsMenu.tsx
@@ -1061,6 +1078,11 @@ msgstr "Blocco"
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Block Shuffle"
 msgstr "Rotazione a blocchi"
+
+#. placeholder {0}: previewBlockTimes(hours).join(', ')
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Blocks run {0} and so on, starting from midnight."
+msgstr ""
 
 #: src/components/channel_config/ChannelVisibilityWindowConfig.tsx
 msgid "Both days are included. A range can cross New Year, e.g. 20 December to 5 January."
@@ -1967,6 +1989,7 @@ msgstr "Decr."
 msgid "Descending"
 msgstr "Decrescente"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 #: src/components/system/tasks/TasksView.tsx
 msgid "Description"
 msgstr "Descrizione"
@@ -2115,6 +2138,10 @@ msgstr "La durata deve essere un numero"
 #: src/components/slot_scheduler/EditRandomSlotDialogContent.tsx
 msgid "Dynamic"
 msgstr "Dinamico"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "e.g. The best of 90s music"
+msgstr ""
 
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Each next block comes from a random show. Shows with more episodes come up more often unless Loop Short Programs is on."
@@ -2836,6 +2863,10 @@ msgstr "Stile flex"
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Follow these steps to set up your first channel. Each step will update upon completion. You can skip setup at any time and do all of this from the menu later."
 msgstr "Segui questi passaggi per creare il tuo primo canale. Ogni passaggio si aggiorna quando lo completi. Puoi saltare la configurazione in qualsiasi momento e fare tutto più tardi dal menu."
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "For channels of short items, like music videos, whose guide boxes are too small to read. The guide shows a few long blocks with your own title and description instead. Only the guide changes, not what plays. While an alternate with its own blocks switched on is showing, its blocks are used instead."
+msgstr ""
 
 #: src/components/settings/media_source/PlexServerEditDialog.tsx
 msgid "For more details on manually retrieving a Plex token, see <0>here</0>"
@@ -4765,6 +4796,10 @@ msgstr "Rimuovi palinsesto"
 msgid "Remove schedule?"
 msgstr "Rimuovere il palinsesto?"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Remove this text"
+msgstr ""
+
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Remove..."
 msgstr "Rimuovi..."
@@ -5330,6 +5365,10 @@ msgstr "Mostra i dettagli di {label}"
 msgid "Show disabled libraries"
 msgstr "Mostra le librerie disattivate"
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Show long blocks in the TV guide instead of the real programmes"
+msgstr ""
+
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Show Order"
@@ -5848,6 +5887,10 @@ msgstr ""
 #~ msgid "The channel takes this name on these dates, and goes back to its own name afterwards."
 #~ msgstr ""
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "The channel's name"
+msgstr ""
+
 #: src/components/programming_controls/AddRestrictHoursModal.tsx
 msgid "The channel's regular programming between the specified hours. Flex time will fill up the remaining hours."
 msgstr "I programmi normali del canale negli orari indicati. Il resto delle ore viene riempito con Flex."
@@ -6145,6 +6188,7 @@ msgstr "Fasce orarie"
 msgid "Time Slots..."
 msgstr "Fasce orarie..."
 
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 #: src/components/profiles/condition/ConditionClauseEditor.tsx
 #: src/pages/system/TroubleshootPage.tsx
 #: src/pages/system/TroubleshootPage.tsx
@@ -6627,6 +6671,10 @@ msgstr "Benvenuto"
 #: src/pages/welcome/WelcomePage.tsx
 msgid "Welcome to Tunarr!"
 msgstr "Benvenuto in Tunarr!"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "What the blocks say (used in turn through the day, starting again when they run out)"
+msgstr ""
 
 #: src/pages/system/TroubleshootPage.tsx
 msgid "What the ErsatzTV next worker recorded the last few times this channel failed to play an item. Attach it to a bug report."

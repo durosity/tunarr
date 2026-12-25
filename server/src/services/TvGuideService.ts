@@ -1,4 +1,6 @@
+import { channelDisplayIcon, channelGuideBlocks } from '@tunarr/shared/util';
 import { channelDisplayName } from './channelDisplayName.ts';
+import { buildGuideBlocks } from './guideBlocks.ts';
 import { isChannelHidden } from './channelVisibility.ts';
 import { Mutex } from 'async-mutex';
 import type { ChannelDB } from '@/db/ChannelDB.js';
@@ -103,6 +105,9 @@ type GuideItem = {
   // guide states we extend the guide time arbitrarily
   timeRemaining?: number;
   redirectChannelId?: string;
+  // Set on an item that stands for a guide block rather than a real programme
+  // (see buildGuideBlocks). Its lineupItem is just a gap of the right length.
+  guideBlock?: { title: string; description?: string };
 };
 
 export type TvGuideChannel = {
@@ -110,6 +115,13 @@ export type TvGuideChannel = {
   number: number;
   id: string;
   icon?: ChannelIcon;
+};
+
+/** What a caller wants from a guide build. */
+export type GuideBuildOptions = {
+  // Show a channel's guide blocks (when it has them on) in place of its real
+  // programmes. Off unless asked for.
+  blocks?: boolean;
 };
 
 export type ChannelPrograms = {
@@ -390,8 +402,11 @@ export class TVGuideService {
   async getChannelGuide(
     id: string,
     dateRange: OpenDateTimeRange,
+    opts: GuideBuildOptions = {},
   ): Promise<Maybe<Required<ChannelLineup>>> {
-    return this.getChannelGuides(dateRange, [id]).then((guide) => first(guide));
+    return this.getChannelGuides(dateRange, [id], opts).then((guide) =>
+      first(guide),
+    );
   }
 
   /**
@@ -400,8 +415,9 @@ export class TVGuideService {
    */
   async getAllChannelGuides(
     dateRange: OpenDateTimeRange,
+    opts: GuideBuildOptions = {},
   ): Promise<Required<ChannelLineup>[]> {
-    return this.getChannelGuides(dateRange);
+    return this.getChannelGuides(dateRange, undefined, opts);
   }
 
   /**
@@ -1162,7 +1178,8 @@ export class TVGuideService {
       await throttle();
       materializedGuide.push({
         channel,
-        programs: programs.map((program) =>
+        // The Plex guide always shows blocks where a channel has them.
+        programs: this.withGuideBlocks(channel, programs).map((program) =>
           this.materializeGuideItem(channel, program, allProgramsById),
         ),
       });
@@ -1189,6 +1206,7 @@ export class TVGuideService {
   async getChannelGuides(
     dateRange: OpenDateTimeRange,
     channelIdFilter?: string[],
+    opts: GuideBuildOptions = {},
   ) {
     const allChannels = await this.channelDB.getAllChannels();
     const channelsById = groupByUniq(allChannels, (c) => c.uuid);
@@ -1213,7 +1231,11 @@ export class TVGuideService {
 
           return {
             channel,
-            programs: guideItems,
+            // Blocks only where asked for: what is really playing is what
+            // the caller wants unless it is showing a guide to a person.
+            programs: opts.blocks
+              ? this.withGuideBlocks(channel, guideItems)
+              : guideItems,
           };
         },
       ),
@@ -1291,21 +1313,73 @@ export class TVGuideService {
       };
 
       const programs = guideItems.map((guideItem) =>
-        this.guideItemToProgram(
-          channel,
-          guideItem,
-          toChannelProgram(guideItem.lineupItem),
-        ),
+        guideItem.guideBlock
+          ? this.guideBlockToProgram(channel, guideItem)
+          : this.guideItemToProgram(
+              channel,
+              guideItem,
+              toChannelProgram(guideItem.lineupItem),
+            ),
       );
 
       return {
-        icon: channel.icon,
+        icon: channelDisplayIcon(channel),
         name: channelDisplayName(channel),
         number: channel.number,
         id: channel.uuid,
         programs,
       };
     });
+  }
+
+  /**
+   * Replaces a channel's real programmes with guide blocks, if it has them
+   * switched on (its own, or the alternate showing on it): long stretches of
+   * the same text instead of one tiny box per programme.
+   */
+  private withGuideBlocks(
+    channel: ChannelOrm,
+    items: GuideItem[],
+  ): GuideItem[] {
+    const config = channelGuideBlocks(channel);
+    if (!config?.enabled || items.length === 0) {
+      return items;
+    }
+    const last = items[items.length - 1]!;
+    return buildGuideBlocks(
+      config,
+      channelDisplayName(channel),
+      items[0]!.startTimeMs,
+      last.startTimeMs + last.lineupItem.durationMs,
+    ).map((block) => ({
+      startTimeMs: block.startMs,
+      lineupItem: {
+        type: 'offline' as const,
+        durationMs: block.stopMs - block.startMs,
+      },
+      guideBlock: { title: block.title, description: block.description },
+    }));
+  }
+
+  private guideBlockToProgram(
+    channel: ChannelOrmWithRelations,
+    guideItem: GuideItem,
+  ): TvGuideProgram {
+    const block = guideItem.guideBlock!;
+    const duration = guideItem.lineupItem.durationMs;
+    const fallback = makeLocalUrl('/images/tunarr.png');
+    return {
+      type: 'flex',
+      start: guideItem.startTimeMs,
+      stop: guideItem.startTimeMs + duration,
+      duration,
+      isPaused: false,
+      icon:
+        resolveIconUrl(channelDisplayIcon(channel), fallback) ?? fallback,
+      title: block.title,
+      block: true,
+      ...(block.description ? { summary: block.description } : {}),
+    };
   }
 
   private guideItemToProgram(
@@ -1332,7 +1406,10 @@ export class TVGuideService {
 
     const icon = isNonEmptyString(materializedItem.icon)
       ? materializedItem.icon
-      : (resolveIconUrl(channel.icon, makeLocalUrl('/images/tunarr.png')) ??
+      : (resolveIconUrl(
+          channelDisplayIcon(channel),
+          makeLocalUrl('/images/tunarr.png'),
+        ) ??
         makeLocalUrl('/images/tunarr.png'));
 
     const flexTitle = isNonEmptyString(channel.guideFlexTitle)
@@ -1415,6 +1492,17 @@ export class TVGuideService {
     currentProgram: GuideItem,
     materializedPrograms: Record<string, ProgramWithRelationsOrm>,
   ): MaterializedGuideItem {
+    if (currentProgram.guideBlock) {
+      return {
+        start: currentProgram.startTimeMs,
+        stop:
+          currentProgram.startTimeMs + currentProgram.lineupItem.durationMs,
+        durationMs: currentProgram.lineupItem.durationMs,
+        title: currentProgram.guideBlock.title,
+        description: currentProgram.guideBlock.description,
+        programming: { type: 'flex' },
+      };
+    }
     const isPaused =
       currentProgram.isPaused &&
       (currentProgram.lineupItem.type === 'content' ||
@@ -1534,6 +1622,8 @@ export class TVGuideService {
       alternateOfChannelId: null,
       alternateOrder: null,
       alternateName: null,
+      alternateOverlay: null,
+      guideBlocks: null,
       startTime: 0,
       offline: {
         picture: undefined,

@@ -57,7 +57,7 @@ import {
   matchesStatusFilter,
   type NowPlayingSummary,
 } from './channelSummary.ts';
-import { channelDisplayName } from '@tunarr/shared/util';
+import { channelDisplayIcon, channelDisplayName } from '@tunarr/shared/util';
 
 export type TranscodeConfigRef = { id: string; name: string };
 
@@ -150,7 +150,7 @@ export const ChannelsView = ({
                 sx={{ flex: 'none', display: 'flex', width: 28, height: 22 }}
               >
                 <ChannelIconDisplay
-                  icon={channel.icon}
+                  icon={channelDisplayIcon(channel)}
                   imgStyle={{ maxHeight: 22, maxWidth: 28 }}
                   style={{ width: 28, height: 22 }}
                 />

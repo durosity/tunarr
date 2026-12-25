@@ -2,6 +2,7 @@ import z from 'zod/v4';
 import type { TupleToUnion } from '../util.js';
 import { AdBreakConfigSchema } from './adBreakSchema.js';
 import { MusicChannelRuleSchema } from './musicRuleSchema.js';
+import { GuideBlocksSchema } from './guideBlocksSchema.js';
 import { VisibilityWindowSchema } from './visibilityWindowSchema.js';
 import { ResolutionSchema } from './miscSchemas.js';
 import { ProgramSchema } from './programmingSchema.js';
@@ -185,6 +186,19 @@ export const ChannelSessionSchema = z.object({
   connections: z.array(StreamConnectionDetailsSchema),
 });
 
+/**
+ * What an alternate adds to the channel while it is showing: its thumbnail, its
+ * watermark, its guide blocks. Each is present only where the alternate has one
+ * of its own (a thumbnail set, a watermark or guide blocks switched on); where
+ * it has none the channel's own carries on. The channel's own settings are
+ * never replaced, so they stay editable all year.
+ */
+export const ChannelAlternateOverlaySchema = z.object({
+  icon: ChannelIconSchema.optional(),
+  watermark: WatermarkSchema.optional(),
+  guideBlocks: GuideBlocksSchema.optional(),
+});
+
 export const ChannelSchema = z.object({
   disableFillerOverlay: z.boolean(),
   duration: z.number(),
@@ -194,6 +208,9 @@ export const ChannelSchema = z.object({
   groupTitle: z.string(),
   guideFlexTitle: z.string().optional(),
   guideMinimumDuration: z.number(),
+  // Long blocks in the guide instead of one box per programme; see
+  // GuideBlocksSchema.
+  guideBlocks: GuideBlocksSchema.optional(),
   icon: ChannelIconSchema,
   id: z.string(),
   name: z.string(),
@@ -220,6 +237,9 @@ export const ChannelSchema = z.object({
   // Read-only: while an alternate is on this channel, the name it is shown
   // under in the guide, Plex and the playlist. `name` stays the channel's own.
   alternateName: z.string().optional(),
+  // Read-only: while an alternate is on the channel, what it adds (its
+  // thumbnail, watermark and guide blocks). See ChannelAlternateOverlaySchema.
+  alternateOverlay: ChannelAlternateOverlaySchema.optional(),
   // Read-only: set by creating a mirror (see CopyChannelSaveRequestSchema).
   // Present when this channel's lineup is managed as a shuffled mirror of
   // another channel.
@@ -262,6 +282,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   hiddenByDateRange: true, // Read-only; computed from visibilityWindow
   alternateOfChannelId: true, // Read-only; only the alternates API sets it
   alternateName: true, // Read-only; set while an alternate is on the channel
+  alternateOverlay: true, // Read-only; set while an alternate is on the channel
 })
   .partial({
     onDemand: true,

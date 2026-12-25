@@ -2,7 +2,7 @@ import { KEYS } from '@/types/inject.js';
 import { isNonEmptyString, nullToUndefined } from '@/util/index.js';
 import { InjectLogger } from '@/util/inject.js';
 import { type Logger } from '@/util/logging/LoggerFactory.js';
-import { seq } from '@tunarr/shared/util';
+import { channelDisplayIcon, seq } from '@tunarr/shared/util';
 import type {
   Actor,
   ContentProgram,
@@ -315,7 +315,7 @@ export class ProgramConverter {
   ): FlexProgram {
     return {
       type: 'flex',
-      icon: channel.icon?.path,
+      icon: channelDisplayIcon(channel)?.path,
       duration: program.durationMs,
       // Carries the mid-roll marker (and any filler list restrictions) through
       // to the API. Without it, a lazy mid-roll break is indistinguishable

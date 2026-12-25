@@ -16,6 +16,10 @@ import {
   getApiChannelsByIdNowPlayingOptions,
 } from '../generated/@tanstack/react-query.gen.ts';
 
+// A channel can show its guide as a few long blocks of text instead of what is
+// really playing (see GuideBlocksSchema). That is for the Guide page, which is
+// shown to a person; the channel cards' "now playing" must see the real thing,
+// so they leave `blocks` off.
 function lineupQueryOpts(channelId: string, range: { from: Dayjs; to: Dayjs }) {
   return queryOptions({
     ...getApiChannelsByIdLineupOptions({
@@ -23,6 +27,7 @@ function lineupQueryOpts(channelId: string, range: { from: Dayjs; to: Dayjs }) {
       query: {
         from: range.from.toISOString(),
         to: range.to.toISOString(),
+        blocks: true,
       },
     }),
     select: (lineup) => [lineup],
@@ -30,11 +35,15 @@ function lineupQueryOpts(channelId: string, range: { from: Dayjs; to: Dayjs }) {
   });
 }
 
-const allLineupsQueryOpts = (params: { from: Dayjs; to: Dayjs }) => ({
+const allLineupsQueryOpts = (
+  params: { from: Dayjs; to: Dayjs },
+  blocks = false,
+) => ({
   ...getApiChannelsAllLineupsOptions({
     query: {
       from: params.from.toISOString(),
       to: params.to.toISOString(),
+      ...(blocks ? { blocks: true } : {}),
     },
   }),
   staleTime: dayjs.duration(5, 'minutes').asMilliseconds(),
@@ -70,9 +79,11 @@ export const useTvGuides = (
     enabled: channelId !== 'all',
   });
 
-  const allChannelsResult = useAllTvGuides(params, {
-    enabled: channelId === 'all',
-  });
+  const allChannelsResult = useAllTvGuides(
+    params,
+    { enabled: channelId === 'all' },
+    true,
+  );
 
   return channelId === 'all' ? allChannelsResult : singleChannelResult;
 };
@@ -86,7 +97,7 @@ export const useTvGuidesPrefetch = (
   useEffect(() => {
     if (channelId === 'all') {
       queryClient
-        .prefetchQuery(allLineupsQueryOpts(params))
+        .prefetchQuery(allLineupsQueryOpts(params, true))
         .catch(console.error);
     } else {
       queryClient
@@ -106,9 +117,10 @@ export const useAllTvGuides = (
       'queryFn' | 'queryKey'
     >
   > = {},
+  blocks = false,
 ) => {
   return useQuery({
-    ...allLineupsQueryOpts(params),
+    ...allLineupsQueryOpts(params, blocks),
     ...extraOpts,
   });
 };

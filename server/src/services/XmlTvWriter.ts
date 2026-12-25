@@ -1,3 +1,4 @@
+import { channelDisplayIcon } from '@tunarr/shared/util';
 import { channelDisplayName } from './channelDisplayName.ts';
 import { defaultXmlTvSettings, type SettingsDB } from '@/db/SettingsDB.js';
 import type { GlobalOptions } from '@/globals.js';
@@ -248,15 +249,14 @@ export class XmlTvWriter {
       ],
     };
 
-    const iconSrc = resolveIconUrl(channel.icon, '{{host}}/images/tunarr.png');
+    const icon = channelDisplayIcon(channel);
+    const iconSrc = resolveIconUrl(icon, '{{host}}/images/tunarr.png');
     if (iconSrc) {
       partial.icon = [
         {
           src: escape(iconSrc),
           width:
-            channel.icon?.width && channel.icon.width > 0
-              ? channel.icon.width
-              : 250,
+            icon?.width && icon.width > 0 ? icon.width : 250,
         },
       ];
     }
@@ -496,6 +496,10 @@ export class XmlTvWriter {
         partial.image = [{ _value: url, size: 3, type: 'poster' }];
       }
     } else {
+      // A guide block says what it is ("The best of 90s music").
+      if (guideItem.description) {
+        partial.desc = [{ _value: escape(guideItem.description) }];
+      }
       partial.previouslyShown = {};
     }
 

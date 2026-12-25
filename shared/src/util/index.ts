@@ -233,3 +233,4 @@ export function isNumber2Tuple(value: unknown): value is [number, number] {
 }
 export * from './visibilityWindow.js';
 export * from './channelDisplayName.js';
+export * from './channelDisplayOverlay.js';

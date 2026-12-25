@@ -15,6 +15,7 @@ import { KEYS } from '../../types/inject.ts';
 import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
 import { M3uService } from '../M3UService.ts';
 import { MusicChannelRuleService } from '../musicVideo/MusicChannelRuleService.ts';
+import { alternateOverlayOf } from './alternateOverlay.ts';
 import { pickAlternate } from './alternatePicking.ts';
 import { replaceLineupRequest } from './lineupReplace.ts';
 
@@ -497,30 +498,39 @@ export class ChannelAlternatesService {
     parentId: string,
     stash: ChannelAlternateStashRow | undefined,
   ) {
-    if (!stash || stash.stash.nameOverlay) {
+    if (!stash || (stash.stash.nameOverlay && stash.stash.displayOverlay)) {
       return stash;
     }
     const alt = this.db
-      .select({ name: Channel.name })
+      .select()
       .from(Channel)
       .where(eq(Channel.uuid, stash.alternateUuid))
       .get();
     this.db
       .update(Channel)
       .set({
-        name: stash.stash.name,
-        alternateName: alt?.name ?? null,
+        ...(stash.stash.nameOverlay
+          ? {}
+          : { name: stash.stash.name, alternateName: alt?.name ?? null }),
+        // A switch from before thumbnails were left alone replaced the
+        // channel's own; put it back and show the alternate's on top instead.
+        ...(stash.stash.displayOverlay
+          ? {}
+          : {
+              icon: stash.stash.icon,
+              alternateOverlay: alt ? alternateOverlayOf(alt) : null,
+            }),
         updatedAt: +dayjs(),
       })
       .where(eq(Channel.uuid, parentId))
       .run();
     this.db
       .update(ChannelAlternateStash)
-      .set({ stash: { ...stash.stash, nameOverlay: true } })
+      .set({ stash: { ...stash.stash, nameOverlay: true, displayOverlay: true } })
       .where(eq(ChannelAlternateStash.channelUuid, parentId))
       .run();
     this.#logger.info(
-      'Converted channel %s to keep its own name while an alternate is showing',
+      'Converted channel %s to keep its own name and thumbnail while an alternate is showing',
       parentId,
     );
     return this.#stashOf(parentId);
@@ -544,6 +554,7 @@ export class ChannelAlternatesService {
       const stash: AlternateStash = {
         name: parent.name,
         nameOverlay: true,
+        displayOverlay: true,
         icon: parent.icon,
         musicRule: parent.musicRule ?? null,
         mirrorOfChannelId: parent.mirrorOfChannelId ?? null,
@@ -582,7 +593,9 @@ export class ChannelAlternatesService {
       .set({
         // Shown under the alternate's name; the channel's own is left alone.
         alternateName: alt.name,
-        icon: alt.icon,
+        // Added on top of the channel's own thumbnail, watermark and guide
+        // blocks, which stay as they are.
+        alternateOverlay: alternateOverlayOf(alt),
         musicRule: alt.musicRule,
         mirrorOfChannelId: alt.mirrorOfChannelId,
         adBreakConfig: alt.adBreakConfig,
@@ -622,7 +635,9 @@ export class ChannelAlternatesService {
         // since, and is not touched.
         ...(original.nameOverlay ? {} : { name: original.name }),
         alternateName: null,
-        icon: original.icon,
+        alternateOverlay: null,
+        // A switch from before thumbnails were left alone replaced it.
+        ...(original.displayOverlay ? {} : { icon: original.icon }),
         musicRule: original.musicRule,
         mirrorOfChannelId: original.mirrorOfChannelId,
         adBreakConfig: original.adBreakConfig,

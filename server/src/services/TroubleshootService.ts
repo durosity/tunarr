@@ -24,7 +24,7 @@ import { isNonEmptyArray } from '@/util/index.js';
 import { LoggerFactory } from '@/util/logging/LoggerFactory.js';
 import { redactMediaServerSecrets } from '@/util/redactSecrets.js';
 import { getTunarrVersion } from '@/util/version.js';
-import { isNonEmptyString } from '@tunarr/shared/util';
+import { channelDisplayWatermark, isNonEmptyString } from '@tunarr/shared/util';
 import type { TroubleshootStreamSelectionTrace } from '@tunarr/types';
 import type {
   TroubleshootRequest,
@@ -309,8 +309,9 @@ export class TroubleshootService {
       const maxStartMs = Math.max(0, programDurationMs - testDurationMs - 5000);
       const startTimeMs = maxStartMs > 0 ? random(0, maxStartMs) : 0;
 
+      const channelWatermark = channelDisplayWatermark(channel);
       const watermark =
-        channel.watermark?.enabled === true ? channel.watermark : undefined;
+        channelWatermark?.enabled === true ? channelWatermark : undefined;
 
       const lineupItem: StreamLineupItem = {
         type: 'program',

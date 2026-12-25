@@ -23,5 +23,7 @@ export type MaterializedGuideItem = {
   timeRemaining?: number;
   durationMs: number;
   title?: string;
+  // Set on a guide block (see GuideBlocksSchema): its description.
+  description?: string;
   programming: ProgramGuideItem | FlexGuideItem | RedirectGuideItem;
 };

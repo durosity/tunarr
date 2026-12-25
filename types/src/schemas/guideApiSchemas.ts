@@ -33,6 +33,11 @@ export const FlexGuideProgramSchema = FlexProgramSchema.merge(
   BaseGuideProgramSchema,
 ).extend({
   title: z.string(),
+  // True on a guide block (see GuideBlocksSchema), which is shown as a
+  // programme in its own right rather than as a gap, and may carry a
+  // description.
+  block: z.boolean().optional(),
+  summary: z.string().optional(),
 });
 
 export const TvGuideProgramSchema = z.discriminatedUnion('type', [

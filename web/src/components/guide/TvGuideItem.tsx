@@ -30,8 +30,14 @@ export const TvGuideItem = styled(TvGuideGridChild, {
   const bgLighter = new Color(bgColor).set('oklch.l', (l) => l * 1.05);
   const bgDarker = new Color(bgColor).set('oklch.l', (l) => l * 0.95);
 
+  // Gaps are hatched. A guide block is a programme in its own right.
+  const isGap =
+    isUndefined(program) ||
+    (program.type === 'flex' && !program.block) ||
+    program.isPaused;
+
   const background =
-    isUndefined(program) || program.type === 'flex' || program.isPaused
+    isGap
       ? `repeating-linear-gradient(-45deg,
               ${bgColor},
               ${bgColor} 10px,
@@ -40,7 +46,7 @@ export const TvGuideItem = styled(TvGuideGridChild, {
       : bgColor;
 
   const hoverBackground =
-    isUndefined(program) || program.type === 'flex' || program.isPaused
+    isGap
       ? `repeating-linear-gradient(-45deg,
   ${bgLighter.toString()},
   ${bgLighter.toString()} 10px,

@@ -2,6 +2,7 @@ import UnsavedNavigationAlert from '@/components/settings/UnsavedNavigationAlert
 import { toChannelUpdateRequest } from '@/helpers/channelUpdateRequest.ts';
 import { DefaultChannel } from '@/helpers/constants.ts';
 import { useLingui } from '@lingui/react/macro';
+import { DefaultGuideBlocks } from '@tunarr/types/schemas';
 import { Badge } from '@mui/material';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
@@ -114,6 +115,9 @@ function getDefaultFormValues(channel: Channel): DeepRequired<SaveableChannel> {
           everyNItems: 3,
           target: { mode: 'count', adCount: 1 },
         },
+    // Off, with nothing written, for a channel that has none, so saving it
+    // stores nothing.
+    guideBlocks: channel.guideBlocks ?? DefaultGuideBlocks,
     // Off by default, and always a valid window, so saving a channel that has
     // no date range can't be rejected. The dates are only what is offered when
     // someone turns it on.
@@ -163,6 +167,7 @@ const EditChannelTabsProps: EditChannelTabProps[] = [
     fields: [
       'stealth',
       'visibilityWindow',
+      'guideBlocks',
       'guideFlexTitle',
       'guideMinimumDuration',
     ],

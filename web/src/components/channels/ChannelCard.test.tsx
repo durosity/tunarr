@@ -85,6 +85,19 @@ describe('ChannelCard', () => {
       expect(screen.queryByText('Music Mix')).not.toBeInTheDocument();
     });
 
+    test("shows the alternate's thumbnail while it is on, and the channel's own otherwise", async () => {
+      const icon = (path: string) => ({ path, width: 100, duration: 0, position: 'bottom-right' as const });
+      await renderCard({
+        name: 'Music Mix',
+        alternateName: 'Christmas Music Mix',
+        icon: icon('https://example.com/own.png'),
+        alternateOverlay: { icon: icon('https://example.com/christmas.png') },
+      });
+      await screen.findByText('Christmas Music Mix');
+      expect(document.querySelector('img[src="https://example.com/christmas.png"]')).not.toBeNull();
+      expect(document.querySelector('img[src="https://example.com/own.png"]')).toBeNull();
+    });
+
     test('a channel with no alternate is titled by its own name and has no such note', async () => {
       await renderCard({ name: 'Music Mix' });
 

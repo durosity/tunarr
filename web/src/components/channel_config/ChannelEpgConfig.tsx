@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField';
 import { Controller } from 'react-hook-form';
 import { useChannelFormContext } from '../../hooks/useChannelFormContext.ts';
 import { NumericFormController } from '../util/TypedController.tsx';
+import { ChannelGuideBlocksConfig } from './ChannelGuideBlocksConfig.tsx';
 import { ChannelVisibilityWindowConfig } from './ChannelVisibilityWindowConfig.tsx';
 
 export default function ChannelEpgConfig() {
@@ -70,6 +71,7 @@ export default function ChannelEpgConfig() {
               />
             )}
           />
+          <ChannelGuideBlocksConfig />
         </FormGroup>
       </Box>
     </>

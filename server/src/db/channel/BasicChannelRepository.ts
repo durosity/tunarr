@@ -16,7 +16,10 @@ import { isEmpty, isNil, isUndefined, map, sum } from 'lodash-es';
 import type { MarkRequired } from 'ts-essentials';
 import { v4 } from 'uuid';
 import type { ChannelLineupLock } from '../../services/ChannelLineupLock.ts';
-import { normalizeAdBreakConfig } from './normalizeChannelConfig.ts';
+import {
+  normalizeAdBreakConfig,
+  normalizeGuideBlocks,
+} from './normalizeChannelConfig.ts';
 import { normalizeMusicRule } from '../../services/musicVideo/ruleMatching.ts';
 import { isDefined, isNonEmptyString } from '../../util/index.ts';
 import {
@@ -78,6 +81,7 @@ function updateRequestToChannel(
     number: updateReq.number,
     watermark: sanitizedWatermark ?? undefined,
     adBreakConfig: normalizeAdBreakConfig(updateReq.adBreakConfig),
+    guideBlocks: normalizeGuideBlocks(updateReq.guideBlocks),
     musicRule: normalizeMusicRule(updateReq.musicRule),
     icon: updateReq.icon,
     guideMinimumDuration: updateReq.guideMinimumDuration,
@@ -111,6 +115,7 @@ function createRequestToChannel(saveReq: SaveableChannel): NewChannelOrm {
     number: saveReq.number,
     watermark: saveReq.watermark ?? null,
     adBreakConfig: normalizeAdBreakConfig(saveReq.adBreakConfig) ?? null,
+    guideBlocks: normalizeGuideBlocks(saveReq.guideBlocks) ?? null,
     musicRule: normalizeMusicRule(saveReq.musicRule) ?? null,
     icon: saveReq.icon,
     guideMinimumDuration: saveReq.guideMinimumDuration,
@@ -474,6 +479,7 @@ export class BasicChannelRepository {
           alternateOfChannelId: null,
           alternateOrder: null,
           alternateName: null,
+          alternateOverlay: null,
           number: maxNumber + 1,
           icon: channel.icon,
           offline: channel.offline,

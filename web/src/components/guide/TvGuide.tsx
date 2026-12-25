@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateTaggedQueries } from '@/helpers/queryUtil.ts';
-import { seq } from '@tunarr/shared/util';
+import { channelDisplayIcon, seq } from '@tunarr/shared/util';
 import type { Channel } from '@tunarr/types';
 import { type ChannelLineup, type TvGuideProgram } from '@tunarr/types';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -258,6 +258,8 @@ export function TvGuide({ channelId, start, end, showStealth = true }: Props) {
           (program) => program.title,
         )
         .with({ type: 'custom' }, () => '')
+        // A guide block's description.
+        .with({ type: 'flex' }, (p) => p.summary ?? '')
         .otherwise(() => '');
 
       const key = `${title}_${program.start}_${program.stop}`;
@@ -491,7 +493,7 @@ export function TvGuide({ channelId, start, end, showStealth = true }: Props) {
                   disableElevation
                   startIcon={
                     <ChannelIconDisplay
-                      icon={channel.icon}
+                      icon={channelDisplayIcon(channel)}
                       style={{ width: '40px' }}
                     />
                   }

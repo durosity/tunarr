@@ -62,6 +62,8 @@ export const dbChannelToApiChannel = ({
     hiddenByDateRange: isHiddenByDateRange(channel),
     alternateOfChannelId: nilToUndefined(channel.alternateOfChannelId),
     alternateName: nilToUndefined(channel.alternateName),
+    alternateOverlay: nilToUndefined(channel.alternateOverlay),
+    guideBlocks: nilToUndefined(channel.guideBlocks),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },
@@ -124,6 +126,8 @@ export const ormChannelToApiChannel = ({
     hiddenByDateRange: isHiddenByDateRange(channel),
     alternateOfChannelId: nilToUndefined(channel.alternateOfChannelId),
     alternateName: nilToUndefined(channel.alternateName),
+    alternateOverlay: nilToUndefined(channel.alternateOverlay),
+    guideBlocks: nilToUndefined(channel.guideBlocks),
     onDemand: {
       enabled: isDefined(lineup.onDemandConfig),
     },

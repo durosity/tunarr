@@ -1,5 +1,6 @@
 import type z from 'zod/v4';
 import type {
+  ChannelAlternateOverlaySchema,
   ChannelOfflineSchema,
   ChannelSchema,
   ChannelSessionSchema,
@@ -18,7 +19,13 @@ import {
 } from './schemas/channelSchema.js';
 import type { ChannelIconSchema } from './schemas/index.js';
 
+export type { GuideBlockEntry, GuideBlocks } from './schemas/index.js';
+
 export type Watermark = z.infer<typeof WatermarkSchema>;
+
+export type ChannelAlternateOverlay = z.infer<
+  typeof ChannelAlternateOverlaySchema
+>;
 
 export type FillerCollection = z.infer<typeof FillerCollectionSchema>;
 

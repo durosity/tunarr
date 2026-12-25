@@ -1234,6 +1234,158 @@ describe('TVGuideService', () => {
     });
   });
 
+  describe('guide blocks', () => {
+    const HALF_HOUR = 30 * 60_000;
+    const HOUR = 2 * HALF_HOUR;
+    const BASE = new Date('2024-01-01T00:00:00Z').getTime();
+    const blocks = (title: string, description = '') => ({
+      enabled: true,
+      hours: 2,
+      entries: [{ title, description }],
+    });
+
+    async function build(overrides: Partial<ChannelOrm>) {
+      const channel = makeChannelOrm({ number: 1, name: 'Main', startTime: BASE, ...overrides });
+      const write = vi.fn().mockResolvedValue(undefined);
+      // Lots of short, different items, like a channel of music videos.
+      const songLength = HALF_HOUR / 5;
+      const songs = Array.from({ length: 200 }, (_, i) => ({
+        uuid: `song-${i}`,
+        type: 'music_video',
+        title: `Song ${i}`,
+        duration: songLength,
+      })) as unknown as TerminalProgram[];
+      const lineups = {
+        [channel.uuid]: {
+          channel,
+          lineup: makeLineup(
+            songs.map((song) => ({
+              type: 'content' as const,
+              id: song.uuid,
+              durationMs: songLength,
+            })),
+          ),
+        },
+      };
+      const service = new TVGuideService(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        { write } as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        { push: vi.fn() } as any,
+        {
+          loadAllLineups: vi.fn().mockResolvedValue(lineups),
+          syncChannelDuration: vi.fn().mockResolvedValue(false),
+          getAllChannels: vi.fn().mockResolvedValue([channel]),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any,
+        {
+          getGuideProgramsByIds: vi.fn().mockResolvedValue(songs),
+          getLineupProgramsByIds: vi.fn().mockResolvedValue([]),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any,
+        new ProgramConverter({} as ConstructorParameters<typeof ProgramConverter>[0]),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        { featureFlags: () => ({ xmltvCreditImagesEnabled: false }) } as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        {} as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        {} as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        { execute: vi.fn().mockResolvedValue(songs) } as any,
+      );
+      await service.buildAllChannels(dayjs.duration({ hours: 12 }), true, BASE);
+      const guide = async (opts?: { blocks?: boolean }) =>
+        (
+          await service.getChannelGuides(
+            { from: dayjs(BASE), to: dayjs(BASE + 5 * HOUR) },
+            [channel.uuid],
+            opts,
+          )
+        )[0]!.programs;
+      return { guide, write, channel };
+    }
+
+    it("shows the real programmes unless blocks are asked for, even when the channel has them", async () => {
+      const { guide } = await build({ guideBlocks: blocks('Hits') });
+
+      const programs = await guide();
+
+      // Many short items, not 2-hour blocks: this is what the channel cards'
+      // "now playing" and the subtitle extractor rely on.
+      expect(programs.length).toBeGreaterThan(5);
+      expect(programs.every((p) => p.type !== 'flex' || p.title !== 'Hits')).toBe(true);
+    });
+
+    it('replaces them with blocks when asked for, joined end to end over the range', async () => {
+      const { guide } = await build({ guideBlocks: blocks('Hits', 'The best of 90s music') });
+
+      const programs = await guide({ blocks: true });
+
+      expect(programs.length).toBeGreaterThan(0);
+      expect(programs.length).toBeLessThan(8);
+      for (const p of programs) {
+        expect(p.type).toBe('flex');
+        expect(p.type === 'flex' ? p.title : '').toBe('Hits');
+        expect(p.type === 'flex' ? p.summary : '').toBe('The best of 90s music');
+        expect(p.type === 'flex' ? p.block : false).toBe(true);
+        expect(p.stop - p.start).toBe(2 * HOUR);
+      }
+      for (let i = 1; i < programs.length; i++) {
+        expect(programs[i]!.start).toBe(programs[i - 1]!.stop);
+      }
+      expect(programs[0]!.start).toBeLessThanOrEqual(BASE);
+      expect(programs.at(-1)!.stop).toBeGreaterThanOrEqual(BASE + 5 * HOUR);
+    });
+
+    it('leaves a channel with them switched off alone, even when asked', async () => {
+      const { guide } = await build({ guideBlocks: { ...blocks('Hits'), enabled: false } });
+
+      const programs = await guide({ blocks: true });
+
+      expect(programs.length).toBeGreaterThan(8);
+    });
+
+    it("uses the showing alternate's blocks in place of the channel's own", async () => {
+      const { guide } = await build({
+        guideBlocks: blocks('Music Mix'),
+        alternateOverlay: { guideBlocks: blocks('Christmas', 'All the Christmas hits') },
+      });
+
+      const programs = await guide({ blocks: true });
+
+      expect(programs[0]!.type === 'flex' ? programs[0]!.title : '').toBe('Christmas');
+    });
+
+    it('is what the Plex guide file is built from, with the description', async () => {
+      const { write } = await build({ guideBlocks: blocks('Hits', 'The best of 90s music') });
+
+      const written = write.mock.calls[0]![0] as MaterializedChannelPrograms[];
+      const items = written[0]!.programs;
+
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.length).toBeLessThan(40);
+      expect(items[0]).toEqual(
+        expect.objectContaining({
+          title: 'Hits',
+          description: 'The best of 90s music',
+          programming: { type: 'flex' },
+        }),
+      );
+      for (let i = 1; i < items.length; i++) {
+        expect(items[i]!.start).toBe(items[i - 1]!.stop);
+      }
+    });
+
+    it('leaves the Plex guide file alone for a channel without blocks', async () => {
+      const { write } = await build({});
+
+      const items = (write.mock.calls[0]![0] as MaterializedChannelPrograms[])[0]!.programs;
+
+      expect(items.length).toBeGreaterThan(40);
+      expect(items.every((i) => i.description === undefined)).toBe(true);
+    });
+  });
+
   describe('updateCachedChannel', () => {
     /**
      * A guide item stays a redirect when the redirect can't be followed, for

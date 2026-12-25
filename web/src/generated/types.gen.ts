@@ -2950,6 +2950,14 @@ export type GetChannelsResponses = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path: string;
             width: number;
@@ -3022,6 +3030,40 @@ export type GetChannelsResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        alternateOverlay?: {
+            icon?: {
+                path: string;
+                width: number;
+                duration: number;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                useDefaultIconFallback?: boolean;
+            };
+            watermark?: {
+                url?: string;
+                enabled: boolean;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                width: number;
+                verticalMargin: number;
+                horizontalMargin: number;
+                duration: number;
+                fixedSize?: boolean;
+                animated?: boolean;
+                opacity: number;
+                fadeConfig?: Array<{
+                    programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                    periodMins: number;
+                    leadingEdge?: boolean;
+                }>;
+            };
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3070,6 +3112,14 @@ export type CreateChannelV2Data = {
             groupTitle: string;
             guideFlexTitle?: string;
             guideMinimumDuration: number;
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
             icon: {
                 path?: string;
                 width?: number;
@@ -3220,6 +3270,14 @@ export type CreateChannelV2Responses = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path: string;
             width: number;
@@ -3292,6 +3350,40 @@ export type CreateChannelV2Responses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        alternateOverlay?: {
+            icon?: {
+                path: string;
+                width: number;
+                duration: number;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                useDefaultIconFallback?: boolean;
+            };
+            watermark?: {
+                url?: string;
+                enabled: boolean;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                width: number;
+                verticalMargin: number;
+                horizontalMargin: number;
+                duration: number;
+                fixedSize?: boolean;
+                animated?: boolean;
+                opacity: number;
+                fadeConfig?: Array<{
+                    programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                    periodMins: number;
+                    leadingEdge?: boolean;
+                }>;
+            };
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3413,6 +3505,14 @@ export type GetChannelsByNumberV2Responses = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path: string;
             width: number;
@@ -3485,6 +3585,40 @@ export type GetChannelsByNumberV2Responses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        alternateOverlay?: {
+            icon?: {
+                path: string;
+                width: number;
+                duration: number;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                useDefaultIconFallback?: boolean;
+            };
+            watermark?: {
+                url?: string;
+                enabled: boolean;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                width: number;
+                verticalMargin: number;
+                horizontalMargin: number;
+                duration: number;
+                fixedSize?: boolean;
+                animated?: boolean;
+                opacity: number;
+                fadeConfig?: Array<{
+                    programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                    periodMins: number;
+                    leadingEdge?: boolean;
+                }>;
+            };
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -3531,6 +3665,14 @@ export type PutApiChannelsByIdData = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path?: string;
             width?: number;
@@ -3681,6 +3823,14 @@ export type PutApiChannelsByIdResponses = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path: string;
             width: number;
@@ -3753,6 +3903,40 @@ export type PutApiChannelsByIdResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        alternateOverlay?: {
+            icon?: {
+                path: string;
+                width: number;
+                duration: number;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                useDefaultIconFallback?: boolean;
+            };
+            watermark?: {
+                url?: string;
+                enabled: boolean;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                width: number;
+                verticalMargin: number;
+                horizontalMargin: number;
+                duration: number;
+                fixedSize?: boolean;
+                animated?: boolean;
+                opacity: number;
+                fadeConfig?: Array<{
+                    programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                    periodMins: number;
+                    leadingEdge?: boolean;
+                }>;
+            };
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;
@@ -5751,6 +5935,14 @@ export type GetApiChannelsByIdScheduleResponses = {
                     groupTitle: string;
                     guideFlexTitle?: string;
                     guideMinimumDuration: number;
+                    guideBlocks?: {
+                        enabled: boolean;
+                        hours: number;
+                        entries: Array<{
+                            title: string;
+                            description: string;
+                        }>;
+                    };
                     icon: {
                         path: string;
                         width: number;
@@ -5823,6 +6015,40 @@ export type GetApiChannelsByIdScheduleResponses = {
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
                     alternateName?: string;
+                    alternateOverlay?: {
+                        icon?: {
+                            path: string;
+                            width: number;
+                            duration: number;
+                            position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                            useDefaultIconFallback?: boolean;
+                        };
+                        watermark?: {
+                            url?: string;
+                            enabled: boolean;
+                            position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                            width: number;
+                            verticalMargin: number;
+                            horizontalMargin: number;
+                            duration: number;
+                            fixedSize?: boolean;
+                            animated?: boolean;
+                            opacity: number;
+                            fadeConfig?: Array<{
+                                programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                                periodMins: number;
+                                leadingEdge?: boolean;
+                            }>;
+                        };
+                        guideBlocks?: {
+                            enabled: boolean;
+                            hours: number;
+                            entries: Array<{
+                                title: string;
+                                description: string;
+                            }>;
+                        };
+                    };
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6151,6 +6377,14 @@ export type GetApiChannelsByIdScheduleResponses = {
                     groupTitle: string;
                     guideFlexTitle?: string;
                     guideMinimumDuration: number;
+                    guideBlocks?: {
+                        enabled: boolean;
+                        hours: number;
+                        entries: Array<{
+                            title: string;
+                            description: string;
+                        }>;
+                    };
                     icon: {
                         path: string;
                         width: number;
@@ -6223,6 +6457,40 @@ export type GetApiChannelsByIdScheduleResponses = {
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
                     alternateName?: string;
+                    alternateOverlay?: {
+                        icon?: {
+                            path: string;
+                            width: number;
+                            duration: number;
+                            position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                            useDefaultIconFallback?: boolean;
+                        };
+                        watermark?: {
+                            url?: string;
+                            enabled: boolean;
+                            position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                            width: number;
+                            verticalMargin: number;
+                            horizontalMargin: number;
+                            duration: number;
+                            fixedSize?: boolean;
+                            animated?: boolean;
+                            opacity: number;
+                            fadeConfig?: Array<{
+                                programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                                periodMins: number;
+                                leadingEdge?: boolean;
+                            }>;
+                        };
+                        guideBlocks?: {
+                            enabled: boolean;
+                            hours: number;
+                            entries: Array<{
+                                title: string;
+                                description: string;
+                            }>;
+                        };
+                    };
                     mirrorOfChannelId?: string;
                     onDemand: {
                         enabled: boolean;
@@ -6436,6 +6704,7 @@ export type GetChannelFallbacksData = {
         from?: string;
         to?: string;
         includePrograms?: boolean | 'true' | 'false' | number;
+        blocks?: boolean | 'true' | 'false' | number;
     };
     url: '/api/channels/{id}/fallbacks';
 };
@@ -6474,6 +6743,7 @@ export type GetApiChannelsAllLineupsData = {
         from?: string;
         to?: string;
         includePrograms?: boolean | 'true' | 'false' | number;
+        blocks?: boolean | 'true' | 'false' | number;
     };
     url: '/api/channels/all/lineups';
 };
@@ -6561,6 +6831,8 @@ export type GetApiChannelsAllLineupsResponses = {
             isPaused: boolean;
             timeRemaining?: number;
             title: string;
+            block?: boolean;
+            summary?: string;
         }>;
     }>;
 };
@@ -6576,6 +6848,7 @@ export type GetApiChannelsByIdLineupData = {
         from?: string;
         to?: string;
         includePrograms?: boolean | 'true' | 'false' | number;
+        blocks?: boolean | 'true' | 'false' | number;
     };
     url: '/api/channels/{id}/lineup';
 };
@@ -6671,6 +6944,8 @@ export type GetApiChannelsByIdLineupResponses = {
             isPaused: boolean;
             timeRemaining?: number;
             title: string;
+            block?: boolean;
+            summary?: string;
         }>;
     };
 };
@@ -6766,6 +7041,8 @@ export type GetApiChannelsByIdNowPlayingResponses = {
         isPaused: boolean;
         timeRemaining?: number;
         title: string;
+        block?: boolean;
+        summary?: string;
     };
 };
 
@@ -7732,6 +8009,8 @@ export type PostApiChannelsByIdSkipResponses = {
             isPaused: boolean;
             timeRemaining?: number;
             title: string;
+            block?: boolean;
+            summary?: string;
         };
     };
 };
@@ -11607,6 +11886,8 @@ export type GetApiGuideChannelsResponses = {
                 isPaused: boolean;
                 timeRemaining?: number;
                 title: string;
+                block?: boolean;
+                summary?: string;
             }>;
         };
     };
@@ -14486,6 +14767,14 @@ export type PostApiTroubleshootResponses = {
             groupTitle: string;
             guideFlexTitle?: string;
             guideMinimumDuration: number;
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
             icon: {
                 path: string;
                 width: number;
@@ -14558,6 +14847,40 @@ export type PostApiTroubleshootResponses = {
             hiddenByDateRange?: boolean;
             alternateOfChannelId?: string;
             alternateName?: string;
+            alternateOverlay?: {
+                icon?: {
+                    path: string;
+                    width: number;
+                    duration: number;
+                    position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                    useDefaultIconFallback?: boolean;
+                };
+                watermark?: {
+                    url?: string;
+                    enabled: boolean;
+                    position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                    width: number;
+                    verticalMargin: number;
+                    horizontalMargin: number;
+                    duration: number;
+                    fixedSize?: boolean;
+                    animated?: boolean;
+                    opacity: number;
+                    fadeConfig?: Array<{
+                        programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                        periodMins: number;
+                        leadingEdge?: boolean;
+                    }>;
+                };
+                guideBlocks?: {
+                    enabled: boolean;
+                    hours: number;
+                    entries: Array<{
+                        title: string;
+                        description: string;
+                    }>;
+                };
+            };
             mirrorOfChannelId?: string;
             onDemand: {
                 enabled: boolean;
@@ -16820,6 +17143,14 @@ export type PostApiAutoChannelsCreateResponses = {
         groupTitle: string;
         guideFlexTitle?: string;
         guideMinimumDuration: number;
+        guideBlocks?: {
+            enabled: boolean;
+            hours: number;
+            entries: Array<{
+                title: string;
+                description: string;
+            }>;
+        };
         icon: {
             path: string;
             width: number;
@@ -16892,6 +17223,40 @@ export type PostApiAutoChannelsCreateResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        alternateOverlay?: {
+            icon?: {
+                path: string;
+                width: number;
+                duration: number;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                useDefaultIconFallback?: boolean;
+            };
+            watermark?: {
+                url?: string;
+                enabled: boolean;
+                position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+                width: number;
+                verticalMargin: number;
+                horizontalMargin: number;
+                duration: number;
+                fixedSize?: boolean;
+                animated?: boolean;
+                opacity: number;
+                fadeConfig?: Array<{
+                    programType?: 'movie' | 'episode' | 'track' | 'music_video' | 'other_video';
+                    periodMins: number;
+                    leadingEdge?: boolean;
+                }>;
+            };
+            guideBlocks?: {
+                enabled: boolean;
+                hours: number;
+                entries: Array<{
+                    title: string;
+                    description: string;
+                }>;
+            };
+        };
         mirrorOfChannelId?: string;
         onDemand: {
             enabled: boolean;

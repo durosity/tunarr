@@ -662,6 +662,68 @@ describe('XmlTvWriter', () => {
     });
   });
 
+  describe('guide blocks', () => {
+    function programme(item: Omit<MaterializedGuideItem, 'start' | 'stop'>) {
+      const writer = new XmlTvWriter(inMemorySettingsDB(), globalOptions());
+      const [p] =
+        writer.generateXmltv([
+          {
+            channel: createChannelOrm({ number: 1, name: 'Test Channel' }),
+            programs: [
+              {
+                ...item,
+                start: Date.parse('2026-09-22T00:00:00Z'),
+                stop: Date.parse('2026-09-22T02:00:00Z'),
+              },
+            ],
+          },
+        ]).programmes ?? [];
+      return p;
+    }
+
+    test('a block is written with its title and its description', () => {
+      const p = programme({
+        title: '90s Music',
+        description: 'The best of 90s music',
+        durationMs: 7_200_000,
+        programming: { type: 'flex' },
+      });
+
+      expect(p?.title?.[0]?._value).toBe('90s Music');
+      expect(p?.desc?.[0]?._value).toBe('The best of 90s music');
+    });
+
+    test('the description is escaped like any other text', () => {
+      const p = programme({
+        title: 'Rock & Roll',
+        description: 'Hits <live> & more',
+        durationMs: 7_200_000,
+        programming: { type: 'flex' },
+      });
+
+      expect(p?.desc?.[0]?._value).toBe('Hits &lt;live&gt; &amp; more');
+    });
+
+    test('is written in the order the format wants: title, then description, then previously-shown', () => {
+      const p = programme({
+        title: 'x',
+        description: 'y',
+        durationMs: 7_200_000,
+        programming: { type: 'flex' },
+      });
+
+      const keys = Object.keys(p ?? {});
+      expect(keys.indexOf('title')).toBeLessThan(keys.indexOf('desc'));
+      expect(keys.indexOf('desc')).toBeLessThan(keys.indexOf('previouslyShown'));
+    });
+
+    test('plain flex has no description', () => {
+      const p = programme({ title: 'Off Air', durationMs: 7_200_000, programming: { type: 'flex' } });
+
+      expect(p?.desc).toBeUndefined();
+    });
+  });
+
   describe('television', () => {
     const channels: MaterializedChannelPrograms[] = [
       {
