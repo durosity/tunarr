@@ -92,7 +92,9 @@ export class ChannelAlternatesService {
    * What to do after the channel's name or content changed: rebuild the
    * playlist and the guide, and let Plex know. Replaceable for tests.
    */
-  afterChange: (transitions: AlternateTransition[]) => Promise<void> = async () => {
+  afterChange: (transitions: AlternateTransition[]) => Promise<void> = async (
+    transitions,
+  ) => {
     await this.m3uService.regenerateCache();
     try {
       // Imported here to keep the scheduler out of this module's imports.
@@ -100,9 +102,19 @@ export class ChannelAlternatesService {
         import('../Scheduler.ts'),
         import('../../tasks/UpdateXmlTvTask.ts'),
       ]);
+      const job = GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID);
       // Not awaited: it can take a while, and the switch is already done.
-      GlobalScheduler.getScheduledJob(UpdateXmlTvTask.ID)
+      job
         .runNow(true, { force: true })
+        // A request for the whole guide can be lost when one is already being
+        // built (two switches close together), leaving a channel's guide as it
+        // was before its switch. So once it is done, each channel that
+        // switched has its own guide rebuilt, which is quick and certain.
+        .then(async () => {
+          for (const channelId of new Set(transitions.map((t) => t.channelId))) {
+            await job.runNow(true, { channelId });
+          }
+        })
         .catch((err: unknown) =>
           this.#logger.error(err, 'Could not refresh the guide after a switch'),
         );
