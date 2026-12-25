@@ -7,6 +7,11 @@ import { KEYS } from '@/types/inject.js';
 import { isNonEmptyString, mapAsyncSeq } from '@/util/index.js';
 import { InjectLogger } from '@/util/inject.js';
 import type { Logger } from '@/util/logging/LoggerFactory.js';
+import { globalOptions, serverOptions } from '@/globals.js';
+import { isChannelHidden } from '@/services/channelVisibility.js';
+import { syncPlexChannels } from '@/services/plex/plexChannelSync.js';
+import { FileSyncStore } from '@/services/plex/plexChannelSyncStore.js';
+import type { PlexApiClient } from '@/external/plex/PlexApiClient.js';
 import type { PlexDvr } from '@tunarr/types/plex';
 import dayjs from 'dayjs';
 import { inject, injectable, LazyServiceIdentifier } from 'inversify';
@@ -52,6 +57,62 @@ export class UpdateXmlTvTask extends Task2<typeof UpdateXmlTvTaskRequest> {
   ) {
     super();
     this.logger.setBindings({ task: UpdateXmlTvTask.ID });
+  }
+
+  /**
+   * Ticks and matches in Plex any channel it has not been offered yet, when
+   * that is switched on for the server (PUT /plex-sync/auto). It only adds:
+   * what is ticked stays ticked, and a channel unticked on purpose is not
+   * ticked again.
+   */
+  private async addNewChannelsToPlex(
+    plexServer: { uuid: string; name: string },
+    plex: PlexApiClient,
+    attempt: number = 0,
+  ): Promise<void> {
+    try {
+      const store = new FileSyncStore(globalOptions().databaseDirectory);
+      const state = store.load(plexServer.uuid);
+      if (!state.enabled) {
+        return;
+      }
+      const tunerNumbers = (await this.channelDB.getAllChannels())
+        .filter((c) => !isChannelHidden(c))
+        .map((c) => c.number);
+      const r = await syncPlexChannels({
+        plex,
+        tunerNumbers,
+        tunarrPort: serverOptions().port,
+        state,
+        store,
+        sourceId: plexServer.uuid,
+      });
+      if (r.applied) {
+        this.logger.info(
+          'Added channel(s) %s to Plex %s (%s). Backup of the previous list: %s',
+          r.plan?.added.join(', '),
+          plexServer.name,
+          r.verified ? 'checked' : 'NOT confirmed by Plex',
+          r.backup,
+        );
+      }
+      // A new channel's guide entry reaches Plex a little after the guide is
+      // reloaded, so try again shortly for any that were not ready.
+      if (
+        attempt < 3 &&
+        r.plan?.leftAlone.some((l) => l.reason === 'no-guide-yet')
+      ) {
+        setTimeout(
+          () => void this.addNewChannelsToPlex(plexServer, plex, attempt + 1),
+          90_000,
+        ).unref();
+      }
+    } catch (err) {
+      this.logger.error(
+        err,
+        `Couldn't add new channels to Plex ${plexServer.name}. This is NOT related to playback.`,
+      );
+    }
   }
 
   get taskName() {
@@ -170,6 +231,7 @@ export class UpdateXmlTvTask extends Task2<typeof UpdateXmlTvTaskRequest> {
             `Couldn't tell Plex ${plexServer.name} to refresh guide for some reason. This error will prevent 'refresh guide' from working for this Plex server. But it is NOT related to playback issues.`,
           );
         }
+        await this.addNewChannelsToPlex(plexServer, plex);
       }
     });
   }

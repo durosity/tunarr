@@ -1,3 +1,4 @@
+import { buildChannelMapQuery } from '../../services/plex/plexChannelMap.ts';
 import { MediaSourceType } from '@/db/schema/base.js';
 import type { MediaSourceLibrary } from '@/db/schema/MediaSourceLibrary.js';
 import type { Nilable, Nullable } from '@/types/util.js';
@@ -1191,6 +1192,34 @@ export class PlexApiClient extends MediaSourceApiClient<PlexTypes> {
     for (const dvr of dvrs) {
       await this.doPost({ url: `/livetv/dvrs/${dvr.key}/reloadGuide` });
     }
+  }
+
+  /** The tuner channels Plex has scanned from a device, as Plex returns them. */
+  getDeviceChannels(deviceKey: string) {
+    return this.doGet<unknown>({
+      url: `/media/grabbers/devices/${deviceKey}/channels`,
+    });
+  }
+
+  /**
+   * Every guide entry Plex has read from the guide file, ticked or not: what
+   * the Channel Matching screen offers to match against.
+   */
+  getEpgLineupChannels(lineup: string) {
+    return this.doGet<unknown>({
+      url: '/livetv/epg/lineupchannels',
+      params: { lineup },
+    });
+  }
+
+  /**
+   * Saves which channels are ticked in Plex's Channel Matching, and the guide
+   * entry each uses. It names the complete set: anything left out is unticked.
+   */
+  async setDeviceChannelMap(deviceKey: string, numbers: readonly number[]) {
+    await this.doPut({
+      url: `/media/grabbers/devices/${deviceKey}/channelmap?${buildChannelMapQuery(numbers)}`,
+    });
   }
 
   async getDevices(): Promise<Maybe<PlexTvDevicesResponse>> {
