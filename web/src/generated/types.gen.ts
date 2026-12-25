@@ -2953,6 +2953,7 @@ export type GetChannelsResponses = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -3059,6 +3060,7 @@ export type GetChannelsResponses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -3116,6 +3118,7 @@ export type CreateChannelV2Data = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -3274,6 +3277,7 @@ export type CreateChannelV2Responses = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -3380,6 +3384,7 @@ export type CreateChannelV2Responses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -3510,6 +3515,7 @@ export type GetChannelsByNumberV2Responses = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -3616,6 +3622,7 @@ export type GetChannelsByNumberV2Responses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -3671,6 +3678,7 @@ export type PutApiChannelsByIdData = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -3829,6 +3837,7 @@ export type PutApiChannelsByIdResponses = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -3935,6 +3944,7 @@ export type PutApiChannelsByIdResponses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -5942,6 +5952,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     guideBlocks?: {
                         enabled: boolean;
                         hours: number;
+                        stagger?: boolean;
                         entries: Array<{
                             title: string;
                             description: string;
@@ -6048,6 +6059,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                         guideBlocks?: {
                             enabled: boolean;
                             hours: number;
+                            stagger?: boolean;
                             entries: Array<{
                                 title: string;
                                 description: string;
@@ -6385,6 +6397,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     guideBlocks?: {
                         enabled: boolean;
                         hours: number;
+                        stagger?: boolean;
                         entries: Array<{
                             title: string;
                             description: string;
@@ -6491,6 +6504,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                         guideBlocks?: {
                             enabled: boolean;
                             hours: number;
+                            stagger?: boolean;
                             entries: Array<{
                                 title: string;
                                 description: string;
@@ -14776,6 +14790,7 @@ export type PostApiTroubleshootResponses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;
@@ -14882,6 +14897,7 @@ export type PostApiTroubleshootResponses = {
                 guideBlocks?: {
                     enabled: boolean;
                     hours: number;
+                    stagger?: boolean;
                     entries: Array<{
                         title: string;
                         description: string;
@@ -17153,6 +17169,7 @@ export type PostApiAutoChannelsCreateResponses = {
         guideBlocks?: {
             enabled: boolean;
             hours: number;
+            stagger?: boolean;
             entries: Array<{
                 title: string;
                 description: string;
@@ -17259,6 +17276,7 @@ export type PostApiAutoChannelsCreateResponses = {
             guideBlocks?: {
                 enabled: boolean;
                 hours: number;
+                stagger?: boolean;
                 entries: Array<{
                     title: string;
                     description: string;

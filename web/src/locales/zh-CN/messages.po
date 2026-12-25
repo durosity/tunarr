@@ -1204,6 +1204,11 @@ msgstr ""
 msgid "Block Shuffle"
 msgstr "分块随机"
 
+#. placeholder {0}: hours === 1 ? 'hour' : 'hours'
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Blocks are about {hours} {0} long, though they can run from half to one and a half times that. They start at times of their own, on the quarter hour, and carry on past midnight."
+msgstr ""
+
 #. placeholder {0}: previewBlockTimes(hours).join(', ')
 #: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 msgid "Blocks run {0} and so on, starting from midnight."
@@ -2389,6 +2394,10 @@ msgstr "动态"
 
 #: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 msgid "e.g. The best of 90s music"
+msgstr ""
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Each channel's blocks start at their own time, and vary a little in length, like a real TV guide, instead of every channel's starting on the hour and lasting exactly the same."
 msgstr ""
 
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
@@ -6068,6 +6077,10 @@ msgstr "媒体源"
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Specials"
 msgstr "特别篇"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Stagger the blocks"
+msgstr ""
 
 #: src/components/programming_controls/AddRerunBlockModal.tsx
 msgid "Start"

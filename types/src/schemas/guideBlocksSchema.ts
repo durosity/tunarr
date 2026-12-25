@@ -26,6 +26,11 @@ export const GuideBlockEntrySchema = z.object({
 export const GuideBlocksSchema = z.object({
   enabled: z.boolean(),
   hours: z.number().int().min(1).max(24),
+  // Staggered unless explicitly false (so blocks saved before this existed
+  // are staggered too): each channel's blocks start at their own time, and vary
+  // a little in length, instead of every channel's starting together on the
+  // hour. Off gives blocks of exactly `hours`, from midnight.
+  stagger: z.boolean().optional(),
   entries: z.array(GuideBlockEntrySchema).min(1).max(24),
 });
 
@@ -38,5 +43,6 @@ export const GuideBlockHourChoices = [1, 2, 3, 4, 6, 8, 12, 24] as const;
 export const DefaultGuideBlocks: GuideBlocks = {
   enabled: false,
   hours: 2,
+  stagger: true,
   entries: [{ title: '', description: '' }],
 };

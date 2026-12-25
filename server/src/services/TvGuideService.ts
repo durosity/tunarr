@@ -1351,6 +1351,9 @@ export class TVGuideService {
       channelDisplayName(channel),
       items[0]!.startTimeMs,
       last.startTimeMs + last.lineupItem.durationMs,
+      undefined,
+      // Each channel's blocks start at their own time.
+      channel.uuid,
     ).map((block) => ({
       startTimeMs: block.startMs,
       lineupItem: {

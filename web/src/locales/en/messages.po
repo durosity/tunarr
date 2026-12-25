@@ -1204,6 +1204,11 @@ msgstr "Block length"
 msgid "Block Shuffle"
 msgstr "Block Shuffle"
 
+#. placeholder {0}: hours === 1 ? 'hour' : 'hours'
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Blocks are about {hours} {0} long, though they can run from half to one and a half times that. They start at times of their own, on the quarter hour, and carry on past midnight."
+msgstr "Blocks are about {hours} {0} long, though they can run from half to one and a half times that. They start at times of their own, on the quarter hour, and carry on past midnight."
+
 #. placeholder {0}: previewBlockTimes(hours).join(', ')
 #: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 msgid "Blocks run {0} and so on, starting from midnight."
@@ -2390,6 +2395,10 @@ msgstr "Dynamic"
 #: src/components/channel_config/ChannelGuideBlocksConfig.tsx
 msgid "e.g. The best of 90s music"
 msgstr "e.g. The best of 90s music"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Each channel's blocks start at their own time, and vary a little in length, like a real TV guide, instead of every channel's starting on the hour and lasting exactly the same."
+msgstr "Each channel's blocks start at their own time, and vary a little in length, like a real TV guide, instead of every channel's starting on the hour and lasting exactly the same."
 
 #: src/components/programming_controls/AddBlockShuffleModal.tsx
 msgid "Each next block comes from a random show. Shows with more episodes come up more often unless Loop Short Programs is on."
@@ -6068,6 +6077,10 @@ msgstr "Sources"
 #: src/components/channel_config/ChannelProgrammingDeleteOptions.tsx
 msgid "Specials"
 msgstr "Specials"
+
+#: src/components/channel_config/ChannelGuideBlocksConfig.tsx
+msgid "Stagger the blocks"
+msgstr "Stagger the blocks"
 
 #: src/components/programming_controls/AddRerunBlockModal.tsx
 msgid "Start"

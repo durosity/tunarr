@@ -39,6 +39,9 @@ export function ChannelGuideBlocksConfig() {
 
   const enabled = !!watch('guideBlocks.enabled');
   const hours = Number(watch('guideBlocks.hours') ?? 2);
+  // Staggered unless switched off, including for blocks saved before the
+  // option existed.
+  const stagger = watch('guideBlocks.stagger') ?? true;
 
   return (
     <Box sx={{ mt: 2 }}>
@@ -87,8 +90,35 @@ export function ChannelGuideBlocksConfig() {
               </FormControl>
             )}
           />
+          <Controller
+            control={control}
+            name="guideBlocks.stagger"
+            render={({ field }) => (
+              <FormControl>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      {...field}
+                      checked={field.value ?? true}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                    />
+                  }
+                  label={t`Stagger the blocks`}
+                />
+                <FormHelperText>
+                  <Trans>
+                    Each channel's blocks start at their own time, and vary a
+                    little in length, like a real TV guide, instead of every
+                    channel's starting on the hour and lasting exactly the same.
+                  </Trans>
+                </FormHelperText>
+              </FormControl>
+            )}
+          />
           <Typography variant="caption" color="text.secondary">
-            {t`Blocks run ${previewBlockTimes(hours).join(', ')} and so on, starting from midnight.`}
+            {stagger
+              ? t`Blocks are about ${hours} ${hours === 1 ? 'hour' : 'hours'} long, though they can run from half to one and a half times that. They start at times of their own, on the quarter hour, and carry on past midnight.`
+              : t`Blocks run ${previewBlockTimes(hours).join(', ')} and so on, starting from midnight.`}
           </Typography>
 
           <Typography variant="subtitle2">

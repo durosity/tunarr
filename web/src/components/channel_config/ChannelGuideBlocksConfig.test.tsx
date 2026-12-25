@@ -86,8 +86,29 @@ describe('ChannelGuideBlocksConfig', () => {
     expect(await savedBlocks(onValid)).toEqual({
       enabled: true,
       hours: 3,
+      stagger: true,
       entries: [{ title: '90s Music', description: 'The best of 90s music' }],
     });
+  });
+
+  test('blocks are staggered by default, and that can be switched off', async () => {
+    const { user, onValid } = render({ ...DefaultGuideBlocks, enabled: true });
+
+    const stagger = screen.getByRole('checkbox', { name: 'Stagger the blocks' });
+    expect(stagger).toBeChecked();
+    expect(screen.getByText(/They start at times of their own/)).toBeInTheDocument();
+
+    await user.click(stagger);
+    expect(screen.getByText(/starting from midnight/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect((await savedBlocks(onValid))?.stagger).toBe(false);
+  });
+
+  test('blocks saved before the option existed show as staggered', () => {
+    render({ enabled: true, hours: 2, entries: [{ title: '', description: 'x' }] });
+
+    expect(screen.getByRole('checkbox', { name: 'Stagger the blocks' })).toBeChecked();
   });
 
   test('more texts can be added and removed, but there is always one', async () => {

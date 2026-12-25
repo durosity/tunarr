@@ -1238,9 +1238,12 @@ describe('TVGuideService', () => {
     const HALF_HOUR = 30 * 60_000;
     const HOUR = 2 * HALF_HOUR;
     const BASE = new Date('2024-01-01T00:00:00Z').getTime();
+    // Midnight-aligned blocks of exactly 2 hours, so the expectations don't
+    // depend on a channel's own random offset (tested with buildGuideBlocks).
     const blocks = (title: string, description = '') => ({
       enabled: true,
       hours: 2,
+      stagger: false,
       entries: [{ title, description }],
     });
 
@@ -1335,6 +1338,21 @@ describe('TVGuideService', () => {
       }
       expect(programs[0]!.start).toBeLessThanOrEqual(BASE);
       expect(programs.at(-1)!.stop).toBeGreaterThanOrEqual(BASE + 5 * HOUR);
+    });
+
+    it('staggers them by default, so channels do not all start together', async () => {
+      const a = await build({ guideBlocks: { enabled: true, hours: 2, entries: [{ title: 'Hits', description: '' }] } });
+      const b = await build({ guideBlocks: { enabled: true, hours: 2, entries: [{ title: 'Hits', description: '' }] } });
+
+      const pa = await a.guide({ blocks: true });
+      const pb = await b.guide({ blocks: true });
+
+      // Two channels (each given its own id), the same settings.
+      expect(pa[0]!.start).not.toBe(pb[0]!.start);
+      for (let i = 1; i < pa.length; i++) {
+        expect(pa[i]!.start).toBe(pa[i - 1]!.stop);
+      }
+      expect(pa.length).toBeGreaterThan(0);
     });
 
     it('leaves a channel with them switched off alone, even when asked', async () => {

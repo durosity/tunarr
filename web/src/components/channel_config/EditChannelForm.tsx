@@ -117,7 +117,11 @@ function getDefaultFormValues(channel: Channel): DeepRequired<SaveableChannel> {
         },
     // Off, with nothing written, for a channel that has none, so saving it
     // stores nothing.
-    guideBlocks: channel.guideBlocks ?? DefaultGuideBlocks,
+    // Blocks saved before staggering existed are staggered too.
+    guideBlocks: {
+      ...(channel.guideBlocks ?? DefaultGuideBlocks),
+      stagger: channel.guideBlocks?.stagger ?? true,
+    },
     // Off by default, and always a valid window, so saving a channel that has
     // no date range can't be rejected. The dates are only what is offered when
     // someone turns it on.
