@@ -84,12 +84,12 @@ export function ChannelGuideBlocksConfig() {
                     </MenuItem>
                   ))}
                 </Select>
-                <FormHelperText>
-                  {t`Blocks run ${previewBlockTimes(hours).join(', ')} and so on, starting from midnight.`}
-                </FormHelperText>
               </FormControl>
             )}
           />
+          <Typography variant="caption" color="text.secondary">
+            {t`Blocks run ${previewBlockTimes(hours).join(', ')} and so on, starting from midnight.`}
+          </Typography>
 
           <Typography variant="subtitle2">
             <Trans>
