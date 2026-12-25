@@ -38,6 +38,7 @@ export type ChannelCardChannel = Pick<
   | 'stealth'
   | 'hiddenByDateRange'
   | 'alternateName'
+  | 'mirrorShownName'
   | 'onDemand'
   | 'streamMode'
 >;
@@ -265,7 +266,7 @@ export const ChannelCard = ({
           {channel.stealth && (
             <Chip size="small" color="warning" label={t`Stealth`} />
           )}
-          {channel.alternateName && (
+          {channelDisplayName(channel) !== channel.name && (
             <Chip
               size="small"
               color="info"

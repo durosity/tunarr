@@ -1622,6 +1622,7 @@ export class TVGuideService {
       alternateOfChannelId: null,
       alternateOrder: null,
       alternateName: null,
+      mirrorShownName: null,
       alternateOverlay: null,
       guideBlocks: null,
       startTime: 0,

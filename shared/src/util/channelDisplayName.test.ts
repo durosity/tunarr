@@ -18,4 +18,18 @@ describe('channelDisplayName', () => {
     expect(channelDisplayName({ name: 'Music Mix', alternateName: '   ' })).toBe('Music Mix');
     expect(channelDisplayName({ name: 'Music Mix', alternateName: '' })).toBe('Music Mix');
   });
+
+  test("a mirror is shown under the name worked out for it, while there is one", () => {
+    expect(
+      channelDisplayName({ name: 'Music Mix 2', mirrorShownName: 'Christmas Music Mix 2' }),
+    ).toBe('Christmas Music Mix 2');
+    expect(channelDisplayName({ name: 'Music Mix 2', mirrorShownName: null })).toBe('Music Mix 2');
+    expect(channelDisplayName({ name: 'Music Mix 2', mirrorShownName: '  ' })).toBe('Music Mix 2');
+  });
+
+  test("an alternate's name comes before a mirror's", () => {
+    expect(
+      channelDisplayName({ name: 'Mix', alternateName: 'Alt', mirrorShownName: 'Mirror' }),
+    ).toBe('Alt');
+  });
 });

@@ -479,6 +479,7 @@ export class BasicChannelRepository {
           alternateOfChannelId: null,
           alternateOrder: null,
           alternateName: null,
+          mirrorShownName: null,
           alternateOverlay: null,
           number: maxNumber + 1,
           icon: channel.icon,

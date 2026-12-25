@@ -449,6 +449,13 @@
       "when": 1798201184192,
       "tag": "0063_thick_thor_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1798223764856,
+      "tag": "0064_sudden_medusa",
+      "breakpoints": true
     }
   ]
 }

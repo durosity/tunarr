@@ -16,6 +16,7 @@ import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
 import { M3uService } from '../M3UService.ts';
 import { MusicChannelRuleService } from '../musicVideo/MusicChannelRuleService.ts';
 import { alternateOverlayOf } from './alternateOverlay.ts';
+import { mirrorShownName } from './mirrorNames.ts';
 import { pickAlternate } from './alternatePicking.ts';
 import { replaceLineupRequest } from './lineupReplace.ts';
 
@@ -427,8 +428,12 @@ export class ChannelAlternatesService {
       }
     }
 
+    // A channel's mirrors are named after it, so they change name with it.
+    const renamed = this.syncMirrorNames();
     if (transitions.length > 0) {
       await this.afterChange(transitions);
+    } else if (renamed > 0) {
+      await this.afterChange([]);
     }
     return transitions;
   }
@@ -673,6 +678,68 @@ export class ChannelAlternatesService {
   }
 
   /**
+   * Keeps what each mirror is shown as in step with the channel it follows: when
+   * that is shown under another name (an alternate is on it), the mirror's own
+   * name with the followed channel's name swapped for it; otherwise nothing.
+   * See mirrorShownName. Returns how many mirrors changed.
+   *
+   * Only real mirrors are touched. A channel that is only a mirror for the time
+   * being, because it is showing a mirror alternate, is not one.
+   */
+  syncMirrorNames(): number {
+    const rows = this.db
+      .select({
+        id: Channel.uuid,
+        name: Channel.name,
+        alternateName: Channel.alternateName,
+        shown: Channel.mirrorShownName,
+        mirrorOf: Channel.mirrorOfChannelId,
+        alternateOf: Channel.alternateOfChannelId,
+      })
+      .from(Channel)
+      .all();
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const showing = new Set(
+      this.db
+        .select({ id: ChannelAlternateStash.channelUuid })
+        .from(ChannelAlternateStash)
+        .all()
+        .map((r) => r.id),
+    );
+
+    let changed = 0;
+    for (const row of rows) {
+      let wanted: string | null = null;
+      if (row.mirrorOf && !row.alternateOf && !showing.has(row.id)) {
+        const source = byId.get(row.mirrorOf);
+        if (source) {
+          wanted = mirrorShownName(
+            row.name,
+            source.name,
+            source.alternateName?.trim() || source.name,
+          );
+        }
+      }
+      if ((row.shown ?? null) !== wanted) {
+        this.db
+          .update(Channel)
+          .set({ mirrorShownName: wanted })
+          .where(eq(Channel.uuid, row.id))
+          .run();
+        changed++;
+      }
+    }
+    return changed;
+  }
+
+  /** Brings mirrors' names up to date after a rename or a new mirror, and publishes them. */
+  async reconcileMirrorNames(): Promise<void> {
+    if (this.syncMirrorNames() > 0) {
+      await this.afterChange([]);
+    }
+  }
+
+  /**
    * A lineup was saved. If it belongs to an alternate that is on a channel
    * right now, carry the change across to that channel.
    */
@@ -689,6 +756,7 @@ export class ChannelAlternatesService {
       .all();
     for (const stash of showing) {
       await this.#apply(stash.channelUuid, channelId);
+      this.syncMirrorNames();
       await this.afterChange([
         { channelId: stash.channelUuid, from: channelId, to: channelId },
       ]);

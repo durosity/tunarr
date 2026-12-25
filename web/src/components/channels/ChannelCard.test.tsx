@@ -98,6 +98,13 @@ describe('ChannelCard', () => {
       expect(document.querySelector('img[src="https://example.com/own.png"]')).toBeNull();
     });
 
+    test("a mirror is titled by the name worked out for it, and says what it normally is", async () => {
+      await renderCard({ name: 'Music Mix 2', mirrorShownName: 'Christmas Music Mix 2', mirrorOfChannelId: 'source-1' });
+
+      expect(await screen.findByText('Christmas Music Mix 2')).toBeInTheDocument();
+      expect(screen.getByText('Normally: Music Mix 2')).toBeInTheDocument();
+    });
+
     test('a channel with no alternate is titled by its own name and has no such note', async () => {
       await renderCard({ name: 'Music Mix' });
 

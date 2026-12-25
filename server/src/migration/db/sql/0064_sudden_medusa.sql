@@ -1,0 +1,1 @@
+ALTER TABLE `channel` ADD `mirror_shown_name` text;

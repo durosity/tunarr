@@ -311,6 +311,8 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
         .catch((err) => logger.error(err, 'Error regenerating guide'));
       await req.serverCtx.m3uService.regenerateCache();
 
+      // A new mirror is named after what it follows.
+      await container.get(ChannelAlternatesService).reconcileMirrorNames();
       return res.status(201).send(dbChannelToApiChannel(inserted));
     },
   );
@@ -437,6 +439,10 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
             await alternates.propagate(channel.uuid);
           }
         }
+
+        // Mirrors are named after the channel they follow, so a rename of either
+        // changes what the mirror is shown as.
+        await container.get(ChannelAlternatesService).reconcileMirrorNames();
 
         const subtitlePreferences =
           await req.serverCtx.channelDB.getChannelSubtitlePreferences(
@@ -1427,6 +1433,7 @@ export const channelsApi: RouterPluginAsyncCallback = async (fastify) => {
         }
         throw err;
       }
+      await container.get(ChannelAlternatesService).reconcileMirrorNames();
       await req.serverCtx.m3uService.regenerateCache();
       return res.send({
         channelId: req.params.id,

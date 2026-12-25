@@ -833,6 +833,85 @@ describe('ChannelAlternatesService', () => {
     });
   });
 
+  describe("a mirror's name follows the name of the channel it follows", () => {
+    test('is shown with the followed channel\'s name swapped in while an alternate is on it, and goes back', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('xmas', 2));
+      const mirror = (await channelDb.copyChannel(parent, false, true)).channel.uuid;
+      (drizzle as never as { update: (t: unknown) => { set: (v: unknown) => { where: (w: unknown) => { run: () => void } } } })
+        .update(ChannelTable).set({ name: 'Music Mix 2' }).where(eq(ChannelTable.uuid, mirror)).run();
+
+      await service.refresh(at(12, 10));
+
+      const inSeason = await row(mirror);
+      expect(inSeason.mirrorShownName).toBe('Christmas Music Mix 2');
+      expect(inSeason.name).toBe('Music Mix 2'); // its own is untouched
+
+      await service.refresh(at(12, 26));
+
+      expect((await row(mirror)).mirrorShownName).toBeNull();
+      await channelDb.mirrorSyncIdle(parent);
+    });
+
+    test('a rename of the mirror, or of what it follows, is picked up', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row, drizzle } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('xmas', 2));
+      const mirror = (await channelDb.copyChannel(parent, false, true)).channel.uuid;
+      const rename = (id: string, name: string) =>
+        (drizzle as never as { update: (t: unknown) => { set: (v: unknown) => { where: (w: unknown) => { run: () => void } } } })
+          .update(ChannelTable).set({ name }).where(eq(ChannelTable.uuid, id)).run();
+      rename(mirror, 'Music Mix 2');
+      await service.refresh(at(12, 10));
+
+      rename(mirror, 'Music Mix 3');
+      await service.reconcileMirrorNames();
+      expect((await row(mirror)).mirrorShownName).toBe('Christmas Music Mix 3');
+
+      // Renamed so it no longer mentions what it follows: back to its own.
+      rename(mirror, 'Shuffle');
+      await service.reconcileMirrorNames();
+      expect((await row(mirror)).mirrorShownName).toBeNull();
+      await channelDb.mirrorSyncIdle(parent);
+    });
+
+    test('an ordinary channel is never given one', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, makeAlternate, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix', 25, await videos('own', 3));
+      await makeAlternate(parent, 'Christmas Music Mix', CHRISTMAS, await videos('xmas', 2));
+      const other = await makeChannel('Music Mix Extra', 26, await videos('other', 2));
+
+      await service.refresh(at(12, 10));
+
+      expect((await row(other)).mirrorShownName).toBeNull();
+      expect((await row(parent)).mirrorShownName).toBeNull();
+    });
+
+    test('a channel that is only a mirror because it is showing a mirror alternate is not treated as one', async ({
+      db: _db, kysely, channelDb, defaultTranscodeConfigId,
+    }) => {
+      const { service, videos, makeChannel, row } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+      const parent = await makeChannel('Music Mix Two', 25, await videos('own', 2));
+      const source = await makeChannel('Music Mix', 29, await videos('xmas', 3));
+      await service.create(parent, { name: 'Christmas Music Mix', window: CHRISTMAS, start: { type: 'mirror', channelId: source } });
+      await settle();
+
+      await service.refresh(at(12, 10));
+
+      const showing = await row(parent);
+      expect(showing.mirrorOfChannelId).toBe(source); // looks like a mirror, for now
+      expect(showing.alternateName).toBe('Christmas Music Mix'); // shown as its alternate
+      expect(showing.mirrorShownName).toBeNull(); // and not given a mirror's name
+    });
+  });
+
   test('an alternate belongs to one channel: another cannot change or delete it', async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {

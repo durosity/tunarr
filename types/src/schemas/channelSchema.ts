@@ -237,6 +237,11 @@ export const ChannelSchema = z.object({
   // Read-only: while an alternate is on this channel, the name it is shown
   // under in the guide, Plex and the playlist. `name` stays the channel's own.
   alternateName: z.string().optional(),
+  // Read-only: on a MIRROR, the name it is shown under while the channel it
+  // follows is shown under another (e.g. "Christmas Music Mix 2" for "Music Mix
+  // 2" while "Music Mix" is showing as "Christmas Music Mix"). `name` stays its
+  // own. Worked out by the server; see mirrorShownName.
+  mirrorShownName: z.string().optional(),
   // Read-only: while an alternate is on the channel, what it adds (its
   // thumbnail, watermark and guide blocks). See ChannelAlternateOverlaySchema.
   alternateOverlay: ChannelAlternateOverlaySchema.optional(),
@@ -282,6 +287,7 @@ export const SaveableChannelSchema = ChannelSchema.omit({
   hiddenByDateRange: true, // Read-only; computed from visibilityWindow
   alternateOfChannelId: true, // Read-only; only the alternates API sets it
   alternateName: true, // Read-only; set while an alternate is on the channel
+  mirrorShownName: true, // Read-only; worked out for a mirror by the server
   alternateOverlay: true, // Read-only; set while an alternate is on the channel
 })
   .partial({

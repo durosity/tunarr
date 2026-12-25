@@ -85,6 +85,10 @@ export const Channel = sqliteTable(
     // guide, Plex and the playlist. The channel's own `name` is never touched,
     // so it stays editable all year. See channelDisplayName.
     alternateName: text(),
+    // On a mirror: the name it is shown under while the channel it follows is
+    // shown under another. Worked out by ChannelAlternatesService; see
+    // mirrorShownName. Null most of the time.
+    mirrorShownName: text(),
     // While an alternate is on this channel: what it adds on top of the
     // channel's own settings (its thumbnail, watermark and guide blocks, each
     // only where the alternate has one of its own). The channel's own `icon`,

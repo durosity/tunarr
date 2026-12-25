@@ -39,6 +39,8 @@ vi.mock('@/util/logging/LoggerFactory.js', () => {
 // channel is showing. Set per test.
 const alternatesState = vi.hoisted(() => ({
   showing: null as null | { alternateId: string; name: string },
+  // How many times mirrors' names were brought up to date.
+  reconciled: 0,
 }));
 
 vi.mock('../container.ts', async () => {
@@ -50,6 +52,9 @@ vi.mock('../container.ts', async () => {
     activeFor: () => alternatesState.showing,
     refresh: async () => [],
     propagate: async () => {},
+    reconcileMirrorNames: async () => {
+      alternatesState.reconciled++;
+    },
     remove: async () => {},
     removeAllFor: async () => {},
   };
@@ -79,6 +84,7 @@ describe('mirror channel routes', () => {
 
   beforeEach(async () => {
     alternatesState.showing = null;
+    alternatesState.reconciled = 0;
     exists = true;
     copyChannel.mockReset();
     getChannel.mockReset();
@@ -178,6 +184,8 @@ describe('mirror channel routes', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({ channelId, mirrorOfChannelId: sourceId });
       expect(changeMirrorSource).toHaveBeenCalledExactlyOnceWith(channelId, sourceId);
+      // The mirror is now named after what it follows.
+      expect(alternatesState.reconciled).toBe(1);
       expect(regenerateCache).toHaveBeenCalled();
     });
 

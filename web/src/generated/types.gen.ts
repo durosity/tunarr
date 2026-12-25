@@ -3030,6 +3030,7 @@ export type GetChannelsResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        mirrorShownName?: string;
         alternateOverlay?: {
             icon?: {
                 path: string;
@@ -3350,6 +3351,7 @@ export type CreateChannelV2Responses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        mirrorShownName?: string;
         alternateOverlay?: {
             icon?: {
                 path: string;
@@ -3585,6 +3587,7 @@ export type GetChannelsByNumberV2Responses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        mirrorShownName?: string;
         alternateOverlay?: {
             icon?: {
                 path: string;
@@ -3903,6 +3906,7 @@ export type PutApiChannelsByIdResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        mirrorShownName?: string;
         alternateOverlay?: {
             icon?: {
                 path: string;
@@ -6015,6 +6019,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
                     alternateName?: string;
+                    mirrorShownName?: string;
                     alternateOverlay?: {
                         icon?: {
                             path: string;
@@ -6457,6 +6462,7 @@ export type GetApiChannelsByIdScheduleResponses = {
                     hiddenByDateRange?: boolean;
                     alternateOfChannelId?: string;
                     alternateName?: string;
+                    mirrorShownName?: string;
                     alternateOverlay?: {
                         icon?: {
                             path: string;
@@ -14847,6 +14853,7 @@ export type PostApiTroubleshootResponses = {
             hiddenByDateRange?: boolean;
             alternateOfChannelId?: string;
             alternateName?: string;
+            mirrorShownName?: string;
             alternateOverlay?: {
                 icon?: {
                     path: string;
@@ -17223,6 +17230,7 @@ export type PostApiAutoChannelsCreateResponses = {
         hiddenByDateRange?: boolean;
         alternateOfChannelId?: string;
         alternateName?: string;
+        mirrorShownName?: string;
         alternateOverlay?: {
             icon?: {
                 path: string;

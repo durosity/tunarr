@@ -135,6 +135,7 @@ type M3UChannel = Pick<
   | 'stealth'
   | 'visibilityWindow'
   | 'alternateName'
+  | 'mirrorShownName'
   | 'alternateOverlay'
   | 'streamMode'
 >;
