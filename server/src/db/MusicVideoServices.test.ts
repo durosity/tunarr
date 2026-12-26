@@ -1238,6 +1238,29 @@ describe('AdBreakApplicationService', () => {
       ),
     ].sort();
 
+  test('a mirror gets its own ad breaks back each time it is rebuilt', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { channelId } = await setupAds(channelDb, kysely, defaultTranscodeConfigId, {
+      target: { mode: 'count', adCount: 1 },
+    });
+    // A mirror of that channel, with the same ad break settings.
+    const mirrorId = (await channelDb.copyChannel(channelId, false, true)).channel.uuid;
+    const breaksIn = async () =>
+      (await channelDb.loadLineup(mirrorId)).items.filter(
+        (i) => i.type === 'content' && i.fillerType === 'break',
+      ).length;
+    // Copying leaves a mirror with only the source's content: no breaks yet.
+    expect(await breaksIn()).toBe(0);
+
+    // Rebuilding it from its source (as happens whenever the source gains
+    // something) drops anything it had, and the step that adds the mirror's
+    // own breaks must run again.
+    expect(await channelDb.reshuffleMirror(mirrorId)).toBe(true);
+
+    expect(await breaksIn()).toBeGreaterThan(0);
+  });
+
   test("links the ads it inserts to the channel, so the guide and player can resolve them", async ({
     db: _db, kysely, channelDb, defaultTranscodeConfigId,
   }) => {

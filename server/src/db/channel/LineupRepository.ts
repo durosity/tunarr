@@ -331,6 +331,33 @@ export class LineupRepository {
     }
   }
 
+  private mirrorRebuiltListeners: Array<
+    (mirrorId: string) => Promise<void> | void
+  > = [];
+
+  /**
+   * Registers something to run after a mirror's lineup has been rebuilt from
+   * its source. A rebuild copies only the source's content (its ad breaks are
+   * dropped on purpose: laid out for the source's order they would land in
+   * random places), so anything the mirror adds for itself, such as its own
+   * ad breaks, has to be added again afterwards. Awaited, so the mirror is
+   * complete when a sync finishes; a listener that fails is logged and doesn't
+   * stop the sync.
+   */
+  onMirrorRebuilt(listener: (mirrorId: string) => Promise<void> | void) {
+    this.mirrorRebuiltListeners.push(listener);
+  }
+
+  private async notifyMirrorRebuilt(mirrorId: string) {
+    for (const listener of this.mirrorRebuiltListeners) {
+      try {
+        await listener(mirrorId);
+      } catch (err) {
+        this.logger.error(err, 'Mirror rebuilt listener failed for %s', mirrorId);
+      }
+    }
+  }
+
   private mirrorSyncChains = new Map<string, Promise<void>>();
 
   /**
@@ -392,6 +419,7 @@ export class LineupRepository {
       // gained since the mirror was made isn't linked to it yet, and the guide
       // and player read the links, not the lineup file.
       await this.setChannelPrograms(mirror.uuid, items);
+      await this.notifyMirrorRebuilt(mirror.uuid);
     }
   }
 
@@ -413,6 +441,7 @@ export class LineupRepository {
     const items = buildMirrorItems(source.items);
     await this.saveLineup(mirrorId, { items });
     await this.setChannelPrograms(mirrorId, items);
+    await this.notifyMirrorRebuilt(mirrorId);
     return true;
   }
 

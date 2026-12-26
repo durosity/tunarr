@@ -45,6 +45,14 @@ export class FfmpegProcess extends events.EventEmitter<FfmpegEvents> {
     private ffmpegArgs: string[],
     private logDirectory: string,
     public readonly environmentVariables: NodeJS.ProcessEnv = {},
+    /**
+     * How long a stopped process gets to exit on its own before it is killed
+     * outright. Most have output to finish off, hence the generous default. A
+     * process that only relays a stream has nothing to finish, and can be
+     * blocked reading from a stream that is going away, so waiting just keeps
+     * it around.
+     */
+    private killGraceMs: number = 15_000,
   ) {
     super();
   }
@@ -265,7 +273,7 @@ export class FfmpegProcess extends events.EventEmitter<FfmpegEvents> {
             );
             this.#processHandle?.kill('SIGKILL');
           }
-        }, 15_000);
+        }, this.killGraceMs);
       }
     }
   }

@@ -24,7 +24,15 @@ export class AdBreakApplicationService {
   constructor(
     @inject(KEYS.ChannelDB) private channelDB: ChannelDB,
     @inject(KEYS.FillerListDB) private fillerListDB: IFillerListDB,
-  ) {}
+  ) {
+    // A mirror is rebuilt from its source's content, which drops the ad breaks
+    // (the source's would sit in random places). It gets its own from its own
+    // config, so put them back each time. Channels with no ad break config are
+    // skipped by applyToChannel.
+    this.channelDB.onMirrorRebuilt(async (mirrorId) => {
+      await this.applyToChannel(mirrorId);
+    });
+  }
 
   async applyToChannel(channelId: string): Promise<AdBreakApplicationResult> {
     const channel = await this.channelDB.getChannel(channelId);

@@ -1157,6 +1157,36 @@ describe('ChannelDB', () => {
       ).toBe(false);
     });
 
+    test('tells listeners when a mirror has been rebuilt, and only then', async ({
+      channelDb,
+      defaultTranscodeConfigId,
+    }) => {
+      const sourceId = await makeSource(channelDb, defaultTranscodeConfigId, 1420);
+      const mirror = await channelDb.copyChannel(sourceId, false, true);
+      const rebuilt: string[] = [];
+      channelDb.onMirrorRebuilt((id) => {
+        rebuilt.push(id);
+      });
+
+      // Same pool, a different order: nothing new, so the mirror is left alone.
+      await channelDb.saveLineup(sourceId, {
+        items: [offline(40_000), offline(30_000), offline(20_000), offline(10_000)],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+      expect(rebuilt).toEqual([]);
+
+      // New content: the mirror is rebuilt from it.
+      await channelDb.saveLineup(sourceId, {
+        items: [offline(10_000), offline(20_000), offline(30_000), offline(40_000), offline(50_000)],
+      });
+      await channelDb.mirrorSyncIdle(sourceId);
+      expect(rebuilt).toEqual([mirror.channel.uuid]);
+
+      // A forced reshuffle is a rebuild too.
+      await channelDb.reshuffleMirror(mirror.channel.uuid);
+      expect(rebuilt).toEqual([mirror.channel.uuid, mirror.channel.uuid]);
+    });
+
     test('keeps many mirrors of one source in sync', async ({
       channelDb,
       defaultTranscodeConfigId,

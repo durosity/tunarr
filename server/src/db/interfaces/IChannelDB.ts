@@ -66,6 +66,9 @@ export interface IChannelDB {
    */
   onLineupSaved(listener: (channelId: string) => Promise<void> | void): void;
 
+  /** Runs after a mirror has been rebuilt from its source (see LineupRepository). */
+  onMirrorRebuilt(listener: (mirrorId: string) => Promise<void> | void): void;
+
   getChannelAndPrograms(
     uuid: string,
     typeFilter?: ContentProgramType,

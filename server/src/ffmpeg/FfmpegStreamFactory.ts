@@ -110,6 +110,13 @@ import { FfmpegInfo } from './ffmpegInfo.ts';
 
 const SoundtrackProbeTimeoutMs = 10_000;
 
+/**
+ * These processes only relay a stream that another process produces. When a
+ * viewer leaves they are blocked reading from it and can take a long time to
+ * notice a polite stop, but there is nothing in them to finish off.
+ */
+const RELAY_KILL_GRACE_MS = 2_000;
+
 @injectable()
 @loggingDef({ category: 'streaming' })
 export class FfmpegStreamFactory {
@@ -172,6 +179,7 @@ export class FfmpegStreamFactory {
       pipeline,
       `channel-${this.channel.number}-concat`,
       dayjs.duration(-1),
+      RELAY_KILL_GRACE_MS,
     );
   }
 
@@ -206,6 +214,7 @@ export class FfmpegStreamFactory {
       pipeline,
       `channel-${this.channel.number}-concat`,
       dayjs.duration(-1),
+      RELAY_KILL_GRACE_MS,
     );
   }
 
@@ -986,6 +995,7 @@ export class FfmpegStreamFactory {
     pipeline: Pipeline,
     label: string,
     duration: Duration,
+    killGraceMs?: number,
   ): FfmpegTranscodeSession {
     const endTime =
       duration.asMilliseconds() < 0 ? dayjs(-1) : dayjs().add(duration);
@@ -996,6 +1006,7 @@ export class FfmpegStreamFactory {
         pipeline.getCommandArgs(),
         this.settingsDB.systemSettings().logging.logsDirectory,
         pipeline.getCommandEnvironment(),
+        killGraceMs,
       ),
       duration,
       endTime,

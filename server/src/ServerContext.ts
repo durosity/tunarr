@@ -1,3 +1,4 @@
+import { AdBreakApplicationService } from './services/AdBreakApplicationService.ts';
 import { type IChannelDB } from '@/db/interfaces/IChannelDB.js';
 import type { IProgramDB } from '@/db/interfaces/IProgramDB.js';
 import type { ISettingsDB } from '@/db/interfaces/ISettingsDB.js';
@@ -45,6 +46,10 @@ export class ServerContext {
   @inject(KEYS.SettingsDB) public settings!: ISettingsDB;
 
   @inject(FillerDB) public fillerDB!: FillerDB;
+  // Not used through the context: creating it at startup is what makes it
+  // add ad breaks to mirrors as they are rebuilt.
+  @inject(AdBreakApplicationService)
+  public readonly adBreaks!: AdBreakApplicationService;
   public fileCache: FileCacheService = new FileCacheService();
   public cacheImageService!: CacheImageService;
   @inject(EventService) public eventService!: EventService;

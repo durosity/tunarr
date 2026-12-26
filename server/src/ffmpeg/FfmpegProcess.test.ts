@@ -17,7 +17,7 @@ afterAll(async () => {
 });
 
 // Node stands in for ffmpeg so the tests need no ffmpeg binary.
-function makeStandIn(script: string) {
+function makeStandIn(script: string, killGraceMs?: number) {
   return new FfmpegProcess(
     {
       ...defaultFfmpegSettings,
@@ -28,6 +28,8 @@ function makeStandIn(script: string) {
     'test ffmpeg',
     ['-e', script],
     logDirectory,
+    {},
+    killGraceMs,
   );
 }
 
@@ -49,6 +51,27 @@ function startStandIn(script: string) {
 }
 
 describe('FfmpegProcess', () => {
+  test('a process that ignores the polite stop is killed after its grace period', async () => {
+    // Ignores SIGTERM, as a relay stuck reading from a stream that has gone
+    // away can seem to.
+    const proc = makeStandIn(
+      "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)",
+      300,
+    );
+    proc.start();
+    // Let it install its handler before asking it to stop.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const asked = Date.now();
+
+    proc.kill();
+    await proc.exited;
+
+    const took = Date.now() - asked;
+    expect(took).toBeGreaterThanOrEqual(250);
+    expect(took).toBeLessThan(3_000); // not the 15 seconds it would wait by default
+    expect(proc.running).toBe(false);
+  });
+
   test('reports running from spawn until the process exits', async () => {
     const proc = makeStandIn('setTimeout(() => {}, 100)');
 

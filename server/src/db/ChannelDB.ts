@@ -100,6 +100,10 @@ export class ChannelDB implements IChannelDB {
     this.lineup.onLineupSaved(listener);
   }
 
+  onMirrorRebuilt(listener: (mirrorId: string) => Promise<void> | void): void {
+    this.lineup.onMirrorRebuilt(listener);
+  }
+
   saveChannel(
     createReq: SaveableChannel,
   ): Promise<
