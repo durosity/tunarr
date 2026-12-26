@@ -64,6 +64,10 @@ export interface ReviewItem {
   /** The year actually in use, and why (or why not). */
   year: number | null;
   yearBasis: YearBasis | null;
+  /** What the file's own tags say: the year, the genre labels, whether it is live. */
+  yearTag: number | null;
+  tagGenres: string[] | null;
+  live: boolean | null;
   genres: GenreVote[];
   /** The genre channels it's on. */
   buckets: MusicGenreBucket[];
@@ -106,6 +110,9 @@ function toItem(
       yearMusicbrainz: null,
       year: null,
       yearBasis: null,
+      yearTag: null,
+      tagGenres: null,
+      live: null,
       genres: [],
       buckets: [],
       christmas: looksLikeChristmas(file.path),
@@ -133,6 +140,9 @@ function toItem(
     yearMusicbrainz: row.yearMusicbrainz,
     year: effective.year,
     yearBasis: effective.yearBasis,
+    yearTag: row.tagYear,
+    tagGenres: row.tagGenres,
+    live: row.tagLive,
     genres: row.genres ?? [],
     buckets: effective.buckets,
     christmas: effective.christmas,

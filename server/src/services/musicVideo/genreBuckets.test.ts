@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { bucketsForVotes, decadeOf } from './genreBuckets.ts';
+import { bucketsForLabels, bucketsForVotes, decadeOf } from './genreBuckets.ts';
 
 const votes = (...pairs: [string, number][]) =>
   pairs.map(([genre, n]) => ({ genre, votes: n }));
@@ -70,5 +70,33 @@ describe('decadeOf', () => {
     [2013, 2010],
   ])('%i -> %i', (year, decade) => {
     expect(decadeOf(year)).toBe(decade);
+  });
+});
+
+describe('bucketsForLabels (the genres in a file\'s own tags)', () => {
+  test('each label counts, and a song is on every channel any of them maps to', () => {
+    expect(bucketsForLabels(['Pop', 'R&B'])).toEqual(['pop']);
+    expect(bucketsForLabels(['Pop', 'Rock'])).toEqual(['pop', 'rock']);
+    expect(bucketsForLabels(['Dance', 'Pop'])).toEqual(['pop', 'electronic_dance']);
+  });
+
+  test('your labels reach the channels they should', () => {
+    expect(bucketsForLabels(['Alternative'])).toEqual(['indie_alt']);
+    expect(bucketsForLabels(['Indie Rock'])).toEqual(['indie_alt']);
+    expect(bucketsForLabels(['Indie Pop'])).toEqual(['indie_alt']);
+    expect(bucketsForLabels(['Hard Rock'])).toEqual(['rock']);
+    expect(bucketsForLabels(['Metal'])).toEqual(['rock']);
+    expect(bucketsForLabels(['Electronic'])).toEqual(['electronic_dance']);
+    expect(bucketsForLabels(['House'])).toEqual(['electronic_dance']);
+    expect(bucketsForLabels(['Country'])).toEqual(['country']);
+  });
+
+  test('labels with no channel add nothing', () => {
+    expect(bucketsForLabels(['R&B', 'Hip-Hop', 'Soul', 'Classical'])).toEqual([]);
+    expect(bucketsForLabels([])).toEqual([]);
+  });
+
+  test('case and spacing do not matter', () => {
+    expect(bucketsForLabels([' pop ', 'ROCK'])).toEqual(['pop', 'rock']);
   });
 });

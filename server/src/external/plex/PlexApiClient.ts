@@ -489,6 +489,16 @@ export class PlexApiClient extends MediaSourceApiClient<PlexTypes> {
     );
   }
 
+  /**
+   * Asks Plex to scan a library for new, moved and removed files, as its
+   * "Scan Library Files" does. Returns at once; the scan runs in Plex.
+   */
+  async scanLibrary(libraryKey: string) {
+    await this.doGet<unknown>({
+      url: `/library/sections/${libraryKey}/refresh`,
+    });
+  }
+
   async getLibraryCollections(
     libraryId: string,
     paging?: PageParams,

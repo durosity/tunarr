@@ -6,6 +6,7 @@ import { KEYS } from '../../types/inject.ts';
 import { LoggerFactory } from '../../util/logging/LoggerFactory.ts';
 import { MusicChannelRuleService } from './MusicChannelRuleService.ts';
 import { MusicVideoEnrichmentService } from './MusicVideoEnrichmentService.ts';
+import { MusicVideoTagService } from './MusicVideoTagService.ts';
 
 export interface LibraryRefresh {
   /** Whether a lookup was started for new videos. */
@@ -50,6 +51,7 @@ export class MusicLibraryRefreshService {
     @inject(MusicVideoEnrichmentService)
     private enrichment: MusicVideoEnrichmentService,
     @inject(MusicChannelRuleService) private rules: MusicChannelRuleService,
+    @inject(MusicVideoTagService) private tags: MusicVideoTagService,
   ) {}
 
   /** The folders any rule channel takes its videos from. */
@@ -64,6 +66,16 @@ export class MusicLibraryRefreshService {
 
   async refresh(): Promise<LibraryRefresh> {
     const folders = this.#ruleFolders();
+
+    // First, what the files themselves say: it decides which videos still
+    // need looking up at all, and is all the genre channels need.
+    if (folders.length > 0) {
+      try {
+        await this.tags.sync({ pathIncludes: folders });
+      } catch (err) {
+        this.#logger.error(err, 'Could not read music video tags');
+      }
+    }
 
     let lookupStarted = false;
     let lookupTotal = 0;

@@ -57,6 +57,23 @@ export const GENRE_LABEL_TO_BUCKETS: Readonly<Record<string, MusicGenreBucket[]>
   'country pop': ['country', 'pop'],
 };
 
+/**
+ * The genre channels a song belongs to from its own tag labels ("Pop; R&B"
+ * is ["Pop", "R&B"]). Unlike catalogue votes these are not a vote to be
+ * weighed: whoever tagged the file chose each label, so every label counts
+ * and a song is on every channel any of them maps to. Labels that map to no
+ * channel (R&B, Hip-Hop, Folk...) add nothing.
+ */
+export function bucketsForLabels(labels: readonly string[]): MusicGenreBucket[] {
+  const wanted = new Set<MusicGenreBucket>();
+  for (const label of labels) {
+    for (const bucket of GENRE_LABEL_TO_BUCKETS[label.trim().toLowerCase()] ?? []) {
+      wanted.add(bucket);
+    }
+  }
+  return MUSIC_GENRE_BUCKETS.filter((b) => wanted.has(b));
+}
+
 /** A genre needs at least this share of the votes to count for a song. */
 const MIN_SHARE = 0.15;
 

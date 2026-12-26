@@ -121,6 +121,52 @@ export const plexChannelSyncRouter: RouterPluginCallback = (
       ),
   );
 
+  fastify.post(
+    '/plex-sync/scan-library',
+    {
+      schema: {
+        tags: ['Plex'],
+        description:
+          'Asks Plex to scan one of its libraries by name for new, moved and ' +
+          'removed files (its "Scan Library Files"). Returns at once; the scan ' +
+          'runs in Plex. Tunarr picks the changes up on its own next library ' +
+          'scan.',
+        body: SourceBody.extend({ library: z.string() }),
+        response: {
+          200: z.object({
+            scanning: z.array(z.object({ server: z.string(), library: z.string() })),
+          }),
+          404: z.object({ error: z.string() }),
+        },
+      },
+    },
+    async (req, res) => {
+      const scanning: { server: string; library: string }[] = [];
+      for (const ms of await sourcesFor(req.serverCtx, req.body.mediaSourceId)) {
+        const plex =
+          await req.serverCtx.mediaSourceApiFactory.getPlexApiClientForMediaSource(
+            ms,
+          );
+        const sections = (await plex.doGet<{
+          MediaContainer?: { Directory?: { key: string; title: string }[] };
+        }>({ url: '/library/sections' }))?.MediaContainer?.Directory;
+        const hit = sections?.find(
+          (d) => d.title.toLowerCase() === req.body.library.toLowerCase(),
+        );
+        if (hit) {
+          await plex.scanLibrary(hit.key);
+          scanning.push({ server: ms.name, library: hit.title });
+        }
+      }
+      if (scanning.length === 0) {
+        return res
+          .status(404)
+          .send({ error: `No Plex library called "${req.body.library}"` });
+      }
+      return res.send({ scanning });
+    },
+  );
+
   fastify.put(
     '/plex-sync/auto',
     {

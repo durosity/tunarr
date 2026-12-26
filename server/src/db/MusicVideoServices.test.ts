@@ -30,6 +30,7 @@ import { IProgramDB } from './interfaces/IProgramDB.ts';
 import { BasicChannelRepository } from './channel/BasicChannelRepository.ts';
 import { ChannelProgramRepository } from './channel/ChannelProgramRepository.ts';
 import { LineupRepository } from './channel/LineupRepository.ts';
+import { MusicVideoTagService } from '../services/musicVideo/MusicVideoTagService.ts';
 import { ChannelConfigRepository } from './channel/ChannelConfigRepository.ts';
 import { ChannelReadOpsRepository } from './channel/ChannelReadOpsRepository.ts';
 import type { Kysely } from 'kysely';
@@ -286,6 +287,21 @@ describe('loadMusicVideoFiles', () => {
     const files = loadMusicVideoFiles(DBAccess.instance.drizzle!);
 
     expect([...files.keys()]).toEqual(['beck - loser']);
+  });
+
+  test('leaves out duplicates and videos still waiting to be processed', async ({
+    db: _db,
+    kysely,
+  }) => {
+    await addMusicVideo(kysely, 'Beck - Loser - 1993.mp4');
+    await addMusicVideo(kysely, 'Beck - Loser - 1993 (DUPLICATE).mp4');
+    await addMusicVideo(kysely, 'Pending - Song.avi', {
+      folder: `${NORMAL}To be processed later/`,
+    });
+
+    const files = loadMusicVideoFiles(DBAccess.instance.drizzle!);
+
+    expect([...files.keys()]).toEqual(['beck - loser - 1993']);
   });
 
   test('applies the path filters', async ({ db: _db, kysely }) => {
@@ -1307,6 +1323,15 @@ describe('AdBreakApplicationService', () => {
 
 
 describe('MusicLibraryRefreshService (keeping channels current as the video list changes)', () => {
+
+  // The test videos are not real files, so there is nothing to read tags from.
+  const noTags = (drizzle: ReturnType<typeof DBAccess.instance.drizzle> extends infer D ? NonNullable<D> : never) => {
+    const tags = new MusicVideoTagService(drizzle, {
+      ffmpegSettings: () => ({ ffprobeExecutablePath: 'ffprobe' }),
+    } as never);
+    tags.stat = () => null;
+    return tags;
+  };
   const setup = async (channelDb: IChannelDB, kysely: Kysely<DB>, defaultTranscodeConfigId: string) => {
     const drizzle = DBAccess.instance.drizzle!;
     const rules = new MusicChannelRuleService(drizzle, channelDb as ChannelDB);
@@ -1315,7 +1340,7 @@ describe('MusicLibraryRefreshService (keeping channels current as the video list
     const recordings = new FakeRecordings({ ...RECORDINGS });
     enrichment.client = catalogue;
     enrichment.recordings = recordings;
-    const refresh = new MusicLibraryRefreshService(drizzle, enrichment, rules);
+    const refresh = new MusicLibraryRefreshService(drizzle, enrichment, rules, noTags(drizzle));
 
     const loser = await addMusicVideo(kysely, 'Beck - Loser.mp4');
     const make = async (number: number, rule: import('@tunarr/types/schemas').MusicChannelRule) =>
@@ -1341,6 +1366,123 @@ describe('MusicLibraryRefreshService (keeping channels current as the video list
     expect(result).toMatchObject({ lookupStarted: true, lookupTotal: 1 });
     expect(await idsOf(mix)).toContain(teen);
     expect(await idsOf(nineties)).toContain(teen); // 1991, confirmed
+  });
+
+  /**
+   * A refresh that reads tags from "files" whose tags are given by name. Reads
+   * are recorded, and `touch` makes every file look modified.
+   */
+  const tagged = (
+    enrichment: MusicVideoEnrichmentService,
+    rules: MusicChannelRuleService,
+    tagsByFile: Record<string, Record<string, string>>,
+  ) => {
+    const drizzle = DBAccess.instance.drizzle!;
+    const tags = new MusicVideoTagService(drizzle, {
+      ffmpegSettings: () => ({ ffprobeExecutablePath: 'ffprobe' }),
+    } as never);
+    const reads: string[] = [];
+    let modified = 1;
+    tags.stat = () => ({ size: 100, mtimeMs: modified });
+    tags.probe = async (_ffprobe, file) => {
+      reads.push(file);
+      const name = Object.keys(tagsByFile).find((n) => file.endsWith(n));
+      if (!name) throw new Error('Invalid data found when processing input');
+      return JSON.stringify({ format: { tags: tagsByFile[name] } });
+    };
+    return {
+      refresh: new MusicLibraryRefreshService(drizzle, enrichment, rules, tags),
+      reads,
+      touch: () => {
+        modified++;
+      },
+    };
+  };
+
+  test("a tagged video is placed by its own tags, and the catalogue is never asked about it", async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, enrichment, catalogue, make, nineties, mix, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const file = 'Radiohead - Karma Police - 1997.mp4';
+    const video = await addMusicVideo(kysely, file);
+    const indie = await make(1902, { genres: ['indie_alt'], pathIncludes: ['/Normal/'] });
+    const rock = await make(1903, { genres: ['rock'], pathIncludes: ['/Normal/'] });
+    const pop = await make(1904, { genres: ['pop'], pathIncludes: ['/Normal/'] });
+    const { refresh } = tagged(enrichment, rules, {
+      [file]: { title: 'Karma Police', artist: 'Radiohead', genre: 'Alternative; Rock', date: '1997' },
+    });
+
+    await refresh.refresh();
+    await enrichment.whenIdle();
+
+    expect(await idsOf(nineties)).toContain(video); // the tag's year
+    expect(await idsOf(indie)).toContain(video); // "Alternative"
+    expect(await idsOf(rock)).toContain(video); // "Rock": both labels count
+    expect(await idsOf(pop)).not.toContain(video);
+    expect(await idsOf(mix)).toContain(video);
+    expect(catalogue.calls).not.toContain('Radiohead - Karma Police');
+  });
+
+  test('a video whose tags have no year is looked up for the year only; its tagged genres are kept', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, enrichment, catalogue, make, nineties, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const file = 'Nirvana - Smells Like Teen Spirit.mp4'; // no year in the tags or the name
+    const video = await addMusicVideo(kysely, file);
+    const country = await make(1905, { genres: ['country'], pathIncludes: ['/Normal/'] });
+    const rock = await make(1906, { genres: ['rock'], pathIncludes: ['/Normal/'] });
+    const { refresh } = tagged(enrichment, rules, {
+      [file]: { title: 'Smells Like Teen Spirit', artist: 'Nirvana', genre: 'Country' },
+    });
+
+    await refresh.refresh();
+    await enrichment.whenIdle();
+
+    expect(catalogue.calls).toContain('Nirvana - Smells Like Teen Spirit');
+    expect(await idsOf(nineties)).toContain(video); // 1991, from the lookup
+    expect(await idsOf(country)).toContain(video); // the tags' genre, not the catalogue's
+    expect(await idsOf(rock)).not.toContain(video);
+  });
+
+  test('a file is read once, and again only after it changes', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, enrichment } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const file = 'Blur - Country House - 1995.mp4';
+    await addMusicVideo(kysely, file);
+    const { refresh, reads, touch } = tagged(enrichment, rules, {
+      [file]: { title: 'Country House', artist: 'Blur', genre: 'Rock', date: '1995' },
+    });
+
+    await refresh.refresh();
+    await refresh.refresh();
+    const readsOfIt = () => reads.filter((r) => r.endsWith(file)).length;
+    expect(readsOfIt()).toBe(1);
+
+    touch(); // retagged
+    await refresh.refresh();
+    expect(readsOfIt()).toBe(2);
+  });
+
+  test('a file that cannot be read is tried again next time and does not stop the others', async ({
+    db: _db, kysely, channelDb, defaultTranscodeConfigId,
+  }) => {
+    const { rules, enrichment, nineties, idsOf } = await setup(channelDb, kysely, defaultTranscodeConfigId);
+    const good = 'Blur - Country House - 1995.mp4';
+    const bad = 'Broken - File - 1995.mp4';
+    const goodId = await addMusicVideo(kysely, good);
+    await addMusicVideo(kysely, bad);
+    const { refresh, reads } = tagged(enrichment, rules, {
+      [good]: { title: 'Country House', artist: 'Blur', genre: 'Rock', date: '1995' },
+    });
+
+    await refresh.refresh();
+    await enrichment.whenIdle();
+    await refresh.refresh();
+
+    expect(await idsOf(nineties)).toContain(goodId);
+    expect(reads.filter((r) => r.endsWith(bad)).length).toBe(2); // unreadable: asked again
+    expect(reads.filter((r) => r.endsWith(good)).length).toBe(1); // read: not again
   });
 
   test('a video removed from the library leaves the channels', async ({
@@ -1419,7 +1561,7 @@ describe('MusicLibraryRefreshService (keeping channels current as the video list
     // A rule with a decade but no folder would mean "every video", recordings included.
     await channelDb.saveChannel(createSaveableChannel(defaultTranscodeConfigId, { name: 'D', number: 1910, musicRule: { decades: [1990] } }));
 
-    const result = await new MusicLibraryRefreshService(drizzle, enrichment, rules).refresh();
+    const result = await new MusicLibraryRefreshService(drizzle, enrichment, rules, noTags(drizzle)).refresh();
 
     expect(result.lookupStarted).toBe(false);
     expect(catalogue.calls).toEqual([]);

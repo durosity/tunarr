@@ -165,6 +165,15 @@ export class MusicVideoEnrichmentService {
     const todo = [...files.values()].filter((f) => {
       const existing = known.get(f.fileKey);
       if (!existing) return true;
+      // The file's own tags are the source of truth. A video with both a year
+      // and genres in its tags has nothing to look up; one missing either is
+      // looked up once, to fill the gap.
+      if (existing.tagYear !== null && (existing.tagGenres?.length ?? 0) > 0) {
+        return false;
+      }
+      if (existing.source === 'tags') {
+        return existing.lookedUpAt === 0;
+      }
       if (existing.status === 'matched') {
         return existing.musicbrainzCheckedAt === null;
       }
@@ -290,7 +299,11 @@ export class MusicVideoEnrichmentService {
     existing: MusicVideoMetadataRow | undefined,
   ): Promise<'done' | 'deferred'> {
     const fileKey = musicVideoFileKey(path);
-    const parsed = parseArtistTitle(path);
+    // The tags name the song properly; the file name only roughly.
+    const parsed =
+      existing?.source === 'tags' && existing.artist && existing.title
+        ? { artist: existing.artist, title: existing.title }
+        : parseArtistTitle(path);
 
     // Stage 1, iTunes: genres and a first year. Skipped for a video that
     // already has them and is only waiting for stage 2.
@@ -381,6 +394,7 @@ export class MusicVideoEnrichmentService {
       christmas: 0,
       years: {
         override: 0,
+        tagged: 0,
         agreed: 0,
         disputed: 0,
         unconfirmed: 0,

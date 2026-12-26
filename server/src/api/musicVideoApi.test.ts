@@ -43,7 +43,9 @@ vi.mock('@/container.js', () => ({
         ? services.enrichment
         : token.name === 'MusicVideoReviewService'
           ? services.review
-          : services.rules,
+          : token.name === 'MusicVideoTagService'
+            ? { sync: async () => ({ files: 0, read: 0, unchanged: 0, failed: 0, unreachable: 0 }) }
+            : services.rules,
   },
 }));
 
@@ -299,6 +301,9 @@ describe('music video routes', () => {
     yearMusicbrainz: 1984,
     year: null,
     yearBasis: 'disputed',
+    yearTag: null,
+    tagGenres: null,
+    live: null,
     genres: [{ genre: 'Alternative', votes: 4 }],
     buckets: ['indie_alt'],
     christmas: false,

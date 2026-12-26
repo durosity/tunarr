@@ -456,6 +456,13 @@
       "when": 1798223764856,
       "tag": "0064_sudden_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1798301028391,
+      "tag": "0065_remarkable_longshot",
+      "breakpoints": true
     }
   ]
 }

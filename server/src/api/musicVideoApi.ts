@@ -1,5 +1,6 @@
 import { container } from '@/container.js';
 import { MusicChannelRuleService, MusicRuleError } from '@/services/musicVideo/MusicChannelRuleService.js';
+import { MusicVideoTagService } from '@/services/musicVideo/MusicVideoTagService.js';
 import { MusicVideoEnrichmentService } from '@/services/musicVideo/MusicVideoEnrichmentService.js';
 import {
   MusicVideoReviewService,
@@ -52,8 +53,20 @@ const ReviewItemSchema = z.object({
   yearMusicbrainz: z.number().nullable(),
   year: z.number().nullable(),
   yearBasis: z
-    .enum(['override', 'agreed', 'disputed', 'unconfirmed', 'pending', 'none'])
+    .enum([
+      'override',
+      'tagged',
+      'agreed',
+      'disputed',
+      'unconfirmed',
+      'pending',
+      'none',
+    ])
     .nullable(),
+  /** What the file's own tags say (null: not read, or no such tag). */
+  yearTag: z.number().nullable(),
+  tagGenres: z.array(z.string()).nullable(),
+  live: z.boolean().nullable(),
   genres: z.array(z.object({ genre: z.string(), votes: z.number() })),
   buckets: z.array(MusicGenreBucketSchema),
   christmas: z.boolean(),
@@ -135,7 +148,43 @@ export const musicVideoApi: RouterPluginAsyncCallback = async (fastify) => {
         },
       },
     },
-    async (req, res) => res.status(202).send(enrichment().start(req.body ?? {})),
+    async (req, res) => {
+      // What the files say comes first: it decides what is left to look up.
+      await container.get(MusicVideoTagService).sync(req.body ?? {});
+      return res.status(202).send(enrichment().start(req.body ?? {}));
+    },
+  );
+
+  fastify.post(
+    '/music-videos/tags',
+    {
+      schema: {
+        tags: ['Music Videos'],
+        description:
+          "Reads the music video files' own tags (artist, title, genres, year, " +
+          'live) and stores them. Only files that are new or have changed since ' +
+          'they were last read are opened. Done automatically on the routine ' +
+          'check; this is for doing it now, after retagging a batch. Channels ' +
+          'built from rules pick the result up when they are next rebuilt.',
+        body: z
+          .object({
+            pathIncludes: z.array(z.string()).optional(),
+            pathExcludes: z.array(z.string()).optional(),
+          })
+          .nullish(),
+        response: {
+          200: z.object({
+            files: z.number(),
+            read: z.number(),
+            unchanged: z.number(),
+            failed: z.number(),
+            unreachable: z.number(),
+          }),
+        },
+      },
+    },
+    async (req, res) =>
+      res.send(await container.get(MusicVideoTagService).sync(req.body ?? {})),
   );
 
   fastify.delete(

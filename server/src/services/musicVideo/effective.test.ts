@@ -17,6 +17,8 @@ const row = (over: Partial<MusicMetadataFields> = {}): MusicMetadataFields => ({
   overrideYear: null,
   overrideGenres: null,
   overrideChristmas: null,
+  tagYear: null,
+  tagGenres: null,
   ...over,
 });
 
@@ -175,5 +177,62 @@ describe('isYearConfirmed', () => {
     ['none', false],
   ] as const)('%s -> %s', (basis, expected) => {
     expect(isYearConfirmed(basis)).toBe(expected);
+  });
+});
+
+describe("a file's own tags", () => {
+  test('a tagged year is used and counts as confirmed, with no lookup needed', () => {
+    const r = row({ tagYear: 1997, status: 'unmatched', musicbrainzCheckedAt: null });
+    expect(yearBasisOf(r)).toBe('tagged');
+    expect(isYearConfirmed('tagged')).toBe(true);
+    expect(effectiveMetadata(r).year).toBe(1997);
+  });
+
+  test('the tag wins over what the lookups said, even when they agree on something else', () => {
+    const r = row({ tagYear: 1993, year: 2018, yearMusicbrainz: 2018 });
+    expect(effectiveMetadata(r)).toMatchObject({ year: 1993, yearBasis: 'tagged' });
+  });
+
+  test('a year set by hand still wins over the tag', () => {
+    const r = row({ tagYear: 1993, overrideYear: 1994 });
+    expect(effectiveMetadata(r)).toMatchObject({ year: 1994, yearBasis: 'override' });
+  });
+
+  test('a placeholder year in the tag is no year, and the lookup is used instead', () => {
+    const r = row({ tagYear: 1900, year: 1985, yearMusicbrainz: 1985 });
+    expect(effectiveMetadata(r)).toMatchObject({ year: 1985, yearBasis: 'agreed' });
+  });
+
+  test('a video with no tag year still falls back to the lookup', () => {
+    const r = row({ tagYear: null, year: 1985, yearMusicbrainz: null });
+    expect(effectiveMetadata(r)).toMatchObject({ year: 1985, yearBasis: 'unconfirmed' });
+  });
+
+  test('genres come from the tags: every label counts', () => {
+    expect(effectiveMetadata(row({ tagGenres: ['Pop', 'R&B'] })).buckets).toEqual(['pop']);
+    expect(effectiveMetadata(row({ tagGenres: ['Pop', 'Dance'] })).buckets).toEqual([
+      'pop',
+      'electronic_dance',
+    ]);
+  });
+
+  test('tagged genres place a song the catalogue never found', () => {
+    const r = row({ status: 'unmatched', tagGenres: ['Alternative'] });
+    expect(effectiveMetadata(r).buckets).toEqual(['indie_alt']);
+  });
+
+  test('tagged genres win over the catalogue votes', () => {
+    const r = row({ genres: [{ genre: 'Country', votes: 5 }], tagGenres: ['Rock'] });
+    expect(effectiveMetadata(r).buckets).toEqual(['rock']);
+  });
+
+  test('genres set by hand win over the tags', () => {
+    const r = row({ overrideGenres: ['country'], tagGenres: ['Rock'] });
+    expect(effectiveMetadata(r)).toMatchObject({ buckets: ['country'], bucketsFromOverride: true });
+  });
+
+  test('tags with no genre leave the catalogue to decide', () => {
+    const r = row({ genres: [{ genre: 'Rock', votes: 4 }], tagGenres: null });
+    expect(effectiveMetadata(r).buckets).toEqual(['rock']);
   });
 });

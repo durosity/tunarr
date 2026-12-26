@@ -4,7 +4,7 @@
  */
 import type { MusicGenreBucket } from '@tunarr/types/schemas';
 import type { MusicVideoMetadataRow } from '../../db/schema/MusicVideoMetadata.ts';
-import { bucketsForVotes } from './genreBuckets.ts';
+import { bucketsForLabels, bucketsForVotes } from './genreBuckets.ts';
 
 export type MusicMetadataFields = Pick<
   MusicVideoMetadataRow,
@@ -17,12 +17,18 @@ export type MusicMetadataFields = Pick<
   | 'overrideYear'
   | 'overrideGenres'
   | 'overrideChristmas'
+  | 'tagYear'
+  | 'tagGenres'
 >;
 
 /**
  * Where the year in use came from, and how far it is confirmed. The year used
- * is always iTunes's unless it was set by hand, but only some are CONFIRMED:
+ * is the file's own (its tag, or failing that its name) when it has one, else
+ * iTunes's unless it was set by hand, but only some are CONFIRMED:
  *  - override:    set by hand.
+ *  - tagged:      confirmed: the file itself says so (its date tag, or the year
+ *                 in its name). Whoever tagged it chose it, so no lookup is
+ *                 made to check it.
  *  - agreed:      confirmed: MusicBrainz independently gave the same year
  *                 (within a year).
  *  - disputed:    UNCONFIRMED: MusicBrainz gave a different year. iTunes's
@@ -37,6 +43,7 @@ export type MusicMetadataFields = Pick<
  */
 export type YearBasis =
   | 'override'
+  | 'tagged'
   | 'agreed'
   | 'disputed'
   | 'unconfirmed'
@@ -67,7 +74,7 @@ export const YEARS_AGREE_WITHIN = 1;
 
 /** Whether a year in use has been confirmed, by hand or by a second source. */
 export function isYearConfirmed(basis: YearBasis): boolean {
-  return basis === 'override' || basis === 'agreed';
+  return basis === 'override' || basis === 'tagged' || basis === 'agreed';
 }
 
 /**
@@ -99,6 +106,7 @@ const plausible = (year: number | null): number | null =>
 
 export function yearBasisOf(row: MusicMetadataFields): YearBasis {
   if (row.overrideYear !== null) return 'override';
+  if (plausible(row.tagYear ?? null) !== null) return 'tagged';
   if (plausible(row.year) === null) return 'none';
   if (row.musicbrainzCheckedAt === null) return 'pending';
   if (row.yearMusicbrainz === null) return 'unconfirmed';
@@ -112,16 +120,23 @@ export function effectiveMetadata(row: MusicMetadataFields): EffectiveMetadata {
   const year =
     yearBasis === 'override'
       ? row.overrideYear
-      : yearBasis === 'agreed'
-        ? agreedYear(row.year, row.yearMusicbrainz)
-        : plausible(row.year);
+      : yearBasis === 'tagged'
+        ? plausible(row.tagYear ?? null)
+        : yearBasis === 'agreed'
+          ? agreedYear(row.year, row.yearMusicbrainz)
+          : plausible(row.year);
 
   const bucketsFromOverride = row.overrideGenres !== null;
+  // By hand first, then what the file's own tags say, then the catalogue's
+  // votes. A tagged video is placed whether or not the catalogue ever knew
+  // the song, since the tags are all it needs.
   const buckets = bucketsFromOverride
     ? [...(row.overrideGenres ?? [])]
-    : row.status === 'matched'
-      ? bucketsForVotes(row.genres ?? [])
-      : [];
+    : (row.tagGenres?.length ?? 0) > 0
+      ? bucketsForLabels(row.tagGenres ?? [])
+      : row.status === 'matched'
+        ? bucketsForVotes(row.genres ?? [])
+        : [];
 
   return {
     year,
