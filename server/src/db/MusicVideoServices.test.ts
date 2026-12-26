@@ -295,6 +295,7 @@ describe('loadMusicVideoFiles', () => {
   }) => {
     await addMusicVideo(kysely, 'Beck - Loser - 1993.mp4');
     await addMusicVideo(kysely, 'Beck - Loser - 1993 (DUPLICATE).mp4');
+    await addMusicVideo(kysely, 'Beck - Loser - 1993 (DUPLICATE2).mp4'); // more copies are numbered
     await addMusicVideo(kysely, 'Pending - Song.avi', {
       folder: `${NORMAL}To be processed later/`,
     });

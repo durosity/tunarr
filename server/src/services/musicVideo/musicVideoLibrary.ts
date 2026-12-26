@@ -33,12 +33,13 @@ export interface PathFilter {
 /**
  * Videos that are not part of the music library for now, wherever a channel or
  * report looks. Files marked "(DUPLICATE)" in their name (a second copy of a
- * song) and anything in a "To be processed later" folder (still being
+ * song; more copies are "(DUPLICATE1)", "(DUPLICATE2)"...) and anything in a "To be processed later" folder (still being
  * converted or tagged) are left out of channels, lookups and reviews alike,
  * so they neither play twice nor have their years or genres guessed at.
  * Taking an entry out of these lists brings those videos back.
  */
-export const IGNORED_NAME_MARKERS: readonly string[] = ['(DUPLICATE)'];
+// No closing bracket, so the numbered kinds are caught as well.
+export const IGNORED_NAME_MARKERS: readonly string[] = ['(DUPLICATE'];
 export const IGNORED_FOLDERS: readonly string[] = ['/To be processed later/'];
 
 export function isIgnoredMusicVideo(path: string): boolean {

@@ -69,12 +69,12 @@ function plausibleYear(year: number): number | null {
 
 /**
  * The year in a name like "Artist - Title - 1997.mp4" (optionally followed by
- * " (DUPLICATE)"), or null if it doesn't end that way.
+ * " (DUPLICATE)", " (DUPLICATE2)"...), or null if it doesn't end that way.
  */
 export function yearFromFileName(fileNameOrPath: string): number | null {
   const base = fileNameOrPath.split(/[\\/]/).pop() ?? fileNameOrPath;
   const stem = base.replace(/\.[A-Za-z0-9]{2,4}$/, '');
-  const match = stem.match(/ - (\d{4})(?: \(DUPLICATE\))?$/);
+  const match = stem.match(/ - (\d{4})(?: \(DUPLICATE\d*\))?$/);
   return match ? plausibleYear(Number(match[1])) : null;
 }
 

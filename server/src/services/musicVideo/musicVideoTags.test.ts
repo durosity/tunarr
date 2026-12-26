@@ -70,6 +70,7 @@ describe('yearFromFileName', () => {
     expect(
       yearFromFileName('The Steve Miller Band - Fly Like an Eagle - 1974 (DUPLICATE).mp4'),
     ).toBe(1974);
+    expect(yearFromFileName('Take That - Back for Good - 1995 (DUPLICATE2).mp4')).toBe(1995);
   });
 
   test('a year elsewhere in the name is not the song\'s year', () => {
