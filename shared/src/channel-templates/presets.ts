@@ -97,7 +97,9 @@ export const MovieChannelPreset: ChannelPreset = {
     type: 'random',
     flexPreference: 'end',
     maxDays: 30,
-    padMs: 30 * 60 * 1000, // 30-min pad alignment
+    // No padding: films run back to back. (Upstream pads each film up to the
+    // next half hour with filler, like a TV schedule.)
+    padMs: 0,
     padStyle: 'slot',
     slots: [
       {
